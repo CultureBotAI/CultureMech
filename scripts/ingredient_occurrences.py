@@ -21,6 +21,7 @@ Input errors are collected before any successful artifact is replaced.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import stat
@@ -346,6 +347,30 @@ def _occurrence_from_descriptor(
     concentration = descriptor.get("concentration")
     if not isinstance(concentration, Mapping):
         concentration = {}
+    ingredient_json = json.dumps(
+        dict(descriptor), ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    )
+    # MIM #1241 holds this one occurrence. Its two source versions disagree on the reagent.
+    if (recipe_id, component_field, component_index) == (
+        "CultureMech:015920",
+        "solutions/1/composition",
+        0,
+    ):
+        if hashlib.sha256(ingredient_json.encode()).hexdigest() != (
+            "370bd435a7b15e1b1a4316bf404cb65f5bd591d1dc116375f735838aa6be59cc"
+        ):
+            raise ValueError(
+                "JCM1503 held ingredient descriptor changed; reconcile the source versions (MIM #1241)"
+            )
+        decision = replace(
+            decision,
+            identifier=None,
+            resolution_source=ResolutionSource.SOURCE_CONFLICT,
+            reason=(
+                "MIM #1241: normalized JCM1503 names manganese sulfate hydrate; "
+                "original JCM1503 names magnesium chloride hexahydrate"
+            ),
+        )
     return IngredientOccurrence(
         recipe_id=recipe_id,
         recipe_label=recipe_label,
@@ -369,12 +394,7 @@ def _occurrence_from_descriptor(
         grounding_reason=decision.reason,
         concentration_value=_cell(concentration.get("value")),
         concentration_unit=_cell(concentration.get("unit")),
-        ingredient_json=json.dumps(
-            dict(descriptor),
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ),
+        ingredient_json=ingredient_json,
     )
 
 

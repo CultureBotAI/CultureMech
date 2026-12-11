@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import json
 import sys
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
+from shutil import copyfile
 from typing import Any
 
 import pytest
@@ -72,6 +74,59 @@ def _mapping(value: Any) -> dict[str, Any]:
 
 def _rows(result: Any) -> list[dict[str, Any]]:
     return [_mapping(row) for row in result.occurrences]
+
+
+def test_jcm1503_source_conflict_stays_unresolved_with_either_lookup(occurrence_module, tmp_path):
+    from dataclasses import replace
+
+    from culturemech.ingredients.mim_label_index import ResolutionSource, resolve_ingredient
+
+    corpus = REPO_ROOT / "data/normalized_yaml/bacterial"
+    target = tmp_path / "bacterial"
+    target.mkdir()
+    for name in ("JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml", "NBRC_904.yaml"):
+        copyfile(corpus / name, target / name)
+    coordinates = ("CultureMech:015920", "solutions/1/composition", 0)
+    control = ("CultureMech:007503", "solutions/0/composition", 2)
+    source_recipe = yaml.safe_load(
+        (target / "JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml").read_text()
+    )
+    source = source_recipe["solutions"][1]["composition"][0]
+
+    def label_match(descriptor):
+        decision = resolve_ingredient(descriptor)
+        if descriptor.get("preferred_term") == "MnSO4·xH2O":
+            return replace(
+                decision, identifier="cas:15244-36-7", resolution_source=ResolutionSource.MIM_EXACT
+            )
+        return decision
+
+    for resolver in (resolve_ingredient, label_match):
+        result = occurrence_module.scan_ingredient_occurrences(tmp_path, resolver)
+        assert result.errors == ()
+        rows = {row.key: row for row in result.occurrences}
+        held = rows[coordinates]
+        assert held.resolved_identifier == ""
+        assert held.resolution_source == "source_conflict"
+        assert "MIM #1241" in held.grounding_reason
+        assert held.local_identifier == "CHEBI:86360"
+        assert json.loads(held.ingredient_json) == source
+        assert (held.concentration_value, held.concentration_unit) == ("33.8", "MG_PER_L")
+        other = rows[control]
+        assert other.preferred_term == held.preferred_term
+        assert other.resolved_identifier == (
+            resolver(json.loads(other.ingredient_json)).identifier or ""
+        )
+        assert (
+            rows[("CultureMech:015920", "solutions/1/composition", 1)].resolved_identifier
+            == "CHEBI:33118"
+        )
+
+    source["preferred_term"] = "MgCl2·6H2O"
+    _write(tmp_path, "bacterial/JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml", source_recipe)
+    changed = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert any("held ingredient descriptor changed" in error.message for error in changed.errors)
+    assert coordinates not in {row.key for row in changed.occurrences}
 
 
 def _coordinate(row: dict[str, Any]) -> tuple[str, str, int]:
