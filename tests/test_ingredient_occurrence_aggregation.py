@@ -72,6 +72,77 @@ def _mapping(value: Any) -> dict[str, Any]:
     return vars(value)
 
 
+@pytest.mark.parametrize(
+    ("name", "coordinate", "source_id", "parent"),
+    [
+        (
+            "ytbc_medium.yaml",
+            ("CultureMech:000812", "ingredients", 12),
+            "CHEBI:86477",
+            "CHEBI:86477",
+        ),
+        (
+            "virgibacillus_merv_medium.yaml",
+            ("CultureMech:002283", "solutions/0/composition", 1),
+            "CHEBI:53258",
+            "CHEBI:53258",
+        ),
+        (
+            "TOGO_M1181_Virgibacillus_Merv_Medium.yaml",
+            ("CultureMech:007707", "ingredients", 5),
+            "CHEBI:53258",
+            "CHEBI:53258",
+        ),
+        (
+            "TOGO_M1182_Virgibacillus_Merv_Medium.yaml",
+            ("CultureMech:007708", "ingredients", 5),
+            "CHEBI:53258",
+            "CHEBI:53258",
+        ),
+        (
+            "mediadive_2723_Trace_element_solution.yaml",
+            ("CultureMech:012034", "composition", 2),
+            "mediadive.compound:1201",
+            "CHEBI:86477",
+        ),
+        (
+            "mediadive_5193_Main_sol_J1105.yaml",
+            ("CultureMech:014104", "composition", 1),
+            "mediadive.compound:1997",
+            "CHEBI:53258",
+        ),
+    ],
+    ids=["sulfite", "citrate-stock", "citrate-a", "citrate-b", "sulfite-source", "citrate-source"],
+)
+def test_hydrate_parent_hold_keeps_original_source(
+    occurrence_module, tmp_path, name, coordinate, source_id, parent
+):
+    source = REPO_ROOT / "data/normalized_yaml/bacterial" / name
+    record = yaml.safe_load(source.read_text())
+    target = _write(tmp_path, "bacterial/" + name, record)
+    scan = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not scan.errors
+    [held] = [row for row in scan.occurrences if row.key == coordinate]
+    assert held.resolved_identifier == ""
+    assert held.resolution_source == "source_conflict"
+    assert held.local_identifier == parent and parent in held.grounding_reason
+    assert json.loads(held.ingredient_json)["term"]["id"] == source_id
+    assert all(
+        row.resolution_source != "source_conflict"
+        for row in scan.occurrences
+        if row.key != coordinate
+    )
+    # Retiring, moving, or changing a descriptor needs fresh review.
+    container = record
+    for part in coordinate[1].split("/"):
+        container = container[int(part)] if isinstance(container, list) else container[part]
+    container.pop(coordinate[2])
+    target.write_text(yaml.safe_dump(record, sort_keys=False))
+    drift = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not drift.occurrences
+    assert any(error.category == "held_source_changed" for error in drift.errors)
+
+
 def _rows(result: Any) -> list[dict[str, Any]]:
     return [_mapping(row) for row in result.occurrences]
 
