@@ -129,6 +129,31 @@ def test_jcm1503_source_conflict_stays_unresolved_with_either_lookup(occurrence_
     assert coordinates not in {row.key for row in changed.occurrences}
 
 
+def test_jcm1503_relocation_preserves_prior_cli_outputs(cli_module, tmp_path):
+    source_dir = REPO_ROOT / "data/normalized_yaml/bacterial"
+    corpus = tmp_path / "input"
+    category = corpus / "bacterial"
+    category.mkdir(parents=True)
+    copyfile(source_dir / "NBRC_904.yaml", category / "NBRC_904.yaml")
+    outputs = _output_args(tmp_path, "output")
+    args = ["--input-dir", str(corpus)]
+    for name, path in outputs.items():
+        args.extend(["--" + name.replace("_", "-"), str(path)])
+    assert cli_module.main(args) == 0
+    output_dir = outputs["occurrences_output"].parent
+    products = {p: p.read_bytes() for p in output_dir.iterdir() if p != outputs["errors_output"]}
+    assert products[outputs["occurrences_output"]]
+
+    filename = "JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml"
+    recipe = yaml.safe_load((source_dir / filename).read_text())
+    removed = recipe["solutions"][1].pop("composition")
+    recipe["solutions"][0]["composition"].extend(removed)
+    _write(category, filename, recipe)
+    assert cli_module.main(args) != 0
+    assert "held_source_changed" in outputs["errors_output"].read_text()
+    assert {p: p.read_bytes() for p in products} == products
+
+
 def _coordinate(row: dict[str, Any]) -> tuple[str, str, int]:
     return row["recipe_id"], row["component_field"], int(row["component_index"])
 
