@@ -8,11 +8,14 @@ Extracts searchable fields and facets from YAML recipes.
 import argparse
 import csv
 import json
+import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import yaml
 
+from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
 from culturemech.render_media_pages import slug_for
 
 
@@ -66,6 +69,7 @@ class BrowserExporter:
 
             item = {
                 "id": recipe.get("id"),
+                "content_vector": content_vector(recipe),
                 "name": recipe.get("name", "Unknown"),
                 "category": category.lower() if category else "unknown",
                 "description": recipe.get("description", "").strip(),
@@ -189,7 +193,47 @@ class BrowserExporter:
         return None
 
     def export(self, output_path: Path) -> None:
-        """Export to JavaScript data file."""
+        """Stage the public browser bundle before replacing a previous release."""
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_path.name != "data.js":
+            count = self._write_data(output_path)
+            print(f"✓ Exported {count} recipes to {output_path}")
+            return
+
+        with TemporaryDirectory(dir=output_path.parent) as scratch:
+            stage = Path(scratch)
+            names = (
+                "record-facets.js",
+                "record-facets.css",
+                "recipes.json",
+                "recipes.tsv",
+                "data.js",
+            )
+            copy_component(stage, names[:2])
+            count = self._write_data(stage / "data.js")
+            prior = stage / "prior"
+            prior.mkdir()
+            for name in names:
+                target = output_path.parent / name
+                if target.exists() or target.is_symlink():
+                    shutil.copy2(target, prior / name, follow_symlinks=False)
+            published = []
+            try:
+                for name in names:
+                    (stage / name).replace(output_path.parent / name)
+                    published.append(name)
+            except OSError:
+                for name in reversed(published):
+                    backup, target = prior / name, output_path.parent / name
+                    if backup.exists() or backup.is_symlink():
+                        backup.replace(target)
+                    else:
+                        target.unlink()
+                raise
+
+        print(f"✓ Exported {count} recipes to {output_path}")
+
+    def _write_data(self, output_path: Path) -> int:
         browser_data = self.extract_browser_data()
 
         # Generate JavaScript file
@@ -197,6 +241,8 @@ class BrowserExporter:
         js_content += "// Auto-generated - do not edit manually\n\n"
         js_content += f"window.culturemechData = {json.dumps(browser_data, indent=2)};\n\n"
         js_content += "// Dispatch event to notify that data is ready\n"
+        js_content += f"window.culturemechContentProfile = {json.dumps(PROFILE)};\n"
+        js_content += f"window.culturemechContentStates = {json.dumps(STATE_LABELS)};\n"
         js_content += "dispatchEvent(new CustomEvent('culturemechDataReady'));\n"
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -244,7 +290,7 @@ class BrowserExporter:
                         ]
                     )
 
-        print(f"✓ Exported {len(browser_data)} recipes to {output_path}")
+        return len(browser_data)
 
 
 def main() -> None:
