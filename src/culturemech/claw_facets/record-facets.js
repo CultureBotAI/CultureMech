@@ -63,8 +63,8 @@
       }
       return totals;
     }
-    function controls(totals, keys = positions.keys()) {
-      const included = new Set(keys);
+    function controls(totals, keys) {
+      const included = new Set(keys ?? positions.keys());
       for (const key of included) {
         if (!positions.has(key)) throw new TypeError("Unknown record-content control key: " + key);
       }
@@ -86,9 +86,19 @@
         selects.join("") + '</fieldset>';
     }
     function matching(selection) {
+      if (selection === null || typeof selection !== "object") {
+        throw new TypeError("Filter selection must be a plain object");
+      }
+      const prototype = Object.getPrototypeOf(selection);
+      // An ordinary object's prototype is its realm's Object.prototype.
+      if (prototype !== null &&
+          (Object.getPrototypeOf(prototype) !== null || !Object.hasOwn(prototype, "constructor"))) {
+        throw new TypeError("Filter selection must be a plain object");
+      }
       const constraints = [];
-      for (const [key, name] of Object.entries(selection)) {
-        if (!positions.has(key)) throw new TypeError("Unknown record-content filter key: " + key);
+      for (const key of Reflect.ownKeys(selection)) {
+        if (!positions.has(key)) throw new TypeError("Unknown record-content filter key: " + String(key));
+        const name = selection[key];
         if (name === "") continue;
         if (!codes.has(name)) throw new TypeError("Unknown filter state for " + key);
         constraints.push([positions.get(key), codes.get(name)]);
