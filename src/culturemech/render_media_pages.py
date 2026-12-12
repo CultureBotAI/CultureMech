@@ -402,6 +402,10 @@ def write_index(
     all_records: list[dict],
 ) -> None:
     """Write an autoescaped index with links relative to its actual layout."""
+    from culturemech.record_content import FACETS, content_vector, copy_component
+
+    # The browser's normalized catalogue stores its index beside its individual pages.
+    content_facets = FACETS if page_dir.resolve() == index_dir.resolve() else None
     by_cat: dict[str, list[dict[str, str]]] = {}
     for r in all_records:
         cat = r["medium"].get("category") or "uncategorized"
@@ -411,6 +415,7 @@ def write_index(
                 "id": r["medium"].get("id") or "",
                 "name": r["medium"].get("name") or r["medium"].get("preferred_term") or slug,
                 "href": relative_href(index_dir, page_dir / f"{slug}.html"),
+                "content_vector": content_vector(r["medium"]) if content_facets else "",
             }
         )
     groups = [
@@ -420,6 +425,7 @@ def write_index(
     html = env.get_template("index.html.j2").render(
         count=sum(len(items) for _, items in groups),
         groups=groups,
+        content_facets=content_facets,
         composition_graphs_available=COMPOSITION_GRAPHS_AVAILABLE,
         growth_review_href=relative_href(
             index_dir, browser_for_index(index_dir).parent.parent / "pages/media_growth_review.html"
@@ -427,6 +433,8 @@ def write_index(
         browser_href=relative_href(index_dir, browser_for_index(index_dir)),
     )
     index_dir.mkdir(parents=True, exist_ok=True)
+    if content_facets:
+        copy_component(index_dir, ("record-facets.css",))
     (index_dir / "index.html").write_text(html)
 
 

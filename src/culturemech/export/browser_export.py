@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
 from culturemech.render_media_pages import slug_for
 
 
@@ -66,6 +67,7 @@ class BrowserExporter:
 
             item = {
                 "id": recipe.get("id"),
+                "content_vector": content_vector(recipe),
                 "name": recipe.get("name", "Unknown"),
                 "category": category.lower() if category else "unknown",
                 "description": recipe.get("description", "").strip(),
@@ -197,12 +199,15 @@ class BrowserExporter:
         js_content += "// Auto-generated - do not edit manually\n\n"
         js_content += f"window.culturemechData = {json.dumps(browser_data, indent=2)};\n\n"
         js_content += "// Dispatch event to notify that data is ready\n"
+        js_content += f"window.culturemechContentProfile = {json.dumps(PROFILE)};\n"
+        js_content += f"window.culturemechContentStates = {json.dumps(STATE_LABELS)};\n"
         js_content += "dispatchEvent(new CustomEvent('culturemechDataReady'));\n"
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(js_content)
 
         if output_path.name == "data.js":
+            copy_component(output_path.parent, ("record-facets.js", "record-facets.css"))
             json_path = output_path.parent / "recipes.json"
             json_path.write_text(json.dumps(browser_data, indent=2), encoding="utf-8")
 

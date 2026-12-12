@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https:; font-src 'self'; object-src 'none'; base-uri 'none'">
 <title>CultureMech — Media index</title>
 <link rel="stylesheet" href="style.css">
+{% if content_facets %}<link rel="stylesheet" href="record-facets.css">{% endif %}
 <script src="record-theme.js"></script>
 </head>
 <body>
@@ -40,13 +41,14 @@ ingredient composition graphs are unavailable because the optional
 <p><a href="{{ growth_review_href }}">Media growth evidence review</a></p>
 </header>
 <main id="main-content">
+{% if content_facets %}{{ content_facets.legend()|safe }}{% endif %}
 {% for category, items in groups %}
 <section>
 <h2>{{ category }} <small class="muted">({{ items|length }})</small></h2>
 <ul class="medium-index">
 {% for item in items %}
 <li><a href="{{ item.href }}"><code>{{ item.id }}</code></a>
-<span class="muted">—</span> {{ item.name }}</li>
+<span class="muted">—</span> {{ item.name }}{% if content_facets %} {{ content_facets.strip(item.content_vector)|safe }}{% endif %}</li>
 {% endfor %}
 </ul>
 </section>

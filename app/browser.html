@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CultureMech - Microbial Growth Media Browser</title>
+    <link rel="stylesheet" href="record-facets.css">
     <style>
+        #contentControls { margin: .6rem 0 1rem; }
+        .mech-content-filters select { color: inherit; background-color: var(--card); }
+        .mech-content-legend { margin-block: .5rem; font-size: .85rem; }
+        .result-item .mech-content-strip { display: flex; inline-size: fit-content; margin-bottom: .5rem; }
         /* Token layer — matches the hard-coded light values above; the only
            consumer is the injected theme-toggle button, so light look is unchanged. */
         :root{
@@ -396,6 +401,7 @@
                     <h2 style="font-size: 1.1rem;">Filters</h2>
                     <button class="clear-filters" onclick="clearAllFilters()">Clear All</button>
                 </div>
+                <div id="contentControls" hidden></div>
                 <div id="facetsList"></div>
             </details>
 
@@ -409,6 +415,9 @@
                         <button type="button" class="dl-btn" id="exportFilteredTsvBtn">Export Filtered TSV</button>
                     </div>
                 </div>
+                <div id="contentLegend"></div>
+                <p id="contentUnavailable" hidden>Content filters could not load. <a href="../pages/normalized/index.html">Browse the static catalogue with content strips.</a></p>
+                <noscript><p><a href="../pages/normalized/index.html">Browse the static catalogue with content strips.</a></p></noscript>
                 <div id="resultsContainer">
                     <div class="loading">Loading recipes...</div>
                 </div>
@@ -422,6 +431,8 @@
 
     <script src="schema.js"></script>
     <script src="data.js"></script>
+    <script src="record-facets.js"></script>
+    <script src="browser-content.js"></script>
     <script>
         const facetPanel = document.getElementById('facetsContainer');
         if (matchMedia('(max-width: 768px)').matches) facetPanel.open = false;
@@ -431,6 +442,7 @@
         let filteredRecipes = [];
         let selectedFilters = {};
         let searchQuery = '';
+        let content = null;
 
         function showLoadFailure() {
             dataReady = false;
@@ -464,6 +476,10 @@
                 }
                 allRecipes = window.culturemechData;
                 filteredRecipes = [...allRecipes];
+                try {
+                    content = window.CultureMechContent?.(allRecipes, applyFilters) || null;
+                } catch (_error) { content = null; }
+                document.getElementById('contentUnavailable').hidden = Boolean(content);
                 initializeFacets();
                 dataReady = true;
                 restoreBrowserState();
@@ -474,6 +490,7 @@
         onDataReady();
         // Store state on this history entry so cold Back and BFCache agree.
         function restoreBrowserState() {
+            if (content) content.restore(new URLSearchParams(window.location.search));
             const saved = history.state?.culturemechFilters;
             if (saved) {
                 document.getElementById('searchInput').value = saved.query || '';
@@ -506,6 +523,7 @@
             try {
                 if (!window.location || !window.location.href || typeof URL === 'undefined') return;
                 const url = new URL(window.location.href);
+                if (content) content.write(url.searchParams);
                 const rawQ = document.getElementById('searchInput').value.trim();
                 if (rawQ) url.searchParams.set('q', rawQ);
                 else url.searchParams.delete('q');
@@ -605,6 +623,14 @@
 
         function clearAllFilters() {
             if (!dataReady) return;
+            if (content) content.clear();
+            else if (window.location.href) {
+                const url = new URL(window.location.href);
+                for (const key of [...url.searchParams.keys()]) {
+                    if (key.startsWith('content-')) url.searchParams.delete(key);
+                }
+                history.replaceState(history.state, '', url.toString());
+            }
             selectedFilters = {};
             searchQuery = '';
             document.getElementById('searchInput').value = '';
@@ -616,7 +642,9 @@
             if (!dataReady) return;
             try { history.replaceState({...history.state, culturemechFilters: {query: document.getElementById('searchInput').value, filters: selectedFilters}}, ''); } catch (_error) { /* Results still work when history storage is restricted. */ }
             syncUrlState();
+            const matchesContent = content?.matching();
             filteredRecipes = allRecipes.filter(recipe => {
+                if (matchesContent && !matchesContent(recipe)) return false;
                 // Text search
                 if (searchQuery) {
                     const searchableText = normalizeQuery(window.searchSchema.searchableFields
@@ -695,6 +723,7 @@
             title.className = 'result-title';
             title.textContent = recipe.name;
             div.appendChild(title);
+            if (content) content.appendStrip(div, recipe);
 
             // Badges
             const badges = document.createElement('div');
