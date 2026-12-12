@@ -188,7 +188,12 @@ def browser_check(url, vectors):
         offline = browser.new_page(java_script_enabled=False)
         offline.goto(url)
         offline.locator("noscript a").click(timeout=120000)
-        assert offline.locator(".mech-content-strip[aria-label]").count() == len(vectors)
+        offline.wait_for_url(
+            "**/pages/normalized/index.html", wait_until="domcontentloaded", timeout=120000
+        )
+        expect(offline.locator(".mech-content-strip[aria-label]")).to_have_count(
+            len(vectors), timeout=120000
+        )
         browser.close()
     print("Chrome 1280/320, bookmarks and static fallback passed.")
 
