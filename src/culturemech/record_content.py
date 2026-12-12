@@ -11,7 +11,7 @@ PROFILE = {
     "features": [
         {"key": "identifier", "short": "ID", "label": "External record identifier"},
         {"key": "original", "short": "Name", "label": "Distinct original name"},
-        {"key": "citations", "short": "Ref", "label": "PMID or DOI tags in curation notes"},
+        {"key": "citations", "short": "Tag", "label": "PMID or DOI tags in curation notes"},
     ],
 }
 FACETS = Facets(PROFILE)
@@ -26,12 +26,19 @@ def content_vector(record: dict) -> str:
     indicators = (
         isinstance(term, dict) and bool(str(term.get("id") or "").strip()),
         bool(original and original != record.get("name")),
-        any(
-            PUBLICATION_TAG.search(str(event.get("notes") or ""))
-            for event in record.get("curation_history") or []
-        ),
     )
-    return "".join("+" if recorded else "-" for recorded in indicators)
+    history = record.get("curation_history", [])
+    tag = "-"
+    if not isinstance(history, list):
+        tag = "?"
+    else:
+        for event in history:
+            if not isinstance(event, dict) or not isinstance(event.get("notes", ""), str):
+                tag = "?"
+            elif PUBLICATION_TAG.search(event.get("notes", "")):
+                tag = "+"
+                break
+    return "".join("+" if recorded else "-" for recorded in indicators) + tag
 
 
 def copy_component(directory: Path, names: tuple[str, ...]) -> None:

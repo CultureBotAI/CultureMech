@@ -401,7 +401,7 @@
                     <h2 style="font-size: 1.1rem;">Filters</h2>
                     <button class="clear-filters" onclick="clearAllFilters()">Clear All</button>
                 </div>
-                <div id="contentControls" hidden></div>
+                <div id="contentControls" data-feature-keys="identifier original citations" hidden></div>
                 <div id="facetsList"></div>
             </details>
 
@@ -416,7 +416,7 @@
                     </div>
                 </div>
                 <div id="contentLegend"></div>
-                <p id="contentUnavailable" hidden>Content filters could not load. <a href="../pages/normalized/index.html">Browse the static catalogue with content strips.</a></p>
+                <p id="contentUnavailable" role="status" hidden>Content filters could not load. <span id="unappliedContent" hidden>The saved content selection was not applied to these results. Clear All removes it.</span> <a href="../pages/normalized/index.html">Browse the static catalogue with content strips.</a></p>
                 <noscript><p><a href="../pages/normalized/index.html">Browse the static catalogue with content strips.</a></p></noscript>
                 <div id="resultsContainer">
                     <div class="loading">Loading recipes...</div>
@@ -488,6 +488,16 @@
             }
         }
         onDataReady();
+        function ownedContentParameters() {
+            const fallback = document.getElementById('contentControls')?.dataset.featureKeys || '';
+            const keys = new Set(fallback.split(' ').filter(Boolean));
+            if (Array.isArray(window.culturemechContentProfile?.features)) {
+                window.culturemechContentProfile.features.forEach(feature => {
+                    if (typeof feature?.key === 'string') keys.add(feature.key);
+                });
+            }
+            return Array.from(keys, key => 'content-' + key);
+        }
         // Store state on this history entry so cold Back and BFCache agree.
         function restoreBrowserState() {
             if (content) content.restore(new URLSearchParams(window.location.search));
@@ -624,11 +634,9 @@
         function clearAllFilters() {
             if (!dataReady) return;
             if (content) content.clear();
-            else if (window.location.href && Array.isArray(window.culturemechContentProfile?.features)) {
+            else if (window.location.href) {
                 const url = new URL(window.location.href);
-                window.culturemechContentProfile.features.forEach(feature => {
-                    if (typeof feature?.key === 'string') url.searchParams.delete('content-' + feature.key);
-                });
+                ownedContentParameters().forEach(key => url.searchParams.delete(key));
                 try { history.replaceState(history.state, '', url.toString()); } catch (_error) { /* storage is optional */ }
             }
             selectedFilters = {};
@@ -642,6 +650,13 @@
             if (!dataReady) return;
             try { history.replaceState({...history.state, culturemechFilters: {query: document.getElementById('searchInput').value, filters: selectedFilters}}, ''); } catch (_error) { /* Results still work when history storage is restricted. */ }
             syncUrlState();
+            if (!content && window.location?.search && typeof URLSearchParams !== 'undefined') {
+                const params = new URLSearchParams(window.location.search);
+                document.getElementById('unappliedContent').hidden =
+                    !ownedContentParameters().some(key => params.has(key));
+            } else {
+                document.getElementById('unappliedContent').hidden = true;
+            }
             const matchesContent = content?.matching();
             filteredRecipes = allRecipes.filter(recipe => {
                 if (matchesContent && !matchesContent(recipe)) return false;

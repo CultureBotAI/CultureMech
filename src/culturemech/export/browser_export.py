@@ -8,7 +8,9 @@ Extracts searchable fields and facets from YAML recipes.
 import argparse
 import csv
 import json
+import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import yaml
@@ -191,7 +193,47 @@ class BrowserExporter:
         return None
 
     def export(self, output_path: Path) -> None:
-        """Export to JavaScript data file."""
+        """Stage the public browser bundle before replacing a previous release."""
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_path.name != "data.js":
+            count = self._write_data(output_path)
+            print(f"✓ Exported {count} recipes to {output_path}")
+            return
+
+        with TemporaryDirectory(dir=output_path.parent) as scratch:
+            stage = Path(scratch)
+            names = (
+                "record-facets.js",
+                "record-facets.css",
+                "recipes.json",
+                "recipes.tsv",
+                "data.js",
+            )
+            copy_component(stage, names[:2])
+            count = self._write_data(stage / "data.js")
+            prior = stage / "prior"
+            prior.mkdir()
+            for name in names:
+                target = output_path.parent / name
+                if target.exists() or target.is_symlink():
+                    shutil.copy2(target, prior / name, follow_symlinks=False)
+            published = []
+            try:
+                for name in names:
+                    (stage / name).replace(output_path.parent / name)
+                    published.append(name)
+            except OSError:
+                for name in reversed(published):
+                    backup, target = prior / name, output_path.parent / name
+                    if backup.exists() or backup.is_symlink():
+                        backup.replace(target)
+                    else:
+                        target.unlink()
+                raise
+
+        print(f"✓ Exported {count} recipes to {output_path}")
+
+    def _write_data(self, output_path: Path) -> int:
         browser_data = self.extract_browser_data()
 
         # Generate JavaScript file
@@ -207,7 +249,6 @@ class BrowserExporter:
         output_path.write_text(js_content)
 
         if output_path.name == "data.js":
-            copy_component(output_path.parent, ("record-facets.js", "record-facets.css"))
             json_path = output_path.parent / "recipes.json"
             json_path.write_text(json.dumps(browser_data, indent=2), encoding="utf-8")
 
@@ -249,7 +290,7 @@ class BrowserExporter:
                         ]
                     )
 
-        print(f"✓ Exported {len(browser_data)} recipes to {output_path}")
+        return len(browser_data)
 
 
 def main() -> None:

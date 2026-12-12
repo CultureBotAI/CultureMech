@@ -29,14 +29,25 @@ def source_vectors(source):
         external = record.get("media_term") or {}
         term = external.get("term") or {} if isinstance(external, dict) else {}
         source_name = record.get("original_name")
-        events = record.get("curation_history") or []
+        history = record.get("curation_history", [])
+        events = history if isinstance(history, list) else []
+        readable = [
+            event.get("notes", "")
+            for event in events
+            if isinstance(event, dict) and isinstance(event.get("notes", ""), str)
+        ]
         flags = (
             isinstance(term, dict) and bool(str(term.get("id") or "").strip()),
             bool(source_name and source_name != record.get("name")),
-            any(TAG.search(event.get("notes") or "") for event in events),
         )
-        vectors[path.relative_to(source).as_posix()] = "".join(
-            "+" if flag else "-" for flag in flags
+        if any(TAG.search(note) for note in readable):
+            tag = "+"
+        elif not isinstance(history, list) or len(readable) != len(events):
+            tag = "?"
+        else:
+            tag = "-"
+        vectors[path.relative_to(source).as_posix()] = (
+            "".join("+" if flag else "-" for flag in flags) + tag
         )
     assert vectors, source
     return vectors
@@ -80,12 +91,15 @@ def compare(site, sources):
             "Original name: <em>" in html,
             any(TAG.search(re.sub(r"<[^>]+>", "", note)) for note in notes),
         )
-        expected = "".join("+" if value else "-" for value in visible)
-        assert sources[row["source_file"]] == expected, row["source_file"]
+        expected = sources[row["source_file"]]
+        for state, present in zip(expected, visible, strict=True):
+            assert state == ("+" if present else "-") or (state == "?" and not present), row[
+                "source_file"
+            ]
         assert row["content_vector"] == expected, (row["id"], expected, row["content_vector"])
         cells = index.vectors[page.name]
         assert [cells[key] for key in FEATURES] == [
-            "present" if value else "missing" for value in visible
+            {"+": "present", "-": "missing", "?": "unassessed"}[state] for state in expected
         ]
         assert page.name not in vectors, page.name
         vectors[page.name] = expected
@@ -112,9 +126,16 @@ def browser_check(url, vectors):
             expect(page.locator("#resultsCount")).to_have_text("0 recipes")
             panel = page.locator("#facetsContainer")
             if not panel.evaluate("node => node.open"):
-                panel.locator("summary").click()
+                panel.locator("summary").focus()
+                page.keyboard.press("Enter")
             control = page.locator('[data-content-filter="identifier"]')
             expect(control).to_have_value("unassessed")
+            assert control.locator("option[data-empty-bookmark]").count() == 1
+            control.focus()
+            page.keyboard.press("a")
+            expect(control).to_have_value("")
+            assert control.locator("option[data-empty-bookmark]").count() == 0
+            assert "content-identifier=" not in page.url
             cohorts = Counter(vectors.values())
             target = min(cohorts, key=cohorts.get)
             expected = {path for path, value in vectors.items() if value == target}
@@ -129,6 +150,28 @@ def browser_check(url, vectors):
             assert set(paths) == expected
             first = rows.first
             assert first.locator(".mech-content-strip [data-feature]").count() == len(FEATURES)
+            # Bind native text and category to a known member of the signed cohort.
+            first_id = first.locator(".result-title").evaluate("a => a.pathname.split('/').pop()")
+            record = page.evaluate(
+                """name => window.culturemechData.find(
+                row => row.html_page.split('/').pop() === name)""",
+                first_id,
+            )
+            page.locator("#searchInput").fill(record["name"])
+            native = page.locator('#facetsList input[data-facet="category"]')
+            choice = next(
+                control
+                for control in native.all()
+                if control.get_attribute("data-value") == record["category"]
+            )
+            choice.check()
+            assert first_id in rows.locator(".result-title").evaluate_all(
+                "links => links.map(a=>a.pathname.split('/').pop())"
+            )
+            assert page.locator("#searchInput").input_value() == record["name"]
+            choice.uncheck()
+            page.locator("#searchInput").fill("")
+            expect(rows).to_have_count(len(expected), timeout=120000)
             if width == 320:
                 panel.locator("summary").click()
             bookmark = page.url
@@ -145,7 +188,49 @@ def browser_check(url, vectors):
                 assert rows.locator(".mech-content-strip[aria-label]").count() == len(vectors)
             assert not errors, errors
             page.close()
-        for mode in ("unassessed", "missing", "malformed", "unavailable"):
+        combined = browser.new_page()
+        fixture = [
+            {
+                "id": key,
+                "name": name,
+                "category": category,
+                "content_vector": vector,
+                "html_page": f"normalized/{key}.html",
+            }
+            for key, name, category, vector in (
+                ("a", "Alpha one", "first", "+--"),
+                ("b", "Alpha two", "second", "+--"),
+                ("c", "Beta", "first", "+--"),
+                ("d", "Alpha three", "first", "---"),
+            )
+        ]
+        payload = (
+            f"window.culturemechData={json.dumps(fixture)};"
+            f"window.culturemechContentProfile={json.dumps(config[0])};"
+            f"window.culturemechContentStates={json.dumps(config[1])};"
+        )
+        combined.route("**/data.js", partial(serve_script, payload))
+        combined.goto(url)
+        combined.locator("#searchInput").fill("Alpha")
+        expect(combined.locator(".result-item")).to_have_count(3)
+        combined.locator('#facetsList [data-facet="category"][data-value="first"]').check()
+        expect(combined.locator(".result-item")).to_have_count(2)
+        signed = combined.locator('[data-content-filter="identifier"]')
+        signed.focus()
+        combined.keyboard.press("r")
+        expect(signed).to_have_value("present")
+        expect(combined.locator(".result-title")).to_have_text("Alpha one")
+        combined.reload()
+        expect(combined.locator(".result-title")).to_have_text("Alpha one")
+        combined.close()
+        for mode in (
+            "unassessed",
+            "missing",
+            "malformed",
+            "unavailable",
+            "missing-profile",
+            "broken-legend",
+        ):
             test = browser.new_page()
             record = {
                 "id": "catalogue:1",
@@ -158,15 +243,29 @@ def browser_check(url, vectors):
                     "unassessed": "?--",
                     "malformed": "x--",
                     "unavailable": "+--",
+                    "missing-profile": "+--",
+                    "broken-legend": "+--",
                 }[mode]
             js = (
                 f"window.culturemechData={json.dumps([record])};"
                 f"window.culturemechContentProfile={json.dumps(config[0])};"
                 f"window.culturemechContentStates={json.dumps(config[1])};"
             )
+            if mode == "missing-profile":
+                js += "delete window.culturemechContentProfile;"
             test.route("**/data.js", partial(serve_script, js))
             if mode == "unavailable":
                 test.route("**/record-facets.js", lambda route: route.abort())
+            if mode == "broken-legend":
+                test.route(
+                    "**/record-facets.js",
+                    partial(
+                        serve_script,
+                        "window.MechContentFacets={create(){return {counts(){return {}},"
+                        "matching(){return ()=>true},controls(){return '<select></select>'},"
+                        "legend(){throw Error('fixture')}}}};",
+                    ),
+                )
             test.goto(url + "?content-identifier=unassessed&content-future=keep&from=test")
             expect(test.locator(".result-item")).to_have_count(1)
             if mode == "unassessed":
@@ -176,6 +275,7 @@ def browser_check(url, vectors):
                 ).to_have_attribute("data-state", "unassessed")
             else:
                 expect(test.locator("#contentUnavailable")).to_be_visible()
+                expect(test.locator("#unappliedContent")).to_be_visible()
                 expect(test.locator("#contentControls")).to_be_hidden()
                 test.fill("#searchInput", "no matching record")
                 expect(test.locator("#resultsCount")).to_have_text("0 recipes")
@@ -183,6 +283,7 @@ def browser_check(url, vectors):
                 test.locator(".clear-filters").click()
                 expect(test.locator("#resultsCount")).to_have_text("1 recipe")
                 assert "content-identifier=" not in test.url
+                expect(test.locator("#unappliedContent")).to_be_hidden()
                 assert "content-future=keep" in test.url and "from=test" in test.url
             test.close()
         offline = browser.new_page(java_script_enabled=False)
