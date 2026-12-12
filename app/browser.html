@@ -624,12 +624,12 @@
         function clearAllFilters() {
             if (!dataReady) return;
             if (content) content.clear();
-            else if (window.location.href) {
+            else if (window.location.href && Array.isArray(window.culturemechContentProfile?.features)) {
                 const url = new URL(window.location.href);
-                for (const key of [...url.searchParams.keys()]) {
-                    if (key.startsWith('content-')) url.searchParams.delete(key);
-                }
-                history.replaceState(history.state, '', url.toString());
+                window.culturemechContentProfile.features.forEach(feature => {
+                    if (typeof feature?.key === 'string') url.searchParams.delete('content-' + feature.key);
+                });
+                try { history.replaceState(history.state, '', url.toString()); } catch (_error) { /* storage is optional */ }
             }
             selectedFilters = {};
             searchQuery = '';

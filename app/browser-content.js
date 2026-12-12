@@ -6,8 +6,7 @@ window.CultureMechContent = function (records, onChange) {
     if (!profile || !labels || !shared) return null;
 
     const facets = shared.create(profile);
-    const unknown = '?'.repeat(profile.features.length);
-    const vector = record => record.content_vector ?? unknown;
+    const vector = record => record.content_vector;
     const counts = facets.counts(records.map(vector));
     const container = document.getElementById('contentControls');
     container.innerHTML = facets.controls(counts);

@@ -98,6 +98,9 @@ def compare(site, sources):
 def browser_check(url, vectors):
     from playwright.sync_api import expect, sync_playwright
 
+    def serve_script(data, route):
+        route.fulfill(content_type="application/javascript", body=data)
+
     with sync_playwright() as runner:
         browser = runner.chromium.launch(channel="chrome")
         for width in (1280, 320):
@@ -133,8 +136,55 @@ def browser_check(url, vectors):
             page.go_back(timeout=120000)
             expect(page).to_have_url(bookmark)
             expect(rows).to_have_count(len(expected), timeout=120000)
+            if width == 1280:
+                config = page.evaluate(
+                    "() => [window.culturemechContentProfile, window.culturemechContentStates]"
+                )
+                page.locator(".clear-filters").click(timeout=120000)
+                expect(rows).to_have_count(len(vectors), timeout=120000)
+                assert rows.locator(".mech-content-strip[aria-label]").count() == len(vectors)
             assert not errors, errors
             page.close()
+        for mode in ("unassessed", "missing", "malformed", "unavailable"):
+            test = browser.new_page()
+            record = {
+                "id": "catalogue:1",
+                "name": "Example",
+                "category": "other",
+                "html_page": "normalized/example.html",
+            }
+            if mode != "missing":
+                record["content_vector"] = {
+                    "unassessed": "?--",
+                    "malformed": "x--",
+                    "unavailable": "+--",
+                }[mode]
+            js = (
+                f"window.culturemechData={json.dumps([record])};"
+                f"window.culturemechContentProfile={json.dumps(config[0])};"
+                f"window.culturemechContentStates={json.dumps(config[1])};"
+            )
+            test.route("**/data.js", partial(serve_script, js))
+            if mode == "unavailable":
+                test.route("**/record-facets.js", lambda route: route.abort())
+            test.goto(url + "?content-identifier=unassessed&content-future=keep&from=test")
+            expect(test.locator(".result-item")).to_have_count(1)
+            if mode == "unassessed":
+                expect(test.locator("#contentUnavailable")).to_be_hidden()
+                expect(
+                    test.locator('.mech-content-strip [data-feature="identifier"]')
+                ).to_have_attribute("data-state", "unassessed")
+            else:
+                expect(test.locator("#contentUnavailable")).to_be_visible()
+                expect(test.locator("#contentControls")).to_be_hidden()
+                test.fill("#searchInput", "no matching record")
+                expect(test.locator("#resultsCount")).to_have_text("0 recipes")
+                assert "content-identifier=unassessed" in test.url
+                test.locator(".clear-filters").click()
+                expect(test.locator("#resultsCount")).to_have_text("1 recipe")
+                assert "content-identifier=" not in test.url
+                assert "content-future=keep" in test.url and "from=test" in test.url
+            test.close()
         offline = browser.new_page(java_script_enabled=False)
         offline.goto(url)
         offline.locator("noscript a").click(timeout=120000)

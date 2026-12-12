@@ -8,7 +8,7 @@ The normalized catalogue’s **Record content** controls select the same documen
 | Name | An original name shown alongside a different current name | 10,686 | 5,229 |
 | Ref | An explicit `PMID:` or `DOI:` publication identifier in the notes of a curation event | 7 | 15,908 |
 
-The counts cover all 15,915 normalized source records at `13c710de`. The citation field is intentionally scoped to tagged identifiers in the provenance table. Each source can be assessed for all three fields. If a cached row predates these assessments, the browser shows an unassessed cell for each feature. A bookmarked filter for a known but empty cohort returns zero results.
+The counts cover all 15,915 normalized source records at `13c710de`. The citation field is intentionally scoped to tagged identifiers in the provenance table. Each source can be assessed for all three fields. An explicit question mark denotes an unassessed field. An incomplete export takes the unavailable path and links to the static index. A bookmarked filter for a known but empty cohort returns zero results.
 
 The local profile lives in `src/culturemech/record_content.py`. The copy of the shared CLAW viewer under `src/culturemech/claw_facets/` includes its pinned revision and checksums. To refresh it, run `python PATH_TO_CLAW/src/kg_microbe_browser/facets.py refresh --claw PATH_TO_CLAW --revision FULL_COMMIT_SHA --dest src/culturemech/claw_facets` and regenerate the catalogue.
 
