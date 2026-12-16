@@ -15,9 +15,9 @@ from typing import Any
 
 import yaml
 
+from culturemech.export import tree_index
 from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
 from culturemech.render_media_pages import slug_for
-from culturemech.export import tree_index
 
 
 class BrowserExporter:

@@ -5,13 +5,18 @@ from itertools import groupby
 from pathlib import Path
 
 SHARDS = 32
-NAMES = ("tree-groups.json", "tree-lookup.json", *(f"tree-rows-{i:02d}.json" for i in range(SHARDS)))
+NAMES = (
+    "tree-groups.json",
+    "tree-lookup.json",
+    *(f"tree-rows-{i:02d}.json" for i in range(SHARDS)),
+)
 
 
 def write_tree_index(rows: list[dict], directory: Path) -> None:
     def write(name: str, value: object) -> None:
-        (directory / name).write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")),
-                                      encoding="utf-8")
+        (directory / name).write_text(
+            json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+        )
 
     def source(row: dict) -> str:
         return row["media_database"] or "Source catalogue unrecorded"
@@ -28,8 +33,13 @@ def write_tree_index(rows: list[dict], directory: Path) -> None:
                 raise ValueError(f"Duplicate recipe identifier in tree: {row['id']}")
             locations[row["id"]] = len(values) // shard_size
             values.append([row["id"], row["name"], row["html_page"]])
-        categories.append({"id": catalogue, "label": catalogue, "start": start, "count": len(values) - start})
-    write("tree-groups.json", {"count": len(values), "categories": categories, "shardSize": shard_size})
+        categories.append(
+            {"id": catalogue, "label": catalogue, "start": start, "count": len(values) - start}
+        )
+    write(
+        "tree-groups.json",
+        {"count": len(values), "categories": categories, "shardSize": shard_size},
+    )
     write("tree-lookup.json", locations)
     for i in range(SHARDS):
-        write(f"tree-rows-{i:02d}.json", values[i * shard_size:(i + 1) * shard_size])
+        write(f"tree-rows-{i:02d}.json", values[i * shard_size : (i + 1) * shard_size])
