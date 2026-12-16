@@ -251,7 +251,17 @@ class BrowserExporter:
         output_path.write_text(js_content)
 
         if output_path.name == "data.js":
-            tree_index.write_tree_index(browser_data, output_path.parent)
+            explicit_sources = {
+                recipe["id"]: {
+                    source["database"].strip()
+                    for source in recipe.get("sources") or []
+                    if isinstance(source, dict)
+                    and isinstance(source.get("database"), str)
+                    and source["database"].strip()
+                }
+                for recipe in self.recipes
+            }
+            tree_index.write_tree_index(browser_data, output_path.parent, explicit_sources)
             json_path = output_path.parent / "recipes.json"
             json_path.write_text(json.dumps(browser_data, indent=2), encoding="utf-8")
 

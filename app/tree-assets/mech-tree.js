@@ -182,12 +182,16 @@
       for (const relation of record.relations) {
         const item = element("li", "mt-edge");
         const predicate = element("code", "mt-predicate", relation.predicate);
-        const target = routeLink(relation.label || relation.target, {...state, record: relation.target}, "mt-target");
+        const label = relation.label || relation.target;
+        const local = relation.targetLocal !== false;
+        const external = sourceLink(local ? "Source" : label, relation.url);
+        const target = local ? routeLink(label, {...state, record: relation.target}, "mt-target")
+          : (external || element("span", "mt-target", label));
+        if (!local && external) external.className = "mt-target";
         if (relation.label && relation.label !== relation.target)
           target.append(element("small", "mt-id", relation.target));
-        const external = sourceLink("Source", relation.url);
         item.append(predicate, target);
-        if (external) item.append(external);
+        if (local && external) item.append(external);
         items.append(item);
       }
       const name = heading(record.label || record.id);
@@ -220,7 +224,7 @@
           const record = await adapter.record(id);
           if (active !== request) return;
           if (record) show(...recordDetail(record, state));
-          else show(heading(id), element("p", "mt-muted", "This identifier has no local record."), recordContext({}));
+          else show(heading(id), element("p", "mt-muted", "This identifier has no local record."), recordContext(state));
         } else if ((params.has("group") && !group) || (params.has("category") && !category)) {
           show(heading("Unknown classification"), routeLink("Return to overview", {}));
         } else if (category) {
