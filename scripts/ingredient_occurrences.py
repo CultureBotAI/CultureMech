@@ -21,6 +21,7 @@ Input errors are collected before any successful artifact is replaced.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import stat
@@ -97,6 +98,7 @@ INGREDIENT_LIST_FIELDS = (
     "recipe_categories",
 )
 LIST_SEPARATOR = " | "
+JCM1503_HOLD = ("CultureMech:015920", "solutions/1/composition", 0)
 
 
 @dataclass(frozen=True)
@@ -327,6 +329,17 @@ def _decision_value(value: str | None) -> str:
     return value or ""
 
 
+def _jcm1503_hold_matches(recipe: Mapping[str, Any]) -> bool:
+    """Bind the MIM #1241 source conflict before emitting any part of JCM1503."""
+    try:
+        descriptor = recipe["solutions"][1]["composition"][0]
+    except (IndexError, KeyError, TypeError):
+        return False
+    return hashlib.sha256(_cell(descriptor).encode()).hexdigest() == (
+        "370bd435a7b15e1b1a4316bf404cb65f5bd591d1dc116375f735838aa6be59cc"
+    )
+
+
 def _occurrence_from_descriptor(
     *,
     recipe_id: str,
@@ -346,6 +359,16 @@ def _occurrence_from_descriptor(
     concentration = descriptor.get("concentration")
     if not isinstance(concentration, Mapping):
         concentration = {}
+    if (recipe_id, component_field, component_index) == JCM1503_HOLD:
+        decision = replace(
+            decision,
+            identifier=None,
+            resolution_source=ResolutionSource.SOURCE_CONFLICT,
+            reason=(
+                "MIM #1241: normalized JCM1503 names manganese sulfate hydrate; "
+                "original JCM1503 names magnesium chloride hexahydrate"
+            ),
+        )
     return IngredientOccurrence(
         recipe_id=recipe_id,
         recipe_label=recipe_label,
@@ -369,12 +392,7 @@ def _occurrence_from_descriptor(
         grounding_reason=decision.reason,
         concentration_value=_cell(concentration.get("value")),
         concentration_unit=_cell(concentration.get("unit")),
-        ingredient_json=json.dumps(
-            dict(descriptor),
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ),
+        ingredient_json=_cell(dict(descriptor)),
     )
 
 
@@ -725,6 +743,16 @@ def scan_ingredient_occurrences(
             )
             continue
         seen_recipe_ids[recipe_id] = source_path
+        if recipe_id == JCM1503_HOLD[0] and not _jcm1503_hold_matches(instance):
+            errors.append(
+                _error(
+                    source_path,
+                    "held_source_changed",
+                    "JCM1503 held ingredient descriptor changed or is missing; reconcile the source versions (MIM #1241)",
+                    path="/solutions/1/composition/0",
+                )
+            )
+            continue
         recipe_label, recipe_label_source = _recipe_label(instance, record_class)
         if not recipe_label:
             errors.append(

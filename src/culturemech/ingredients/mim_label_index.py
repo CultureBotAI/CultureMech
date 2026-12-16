@@ -123,6 +123,7 @@ class ResolutionSource(str, Enum):
     AMBIGUOUS_LOCAL_FALLBACK = "ambiguous_local_fallback"
     AMBIGUOUS = "ambiguous"
     NOT_FOUND = "not_found"
+    SOURCE_CONFLICT = "source_conflict"
 
 
 @dataclass(frozen=True)
