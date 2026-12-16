@@ -1,0 +1,54 @@
+"""A compact, paged index of the public browser's recipe IDs and source catalogues."""
+
+import json
+from collections import defaultdict
+from pathlib import Path
+
+SHARDS = 32
+NAMES = (
+    "tree-groups.json",
+    "tree-lookup.json",
+    *(f"tree-rows-{i:02d}.json" for i in range(SHARDS)),
+)
+
+
+def write_tree_index(
+    rows: list[dict], directory: Path, explicit_sources: dict[str, set[str]]
+) -> None:
+    def write(name: str, value: object) -> None:
+        (directory / name).write_text(
+            json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+        )
+
+    memberships = defaultdict(list)
+    identifiers = set()
+    for row in sorted(rows, key=lambda row: (row["name"].casefold(), row["id"])):
+        identifier = row["id"]
+        if identifier in identifiers:
+            raise ValueError(f"Duplicate recipe identifier in tree: {identifier}")
+        identifiers.add(identifier)
+        sources = explicit_sources.get(identifier) or {
+            row["media_database"] or "Source catalogue unrecorded"
+        }
+        for source in sources:
+            memberships[source].append([identifier, row["name"], row["html_page"]])
+    total_memberships = sum(len(members) for members in memberships.values())
+    shard_size = max(1, (total_memberships + SHARDS - 1) // SHARDS)
+    categories = []
+    locations = {}
+    values = []
+    for catalogue, members in sorted(memberships.items()):
+        start = len(values)
+        for member in members:
+            locations.setdefault(member[0], len(values) // shard_size)
+            values.append(member)
+        categories.append(
+            {"id": catalogue, "label": catalogue, "start": start, "count": len(values) - start}
+        )
+    write(
+        "tree-groups.json",
+        {"count": len(identifiers), "categories": categories, "shardSize": shard_size},
+    )
+    write("tree-lookup.json", locations)
+    for i in range(SHARDS):
+        write(f"tree-rows-{i:02d}.json", values[i * shard_size : (i + 1) * shard_size])

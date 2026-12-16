@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from culturemech.export import tree_index
 from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
 from culturemech.render_media_pages import slug_for
 
@@ -207,6 +208,7 @@ class BrowserExporter:
                 "record-facets.css",
                 "recipes.json",
                 "recipes.tsv",
+                *tree_index.NAMES,
                 "data.js",
             )
             copy_component(stage, names[:2])
@@ -249,6 +251,17 @@ class BrowserExporter:
         output_path.write_text(js_content)
 
         if output_path.name == "data.js":
+            explicit_sources = {
+                recipe["id"]: {
+                    source["database"].strip()
+                    for source in recipe.get("sources") or []
+                    if isinstance(source, dict)
+                    and isinstance(source.get("database"), str)
+                    and source["database"].strip()
+                }
+                for recipe in self.recipes
+            }
+            tree_index.write_tree_index(browser_data, output_path.parent, explicit_sources)
             json_path = output_path.parent / "recipes.json"
             json_path.write_text(json.dumps(browser_data, indent=2), encoding="utf-8")
 
