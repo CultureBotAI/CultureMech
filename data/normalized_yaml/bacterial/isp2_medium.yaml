@@ -69,6 +69,37 @@ ingredients:
       The mapping supports identity only, not ingredient quantities or variants.'
 applications:
 - Microbial cultivation
+variants:
+- name: ISP 2 / Yeast Malt Agar (5265)
+  relationship: CONCENTRATION_VARIANT
+  description: BacDive reference 21422 gives the yeast malt agar formulation used to
+    characterize DSM 42018.
+  modifications:
+  - Agar is 15 g/L in formulation 5265 and 20 g/L in the parent.
+  - The source specifies pH 7.0 before sterilisation. The parent lists pH 7.2 without a
+    stage.
+  purpose: Maintenance and taxonomic characterization.
+  evidence:
+  - reference: https://bacdive.dsmz.de/strain/16018
+    supports: SUPPORT
+    snippet: Agar 15.0 g/l
+    explanation: The ISP 2 entry for formulation 5265 specifies this agar concentration.
+      The other three ingredient amounts agree with the parent.
+target_organisms:
+- preferred_term: Streptomyces zagrosensis
+  term:
+    id: NCBITaxon:1042984
+    label: Streptomyces zagrosensis
+  genome_assembly_id:
+  - GCA_014203645.1
+  strain: HM 1154 (DSM 42018, CECT 8305)
+  scoped_to_variant: ISP 2 / Yeast Malt Agar (5265)
+  evidence:
+  - reference: https://bacdive.dsmz.de/strain/16018
+    supports: SUPPORT
+    snippet: ISP 2 / Yeast Malt Agar (5265)
+    explanation: BacDive 16018 marks growth as positive for this formulation and reports
+      ivory colonies on ISP 2 under reference 21422.
 curation_history:
 - timestamp: 2026-01-27T01:15:03.fZ
   curator: komodo-web-import
@@ -109,6 +140,13 @@ curation_history:
   source: https://mediadive.dsmz.de/rest/medium/987
   changes: 'ingredients[3].concentration: {"unit": "G_PER_L", "value": "20"} -> {"unit":
     "G_PER_L", "value": "20"} (evidence_only)'
+- timestamp: '2026-12-29T01:45:42.253103+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added variant 5265 and scoped DSM 42018 growth to it. The parent formulation is
+    unchanged. Matched GCA_014203645.1 by the strain designation CECT 8305. Corrected
+    the title of the existing MediaDive 987 citation to the provider's medium name.
+  source: https://bacdive.dsmz.de/strain/16018
 variant_children:
 - path: data/normalized_yaml/bacterial/isp_2_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -160,7 +198,7 @@ variant_children:
     source record.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/987
-  title: 'MediaDive medium 987: ISP 2 MEDIUM'
+  title: ISP 2 MEDIUM
   notes: source_type=dataset; discovery_mode=cross_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=2924e105be9b548c34b6ebae71f53da74e45c547524631a13b2e27eba2ae30d4;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium987.pdf;
@@ -172,6 +210,17 @@ references:
     accessed_on=2026-10-07; response_sha256=d8259d98e6dbffdf6961a1ab92bc86f3567d5d96de352bfa079edb2a91e9580a;
     individual authors and publication year not supplied. Identity mapping only, not
     concentration evidence.
+- reference: https://bacdive.dsmz.de/strain/16018
+  notes: BacDive 16018, strain identifiers and reference 21422 (Wink, Compendium of
+    Actinobacteria). The culture medium and colony morphology rows refer to the same
+    deposit.
+- reference: PMID:25030519
+  notes: The type description equates HM 1154 with DSM 42018 and CECT 8305. Its ISP2
+    observation does not specify an agar concentration. Only the BacDive record
+    identifies formulation 5265.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_014203645.1/
+  notes: NCBI Datasets identifies Streptomyces zagrosensis strain CECT 8305
+    (NCBITaxon:1042984). The assembly supports identity only.
 evidence:
 - reference: https://komodo.modelseed.org/servlet/KomodoTomcatServerSideUtilitiesModelSeed?MediaList
   supports: SUPPORT
