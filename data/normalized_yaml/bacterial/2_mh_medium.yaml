@@ -206,6 +206,30 @@ preparation_steps:
   description: pH 7-7.5
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Methylovorus glucosotrophus
+  strain: DSM 5897
+  term:
+    id: NCBITaxon:266009
+    label: Methylovorus glucosotrophus
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-5897
+    supports: SUPPORT
+    snippet: Medium 620, 28°C
+    explanation: DSMZ lists medium 620 for Methylovorus glucosotrophus DSM 5897. This deposit
+      corresponds to VKM B-1609.
+- preferred_term: Methylophilus glucosoxydans
+  strain: DSM 5898
+  term:
+    id: NCBITaxon:752553
+    label: Methylophilus glucosoxydans
+  genome_assembly_id:
+  - GCF_042676145.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-5898
+    supports: SUPPORT
+    snippet: Medium 620, 28°C
+    explanation: DSMZ lists medium 620 for Methylophilus glucosoxydans DSM 5898.
 curation_history:
 - timestamp: '2026-01-26T17:53:11.754287Z'
   curator: mediadive-import
@@ -253,6 +277,12 @@ curation_history:
     "G_PER_L", "value": "0.5"} -> {"unit": "G_PER_L", "value": "0.5"} (evidence_only);
     ingredients[5].concentration: {"unit": "G_PER_L", "value": "0.002"} -> {"unit":
     "G_PER_L", "value": "0.002"} (evidence_only)'
+- timestamp: '2026-12-29T03:12:08.928990+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added 2 deposits listed for DSMZ medium 620. Matched assemblies only by deposit or
+    documented alias. Aligned the citation title with the verified MediaDive response.
+  source: DSMZ strain catalogue and NCBI Datasets
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_620_2_MH_MEDIUM.yaml
   relationship: SOURCE_DUPLICATE
@@ -262,9 +292,12 @@ variant_children:
     matching DSMZ medium source.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/620
-  title: 'MediaDive medium 620: 2% MH MEDIUM'
+  title: '2% MH MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=1f063fe21456c04e7a448ee3bfd14ca43e3e33db209ebebd1c4e078f89d45263;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium620.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_042676145.1/
+  notes: NCBI Datasets links GCF_042676145.1 to CCUG 59685. The catalogue identifies CCUG 59685 as
+    DSM 5898.

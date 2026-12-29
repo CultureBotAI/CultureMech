@@ -137,6 +137,34 @@ preparation_steps:
   description: Adjust medium for final pH 6.0 with HCl.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Gluconobacter frateurii
+  strain: DSM 7146
+  term:
+    id: NCBITaxon:38308
+    label: Gluconobacter frateurii
+  genome_assembly_id:
+  - GCF_002723955.1
+  - GCF_030159735.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-7146
+    supports: SUPPORT
+    snippet: Medium 626, 26°C
+    explanation: DSMZ lists medium 626 for Gluconobacter frateurii DSM 7146. The catalogue summary
+      explicitly includes 626 as an alternative to 105, which is highlighted in the cultivation
+      field.
+- preferred_term: Gluconobacter cerinus
+  strain: DSM 7148
+  term:
+    id: NCBITaxon:38307
+    label: Gluconobacter cerinus
+  genome_assembly_id:
+  - GCF_018812125.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-7148
+    supports: SUPPORT
+    snippet: Medium 626, 26°C
+    explanation: DSMZ lists medium 626 for Gluconobacter cerinus DSM 7148.
 curation_history:
 - timestamp: '2026-01-26T17:53:11.770743Z'
   curator: mediadive-import
@@ -175,12 +203,26 @@ curation_history:
     ingredients[2].concentration: {"unit": "G_PER_L", "value": "10"} -> {"unit": "G_PER_L",
     "value": "10"} (evidence_only); ingredients[3].concentration: {"unit": "G_PER_L",
     "value": "15"} -> {"unit": "G_PER_L", "value": "15"} (evidence_only)'
+- timestamp: '2026-12-29T03:12:08.943558+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added 2 deposits listed for DSMZ medium 626. Matched assemblies only by deposit or
+    documented alias. Aligned the citation title with the verified MediaDive response.
+  source: DSMZ strain catalogue and NCBI Datasets
 kg_microbe_match: mediadive.medium:626
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/626
-  title: 'MediaDive medium 626: 5% SORBITOL MEDIUM'
+  title: '5% SORBITOL MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=a13a754ac6b9ebf3c78141c8fde47d537d0babd94b33ce448fe1c77ee587eb7f;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium626.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_002723955.1/
+  notes: NCBI Datasets links GCF_002723955.1 to NBRC 3264. The catalogue identifies NBRC 3264 as DSM
+    7146.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_030159735.1/
+  notes: NCBI Datasets links GCF_030159735.1 to NBRC 3264. The catalogue identifies NBRC 3264 as DSM
+    7146.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_018812125.1/
+  notes: NCBI Datasets links GCF_018812125.1 to DSM 7148.
