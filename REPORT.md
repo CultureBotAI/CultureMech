@@ -31,12 +31,16 @@ PubMed search or a scientific assessment.
 
 ## Progress
 
-Batch 4800–4899 is in progress. Through offset 4869, 70 proposal files
-contain 12 PubMed candidates across six files. One was marked `SUPPORT`
-and 11 remain `REVIEW`. The other 64 files have zero candidates.
-Eleven distinct observations have been added to nine normalized records.
-Ten observations have an assembly link, covering nine distinct assemblies.
-One observation is variant-specific.
+Batch 4800–4899 is complete. All 100 proposals were checked against
+their source paths and medium IDs. Twelve files had 25 distinct PubMed
+candidates, one marked `SUPPORT` and 24 left as `REVIEW`. The other 88
+files had zero candidates. The next serial batch started at offset 4900.
+
+The first batch yielded 14 distinct strain–medium pairs on 12 normalized
+records, including one variant-specific observation. Thirteen pairs have
+an assembly link, covering 11 distinct assemblies. One pair comes from
+a PubMed abstract and 13 from collection or database records. No new
+growth measurements were assigned.
 
 ## Accepted observations
 
@@ -53,6 +57,9 @@ One observation is variant-specific.
 | 4825 · `CultureMech:002206` | *Lentibacillus amyloliquefaciens* LAM0015, JCM 19838 | [MediaDive J1022](https://mediadive.dsmz.de/rest/medium-strains/J1022) reports growth of [JCM 19838](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19838). The current [GenBank assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001307805.2/) is version 2. |
 | 4826 · `CultureMech:002230` | *Alkalicoccus urumqiensis* BZ-SZ-XJ18, DSM 29145 | [MediaDive J1046](https://mediadive.dsmz.de/rest/medium-strains/J1046) row 16106 reports positive growth. [JCM 30195](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30195) confirms the alias. |
 | 4826 · `CultureMech:002230` | *Alkalicoccus halolimnae* BZ-SZ-XJ29, DSM 29191 | [MediaDive J1046](https://mediadive.dsmz.de/rest/medium-strains/J1046) row 16122 reports positive growth. [BacDive 140264](https://bacdive.dsmz.de/strain/140264) confirms the strain designation and deposit. |
+| 4886 · `CultureMech:000996` | *Kallotenue papyrolyticum* JKG1, DSM 26889 | [DSMZ 26889](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26889) specifies medium 1525. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000526415.1/) identifies JKG1. |
+| 4893 · `CultureMech:000998` | *Kiritimatiella glycovorans* L21-Fru-AB, DSM 26986 | [DSMZ 26986](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26986) explicitly lists 1526a. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001017655.1/) names the same strain. |
+| 4894 · `CultureMech:000999` | *K. glycovorans* L21-Fru-AB, DSM 26986 | [DSMZ 26986](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26986) also lists 1526b as an alternative. This is a separate medium ID for the same deposit. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -70,7 +77,7 @@ All three hits below matched the words “isolation medium” for
 | [16346171](https://pubmed.ncbi.nlm.nih.gov/16346171/) | The abstract leaves the isolate unnamed and attributes the doubling time to supplemented media. Neither side can be pinned to this record. |
 | [35103809](https://pubmed.ncbi.nlm.nih.gov/35103809/) | The study pools sponge isolates across seven agars. The abstract does not link a specified strain to this medium. |
 
-The remaining eight `REVIEW` candidates through offset 4869 are accounted for below.
+The remaining 21 `REVIEW` candidates in batch 4800 are accounted for below.
 
 | Offset | PMID | Decision |
 | --- | --- | --- |
@@ -80,6 +87,12 @@ The remaining eight `REVIEW` candidates through offset 4869 are accounted for be
 | 4812 | 31692847 | The collection numbers belong to the assay panel. The ISP-2 purification statement concerns the unnamed isolates. |
 | 4812 | 40098520 | Genus-level isolate numbers and a fermentation medium do not establish a named deposited strain on the local agar. |
 | 4812 | 35715695 | PSAA01 has an MTCC deposit, but the species is unresolved and the production experiment cannot be assigned to the local solid formulation. |
+| 4876 | 37714133, 36788587, 28625647, 39341860 | The JM matches concern signalling, a strain called JM, lung cancer and space agriculture. None ties a deposit to medium C40. |
+| 4880 | 30658943, 27283783 | Human growth and a tobacco genotype called K35 do not identify a strain grown on C44. |
+| 4883 | 28356896, 23954324 | A low-potassium assay and essential-oil pharmacology do not identify a deposited strain grown on C42. |
+| 4887 | 5669900 | A species-level replication study mentions rich and poor media without establishing MediaDB 308 or a specific deposit. |
+| 4891 | 32666897, 33161961 | Unrelated human health papers. Neither reports microbial growth on medium P3. |
+| 4892 | 35930039, 30743350 | Excluded plant-pathogen leads from further cultivation work. No assertion was made for TOGO M2195. |
 
 A separate catalogue lead, [JCM 30194](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30194),
 has a positive growth flag for JCM 1046. The entry identifies only the
@@ -93,18 +106,19 @@ accepted examples and the PubMed proposal counts.
   61 `NO_EVIDENCE` and zero snippet mismatches. These counts match the
   owner's baseline. A private copy is retained for row-level comparison.
 - `just propose-growth --category bacterial --offset 4800 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
-  runs serially with a local response check for HTTP 429 and repeated
+  completed with a local response check for HTTP 429 and repeated
   unusable responses. The check distinguishes a valid zero count from
   a missing response body.
 - `just fetch-pubmed --pmids 25030519 --rate 0.5 --dry-run` inspected the
   selection without a second live PubMed job. The proposer already cached
-  abstracts. The archival fetch awaits the end of the serial batch.
+  abstracts. After the proposal process exited, the scoped archive command
+  `just fetch-pubmed --pmids 25030519 25899502 --rate 0.5` fetched both
+  records with zero errors. Only the second paper supports a growth claim.
 - Ran `just apply-growth --proposal-dir .temp/growth-b/vetted` and
   `just apply-growth --proposal-dir .temp/growth-b/paper`, each as a
   preview and again with `--apply` on private copies. The writer omits
   qualitative evidence and strain fields. Curated those separately and used
-  round-trip YAML to preserve the original layout and history. Three DSMZ
-  observations in the preview await their offsets and are excluded from totals.
+  round-trip YAML to preserve the original layout and history.
 - `just validate data/normalized_yaml/bacterial/isp_medium_4.yaml` passed.
   `just validate data/normalized_yaml/bacterial/isp2_medium.yaml` first
   flagged a pre-existing citation title mismatch. The cached official
@@ -155,8 +169,31 @@ accepted examples and the PubMed proposal counts.
   caches verbatim, including the 11 catalogue excerpts.
 - `just assign-ids-check` passed. The first `just validate-products` exited
   2 because the required ignored mapping file was missing. A worktree-wide
-  `find` including ignored paths confirmed the missing input. Started
-  `just generate-sssom` to build it locally.
+  `find` including ignored paths confirmed the missing input. After
+  `just generate-sssom` built it locally, `just validate-products` passed
+  with 91 non-blocking warnings.
+- The remaining three DSMZ checks passed, including schema, terms and references.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/kallotenue_medium.yaml
+  just validate data/normalized_yaml/bacterial/kiritimatiella_l21_ls_medium.yaml
+  just validate data/normalized_yaml/bacterial/kiritimatiella_tyg_medium.yaml
+  ```
+
+- At the end of batch 4800, `just validate-growth` exited 0 with 1,207
+  items, 311 `MISSING_CACHE`, 834 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
+  one `OK` and zero mismatches. A multiset comparison preserved every
+  baseline row. The 15 additions comprise one PMID and 14 catalogue
+  excerpts including variant evidence. All 15 were also matched literally
+  against the reference caches. The URL limitation of the corpus gate
+  accounts for all 14 additional `MISSING_REFERENCE` rows.
+- `just validate-strict --out .temp/growth-b/strict.tsv --workers 3 --quiet`
+  passed for all 15,915 files. `just verify-merges` failed on 1,246 name
+  conflicts and 3,286 fingerprint issues in the existing derived layer.
+  `git diff --quiet 3d84470ad9 -- data/merge_yaml` confirmed that layer
+  was unchanged. No merged records were edited.
+- Started `just propose-growth --category bacterial --offset 4900 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
+  after the first batch, archival fetch and corpus gate finished.
 
 ## Source access
 
