@@ -295,6 +295,32 @@ preparation_steps:
     cooled. Agar is added at a concentration of 20 g/l for solid media.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Marinobacter lipolyticus
+  strain: DSM 15157
+  term:
+    id: NCBITaxon:1318628
+    label: Marinobacter lipolyticus SM19
+  genome_assembly_id:
+  - GCF_000397065.2
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-15157
+    supports: SUPPORT
+    snippet: Medium 582, 37°C
+    explanation: DSMZ lists medium 582 for Marinobacter lipolyticus DSM 15157. The
+      catalogue identifies SM19 as the same strain.
+- preferred_term: Salimicrobium halophilum
+  strain: DSM 4771
+  term:
+    id: NCBITaxon:86666
+    label: Salimicrobium halophilum
+  genome_assembly_id:
+  - GCF_900100295.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-4771
+    supports: SUPPORT
+    snippet: Medium 582, 37°C
+    explanation: DSMZ lists medium 582 for Salimicrobium halophilum DSM 4771.
 curation_history:
 - timestamp: '2026-01-26T17:53:11.643412Z'
   curator: mediadive-import
@@ -342,6 +368,18 @@ curation_history:
     {"unit": "G_PER_L", "value": "0.039"} -> {"unit": "G_PER_L", "value": "0.039"}
     (evidence_only); ingredients[9].concentration: {"unit": "G_PER_L", "value": "1"}
     -> {"unit": "G_PER_L", "value": "1"} (evidence_only)'
+- timestamp: '2026-12-29T01:46:34.711941+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added 2 strains listed for medium 582 in the DSMZ catalogue. Each entry cites its
+    strain record. Matched assemblies by deposit number or a documented alias.
+  source: DSMZ strain catalogue and NCBI Datasets
+- timestamp: '2026-12-29T01:49:22.862686+00:00'
+  curator: codex
+  action: CORRECTED_REFERENCE_TITLE
+  notes: Matched the title to the name in the MediaDive response for medium 582. The identifier
+    and formulation are unchanged.
+  source: https://mediadive.dsmz.de/rest/medium/582
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_582_15_MH_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -351,9 +389,13 @@ variant_children:
     matching DSMZ medium source.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/582
-  title: 'MediaDive medium 582: 15% MH MEDIUM'
+  title: '15% MH MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=31f2b2c713e28b748dd847ae26f5a52fac186abd27616218f9eb9ed5b67fcbe7;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium582.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_000397065.2/
+  notes: NCBI Datasets lists SM19 for GCF_000397065.2. DSMZ identifies SM19 as DSM 15157.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_900100295.1/
+  notes: NCBI Datasets links GCF_900100295.1 to DSM 4771.
