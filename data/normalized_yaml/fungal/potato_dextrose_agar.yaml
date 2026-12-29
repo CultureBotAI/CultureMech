@@ -140,6 +140,113 @@ curation_history:
     1 hour. Pass through fine sieve. Avoid new potatoes.''}] -> Boil 200 g scrubbed
     and sliced potatoes in 1000 ml water for 1 hour. Pass through fine sieve. Avoid
     new potatoes. (correct_stage)'
+- timestamp: '2026-12-29T02:52:33.732797+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: DSMZ lists both 129 and 186 for these accessions. Restricted DSM 1848 and
+    DSM 107177 to their documented pH variants. Verified DSM 6579 against the CBS
+    432 assembly. Matched both reference titles to the official sources.
+  source: DSMZ strain catalogue and NCBI Datasets
+  changes: Added 6 strain-specific yeast observations on DSMZ 129.
+target_organisms:
+- preferred_term: Saccharomyces paradoxus DSM 6579
+  term:
+    id: NCBITaxon:27291
+    label: Saccharomyces paradoxus
+  strain: DSM 6579
+  genome_assembly_id:
+  - GCF_002079055.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-6579
+    supports: SUPPORT
+    snippet: Medium 129, 25°C
+    explanation: DSMZ specifies medium 129 for DSM 6579 under cultivation
+      conditions. The two numbered media are listed as alternatives. The assembly
+      names CBS 432, an alias listed by DSMZ.
+- preferred_term: Saccharomyces cerevisiae DSM 1848
+  term:
+    id: NCBITaxon:4932
+    label: Saccharomyces cerevisiae
+  strain: DSM 1848
+  scoped_to_variant: DSMZ 129 at pH 5
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-1848
+    supports: SUPPORT
+    snippet: 'Medium 129, incubation time: 3-7 days, pH 5'
+    explanation: DSMZ specifies medium 129 for DSM 1848 under cultivation
+      conditions. The strain summary specifies pH 5 for this medium. The two
+      numbered media are listed as alternatives.
+- preferred_term: Saccharomyces cerevisiae DSM 107176
+  term:
+    id: NCBITaxon:4932
+    label: Saccharomyces cerevisiae
+  strain: DSM 107176
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-107176
+    supports: SUPPORT
+    snippet: Medium 129
+    explanation: DSMZ specifies medium 129 for DSM 107176 under cultivation
+      conditions. The two numbered media are listed as alternatives.
+- preferred_term: Saccharomyces cerevisiae DSM 107177
+  term:
+    id: NCBITaxon:4932
+    label: Saccharomyces cerevisiae
+  strain: DSM 107177
+  scoped_to_variant: DSMZ 129 at pH 6
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-107177
+    supports: SUPPORT
+    snippet: 'Medium 129, incubation time: 3-7 days, pH 6'
+    explanation: DSMZ specifies medium 129 for DSM 107177 under cultivation
+      conditions. The strain summary specifies pH 6 for this medium. The two
+      numbered media are listed as alternatives.
+- preferred_term: Saccharomyces cerevisiae DSM 11285
+  term:
+    id: NCBITaxon:4932
+    label: Saccharomyces cerevisiae
+  strain: DSM 11285
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-11285
+    supports: SUPPORT
+    snippet: Medium 129, 25°C
+    explanation: DSMZ specifies medium 129 for DSM 11285 under cultivation
+      conditions. The two numbered media are listed as alternatives.
+- preferred_term: Saccharomyces cerevisiae DSM 27351
+  term:
+    id: NCBITaxon:4932
+    label: Saccharomyces cerevisiae
+  strain: DSM 27351
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-27351
+    supports: SUPPORT
+    snippet: Medium 129 or 186, 25°C
+    explanation: DSMZ specifies medium 129 for DSM 27351 under cultivation
+      conditions. The two numbered media are listed as alternatives.
+variants:
+- name: DSMZ 129 at pH 5
+  relationship: PH_VARIANT
+  description: DSMZ medium 129 at the pH specified for DSM 1848.
+  modifications:
+  - pH 5.
+  purpose: Keep the growth observation specific to the reported pH.
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-1848
+    supports: SUPPORT
+    snippet: pH 5, 20°C
+    explanation: The DSMZ summary for DSM 1848 specifies this pH in the entry for
+      medium 129.
+- name: DSMZ 129 at pH 6
+  relationship: PH_VARIANT
+  description: DSMZ medium 129 at the pH specified for DSM 107177.
+  modifications:
+  - pH 6.
+  purpose: Keep the growth observation specific to the reported pH.
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-107177
+    supports: SUPPORT
+    snippet: pH 6, 22°C
+    explanation: The DSMZ summary for DSM 107177 specifies this pH in the entry for
+      medium 129.
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_129_POTATO_DEXTROSE_AGAR.yaml
   relationship: SOURCE_DUPLICATE
@@ -237,13 +344,13 @@ evidence:
                     ] Source retrieved 2026-10-07T10:42:36.852628+00:00; response SHA256=5d1f36a91fce216d63d1d3447509fd753a402f48fad4a8b0e5d34db9415f31f1. Original DSMZ PDF recipe chain visually cross-checked: 129. Secondary ontology mappings and parent/variant relationships were preserved, not validated by this amount evidence.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/129
-  title: 'MediaDive medium 129: POTATO DEXTROSE AGAR'
+  title: 'POTATO DEXTROSE AGAR'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; response_sha256=5d1f36a91fce216d63d1d3447509fd753a402f48fad4a8b0e5d34db9415f31f1;
     individual authors and publication year not established. PDF copyright is not
     a publication date.
 - reference: https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium129.pdf
-  title: 'DSMZ medium 129: official recipe'
+  title: '129. POTATO DEXTROSE AGAR'
   notes: source_type=culture_collection_page; discovery_mode=existing_record_reference;
     source_organization=DSMZ; accessed_on=2026-10-07; response_sha256=0cc96a482ddf12da286edde02e76d510b4d92ff9e9e42eb3133a6f440b442fff;
     individual authors and publication year not established. PDF copyright is not
