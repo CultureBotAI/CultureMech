@@ -47,6 +47,9 @@ def check_panel(page, kind, output):
     expect(first).to_be_focused()
     expect(tip).to_be_visible()
     expect(tip.locator("strong")).to_have_text(first.evaluate("n => n.__data__.name"))
+    # #841. Resize with a stale right-edge offset and keep the focus preview in view.
+    tip.evaluate("el => { el.style.left = '1279px'; }")
+    page.set_viewport_size({"width": 1200, "height": 660})
     page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     expect(tip).to_be_visible()
     assert tip.evaluate("""el => { const b = el.getBoundingClientRect();

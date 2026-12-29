@@ -519,6 +519,7 @@
                 Math.max(0, plot.top, point.top) < Math.min(height, plot.bottom, point.bottom);
             tooltip.property("hidden", !visible);
             if (!visible) return;
+            tooltip.style("left", "0px").style("top", "0px");
             const box = tooltip.node().getBoundingClientRect();
             const maxX = width - box.width - 8;
             const maxY = height - box.height - 8;
@@ -604,8 +605,7 @@
                             Organisms: ${escapeHtml(d.num_organisms)}<br/>
                             Coverage: ${(d.coverage * 100).toFixed(0)}%<br/>
                             Source: ${escapeHtml(d.source_database)}
-                        `)
-                        .style("left", "0px").style("top", "0px");
+                        `);
                     positionTooltip();
                 })
                 .on("pointerleave pointercancel blur", function(event) {
