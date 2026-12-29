@@ -48,10 +48,10 @@ Each proposal was checked against the normalized record path and ID.
 also includes individually verified catalogue observations. The serial
 batch at offset 5000 is in progress and is excluded from this table.
 
-Through offset 5012 the third batch added five pairs, all assembly-linked.
-There were three `REVIEW` candidates among the first 13 proposals. Across
-all reviewed offsets the working total is **38 pairs on 34 records** with
-31 assembly-linked pairs and 28 distinct assemblies.
+Through offset 5037 the third batch added six pairs, all assembly-linked.
+There were three `REVIEW` candidates among the first 38 proposals. Across
+all reviewed offsets the working total is **39 pairs on 35 records** with
+32 assembly-linked pairs and 29 distinct assemblies.
 
 ## Accepted observations
 
@@ -95,6 +95,7 @@ all reviewed offsets the working total is **38 pairs on 34 records** with
 | 5004 · `CultureMech:001002` | *Limihaloglobus sulfuriphilus* SM-Chi-D1, DSM 100118 | [MediaDive 1526e](https://mediadive.dsmz.de/rest/medium-strains/1526e) and [DSM 100118](https://www.dsmz.de/collection/catalogue/details/culture/DSM-100118) agree on the suffixed medium ID. |
 | 5005 · `CultureMech:001001` | *Limisalsivibrio acetivorans* L21-Ace-BES, DSM 26904 | [MediaDive 1526d](https://mediadive.dsmz.de/rest/medium-strains/1526d) reports growth of [DSM 26904](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26904). The evidence is specific to 1526d. |
 | 5006 · `CultureMech:002087` | *Limnobacter thiooxidans* CS-K2, DSM 13612 | [MediaDive 919](https://mediadive.dsmz.de/rest/medium-strains/919) reports growth. [DSMZ](https://www.dsmz.de/collection/catalogue/details/culture/DSM-13612) identifies CS-K2, the exact strain in [GCA_036323495.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_036323495.1/). |
+| 5035 · `CultureMech:002314` | *Longimonas haloalkaliphila* BSker3, JCM 31343 | [MediaDive J1140](https://mediadive.dsmz.de/rest/medium-strains/J1140) reports growth and [JCM 31343](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=31343) names the strain and medium. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055379825.1/) confirms the same deposit. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -371,6 +372,11 @@ assembly above has current status and no atypical flag.
   including 38 URLs. All 28 distinct assemblies in the changes had
   current status, matching taxon IDs and no atypical flag in the NCBI
   Datasets reports inspected.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/longimonas` in
+  preview mode and with `--apply` on a private copy. The record passed
+  `just validate data/normalized_yaml/bacterial/longimonas_haloalkaliphila_medium.yaml`.
+  All 40 added excerpts matched their cached sources literally.
 
 ## Source access
 

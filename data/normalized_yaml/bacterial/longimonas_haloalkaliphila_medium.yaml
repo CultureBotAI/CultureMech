@@ -110,6 +110,23 @@ preparation_steps:
     liter the following solutions (autoclaved):'
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Longimonas haloalkaliphila
+  term:
+    id: NCBITaxon:1807135
+    label: Longimonas haloalkaliphila
+  genome_assembly_id:
+  - GCA_055379825.1
+  strain: BSker3 (JCM 31343)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J1140
+    supports: SUPPORT
+    snippet: |-
+      "species": "Longimonas haloalkaliphila",
+                  "ccno": "JCM 31343",
+                  "growth": 1
+    explanation: MediaDive row 40197 (BacDive 140771) explicitly reports growth of JCM
+      31343 on JCM medium 1140.
 curation_history:
 - timestamp: '2026-01-26T17:53:18.776687Z'
   curator: mediadive-import
@@ -149,4 +166,21 @@ curation_history:
     duplicate values written by cleanup_media_quality.py. Every merged part was the
     same value, so the pre-merge value is unambiguous and no source lookup was needed.
     Rows whose merged parts differ were left untouched.
+- timestamp: '2026-12-29T02:56:36.860784+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added JCM 31343 on JCM medium 1140 from the positive MediaDive growth records.
+    Verified the strain designations against the JCM catalogue and NCBI assembly
+    metadata.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J1140
 high_metal: true
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J1140
+  notes: MediaDive growth records for JCM medium 1140. The evidence refers to the
+    numbered medium.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=31343
+  notes: JCM lists BSker3 as JCM 31343 and specifies medium 1140 and the assembly
+    accession.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055379825.1/
+  notes: NCBI Datasets identifies JCM 31343 and NCBITaxon:1807135. The assembly supports
+    identity only.
