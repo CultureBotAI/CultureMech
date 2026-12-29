@@ -48,10 +48,10 @@ Each proposal was checked against the normalized record path and ID.
 also includes individually verified catalogue observations. The serial
 batch at offset 5000 is in progress and is excluded from this table.
 
-Through offset 5037 the third batch added six pairs, all assembly-linked.
-There were three `REVIEW` candidates among the first 38 proposals. Across
-all reviewed offsets the working total is **39 pairs on 35 records** with
-32 assembly-linked pairs and 29 distinct assemblies.
+Through offset 5073 the third batch added 13 pairs on 11 records.
+Twelve PubMed leads remained in review among the first 74 proposals.
+Across all reviewed offsets the working total is **46 pairs on 40
+records** with 38 assembly-linked pairs and 35 distinct assemblies.
 
 ## Accepted observations
 
@@ -96,6 +96,13 @@ all reviewed offsets the working total is **39 pairs on 35 records** with
 | 5005 · `CultureMech:001001` | *Limisalsivibrio acetivorans* L21-Ace-BES, DSM 26904 | [MediaDive 1526d](https://mediadive.dsmz.de/rest/medium-strains/1526d) reports growth of [DSM 26904](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26904). The evidence is specific to 1526d. |
 | 5006 · `CultureMech:002087` | *Limnobacter thiooxidans* CS-K2, DSM 13612 | [MediaDive 919](https://mediadive.dsmz.de/rest/medium-strains/919) reports growth. [DSMZ](https://www.dsmz.de/collection/catalogue/details/culture/DSM-13612) identifies CS-K2, the exact strain in [GCA_036323495.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_036323495.1/). |
 | 5035 · `CultureMech:002314` | *Longimonas haloalkaliphila* BSker3, JCM 31343 | [MediaDive J1140](https://mediadive.dsmz.de/rest/medium-strains/J1140) reports growth and [JCM 31343](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=31343) names the strain and medium. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055379825.1/) confirms the same deposit. |
+| 5063 · `CultureMech:001729` | *Kothea flammea* SH139, DSM 116129 | [MediaDive 600b](https://mediadive.dsmz.de/rest/medium-strains/600b) and [DSM 116129](https://www.dsmz.de/collection/catalogue/details/culture/DSM-116129) both specify 600b. No evidence was transferred to 600a. |
+| 5065 · `CultureMech:001735` | *Verrucomicrobium spinosum* DSM 4136, ATCC 43997 | [MediaDive 607](https://mediadive.dsmz.de/rest/medium-strains/607) records growth. [DSM 4136](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4136) confirms the ATCC and JCM 18804 aliases. |
+| 5065 · `CultureMech:001735` | *Rubinisphaera brasiliensis* DSM 5305, ATCC 49424 | A separate [MediaDive 607](https://mediadive.dsmz.de/rest/medium-strains/607) row names [DSM 5305](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5305). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000165715.3/) confirms the exact deposit. |
+| 5067 · `CultureMech:001728` | *Rhodopirellula baltica* SH 1, DSM 10527 | [MediaDive 600a](https://mediadive.dsmz.de/rest/medium-strains/600a) reports growth. [BacDive 11942](https://bacdive.dsmz.de/strain/11942) links SH 1 and DSM 10527 to the [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000196115.1/) whose short strain field reads 1. |
+| 5068 · `CultureMech:001727` | *Blastopirellula marina* DSM 3645, ATCC 49069 | [MediaDive 600](https://mediadive.dsmz.de/rest/medium-strains/600) reports growth. [DSM 3645](https://www.dsmz.de/collection/catalogue/details/culture/DSM-3645) confirms the deposit and medium. |
+| 5068 · `CultureMech:001727` | *Pirellula staleyi* DSM 6068, ATCC 27377 | [MediaDive 600](https://mediadive.dsmz.de/rest/medium-strains/600) and [DSM 6068](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6068) agree. Used the current [GenBank accession](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000025185.1/). The corresponding RefSeq entry was suppressed following an annotation failure. |
+| 5072 · `CultureMech:001901` | *Filomicrobium fusiforme* 128, DSM 5304 | [MediaDive 768](https://mediadive.dsmz.de/rest/medium-strains/768) and [DSM 5304](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5304) agree. No matching assembly was established. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -177,10 +184,18 @@ corroboration. Omission from the DSMZ list is not evidence of non-growth.
 | --- | --- | --- |
 | 5003 | 26148884, 36097106 | The LG matches concern mammalian cells. Neither identifies a bacterial strain grown on MediaDB 186. |
 | 5012 | 39187449 | This liquid fermentation study identifies a fungus at species level. The abstract does not pin a deposited strain and TOGO M3216. |
+| 5040, 5041 | 37100568, 16461697, 6270772, 7667643, 2687163 | Excluded pathogen-related and selective-medium searches from further cultivation work. A cached paper validating older evidence elsewhere gives no basis for transferring that evidence. |
+| 5052 | 31752386, 15802220, 25939041 | A pathogen-related article, protein-processing study and mouse study do not warrant a strain-specific assertion on TOGO M2986. |
+| 5053 | 24182923 | The general article does not supply a strain-specific outcome tied to TOGO M3210 in its abstract. |
 
 For offset 5006 the alternative [GCA_004291335.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_004291335.1/)
 carries an NCBI contamination warning. I excluded it. The separate CS-K2
 assembly above has current status and no atypical flag.
+
+The record at 5063 explicitly identifies 600b in its medium term,
+original import and source PDF. Its existing `SOURCE_DUPLICATE` link
+points to a 600a record. I left that link unchanged for review. Each of
+600, 600a and 600b has independent evidence for its own deposits.
 
 ## Commands and validation
 
@@ -377,6 +392,19 @@ assembly above has current status and no atypical flag.
   preview mode and with `--apply` on a private copy. The record passed
   `just validate data/normalized_yaml/bacterial/longimonas_haloalkaliphila_medium.yaml`.
   All 40 added excerpts matched their cached sources literally.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/plancto` in preview
+  mode and with `--apply` on five private copies. The following checks
+  passed. All 47 added excerpts matched the reference caches, and all
+  35 distinct assemblies passed the NCBI metadata checks.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/m13_3x_pirellula_medium.yaml
+  just validate data/normalized_yaml/bacterial/m13_verrucomicrobium_medium.yaml
+  just validate data/normalized_yaml/bacterial/m13a_pirellula_medium.yaml
+  just validate data/normalized_yaml/bacterial/m14_pirellula_marina_medium.yaml
+  just validate data/normalized_yaml/bacterial/m17_medium_for_filomicrobium_fusiforme.yaml
+  ```
 
 ## Source access
 

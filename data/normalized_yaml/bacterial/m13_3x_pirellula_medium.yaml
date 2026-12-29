@@ -357,6 +357,23 @@ preparation_steps:
     precipitation of the heavy metal ions.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Kothea flammea
+  term:
+    id: NCBITaxon:3454463
+    label: Kothea flammea
+  genome_assembly_id:
+  - GCA_052161645.1
+  strain: SH139 (DSM 116129)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/600b
+    supports: SUPPORT
+    snippet: |-
+      "species": "Kothea flammea",
+                  "ccno": "DSM 116129",
+                  "growth": 1
+    explanation: MediaDive row 63115 explicitly reports growth of DSM 116129 on DSMZ
+      medium 600b.
 curation_history:
 - timestamp: '2026-01-26T17:53:11.694734Z'
   curator: mediadive-import
@@ -389,6 +406,12 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 5 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T03:07:53.179285+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 116129 on DSMZ medium 600b from the positive MediaDive growth
+    records. Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/600b
 parent_media:
   path: data/normalized_yaml/bacterial/KOMODO_600a_M13a_PIRELLULA_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -398,3 +421,13 @@ variant_relationship: SOURCE_DUPLICATE
 variant_modifications:
 - Same ingredient and concentration signature; review as possible duplicate source
   record.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/600b
+  notes: MediaDive growth records for DSMZ medium 600b. The evidence refers to the
+    numbered medium. The existing duplicate link points to a 600a record. This
+    observation is specific to 600b and does not establish growth on 600a.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-116129
+  notes: DSMZ identifies DSM 116129 as Kothea flammea strain SH139.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_052161645.1/
+  notes: NCBI Datasets identifies SH139 and NCBITaxon:3454463. The assembly supports
+    identity only.
