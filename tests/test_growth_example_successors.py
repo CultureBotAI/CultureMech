@@ -95,6 +95,38 @@ def new_field(doc):
     doc["ph_value"] = 1.0
 
 
+def variant_without_evidence(doc):
+    doc.setdefault("variants", []).append(
+        {"name": "Unreviewed variant", "modifications": ["Agar 15 g/L instead of 20 g/L."]}
+    )
+
+
+def variant_evidence_without_snippet(doc):
+    doc.setdefault("variants", []).append(
+        {
+            "name": "Unreviewed variant",
+            "modifications": ["Agar 15 g/L instead of 20 g/L."],
+            "evidence": [{"reference": "https://example.org/strain", "supports": "SUPPORT"}],
+        }
+    )
+
+
+def variant_evidence_refutes(doc):
+    doc.setdefault("variants", []).append(
+        {
+            "name": "Unreviewed variant",
+            "modifications": ["Agar 15 g/L instead of 20 g/L."],
+            "evidence": [
+                {
+                    "reference": "https://example.org/strain",
+                    "snippet": "no growth",
+                    "supports": "REFUTE",
+                }
+            ],
+        }
+    )
+
+
 MUTATIONS = [
     amount,
     identity,
@@ -109,6 +141,9 @@ MUTATIONS = [
     unidentified,
     unknown_variant,
     new_field,
+    variant_without_evidence,
+    variant_evidence_without_snippet,
+    variant_evidence_refutes,
 ]
 
 
@@ -148,3 +183,21 @@ def test_rehashing_the_plan_entry_cannot_hide_a_change():
 def test_unregistered_records_pass_through_unchanged():
     raw = b"id: CultureMech:000000\n"
     assert restore_before(raw, "data/normalized_yaml/unregistered.yaml") == raw
+
+
+def test_an_appended_variant_needs_supporting_evidence():
+    item, before, after = example()
+    after.setdefault("variants", []).append(
+        {
+            "name": "Reviewed variant",
+            "modifications": ["pH 5."],
+            "evidence": [
+                {
+                    "reference": "https://www.dsmz.de/collection/catalogue/details/culture/DSM-1",
+                    "snippet": "pH 5",
+                    "supports": "SUPPORT",
+                }
+            ],
+        }
+    )
+    assert check_semantics(before, after, item)["new_target_organisms"] == 2

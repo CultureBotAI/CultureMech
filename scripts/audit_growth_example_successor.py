@@ -49,7 +49,8 @@ def provenance_counts(node):
 
 
 def check_semantics(before, after, item):
-    """Require an unchanged recipe, append-only lists and evidence for every new organism."""
+    """Require an unchanged recipe, append-only lists and evidence for every new
+    organism and for every appended variant."""
     assert before["id"] == after["id"] == item["id"], "Successor identity changed"
     assert {k: v for k, v in before.items() if k not in ALLOWED} == {
         k: v for k, v in after.items() if k not in ALLOWED
@@ -61,7 +62,10 @@ def check_semantics(before, after, item):
         old, new = before.get(key) or [], after.get(key) or []
         assert len(new) >= len(old), f"Removed {key}"
         if key == "references":
-            # Only the title of an existing citation may be corrected.
+            # Only the title of an existing citation may be corrected. The rule
+            # is structural: that the new title is the right one is checked by
+            # scripts/validate_recipe_references.py against the official
+            # capture or the Crossref record (#848).
             for prior, current in zip(old, new, strict=False):
                 assert {k: v for k, v in prior.items() if k != "title"} == {
                     k: v for k, v in current.items() if k != "title"
@@ -76,6 +80,12 @@ def check_semantics(before, after, item):
     assert all(entry.get("reference") for entry in added["references"]), "Empty citation"
     names = [variant["name"] for variant in after.get("variants") or []]
     assert len(names) == len(set(names)), "Duplicate inline variant name"
+    for variant in added["variants"]:
+        assert variant.get("name"), "Unnamed variant"
+        assert variant.get("evidence"), "Appended variant has no evidence"
+        for claim in variant["evidence"]:
+            assert claim.get("reference") and claim.get("snippet"), "Incomplete variant evidence"
+            assert claim.get("supports") == "SUPPORT", "Variant evidence does not support it"
     for organism in added["target_organisms"]:
         assert organism.get("preferred_term"), "Unnamed organism"
         assert organism.get("strain") or organism.get("genome_assembly_id"), "No strain or genome"
