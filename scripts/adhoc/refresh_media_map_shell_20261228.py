@@ -13,7 +13,7 @@ from jinja2 import Environment, StrictUndefined
 
 
 def once(pattern, text):
-    match, = re.findall(pattern, text, re.MULTILINE)
+    (match,) = re.findall(pattern, text, re.MULTILINE)
     return match
 
 
@@ -22,7 +22,7 @@ def refresh(path):
     template = Path("src/culturemech/templates/media_umap.html").read_text()
     title = once(r"<title>(.+?)</title>", original)
     template = template.replace("CultureMech Media Embedding Map", title)
-    note = r'^ +<p>Retained media and stock-solution maps</p>.*$'
+    note = r"^ +<p>Retained media and stock-solution maps</p>.*$"
     template = template.replace(once(note, template), once(note, original))
     counts = {}
     rows = {}

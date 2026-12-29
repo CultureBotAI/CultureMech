@@ -502,11 +502,37 @@
             document.getElementById('umap-'+panel).before(count);
         }
         const tooltip = d3.select("#tooltip");
+        let previewPoint = null;
+        let keyboardPreview = false;
         function dismissTooltip() {
+            previewPoint = null;
+            keyboardPreview = false;
             tooltip.property("hidden", true).style("opacity", 0);
         }
-        window.addEventListener("resize", dismissTooltip);
-        window.addEventListener("scroll", dismissTooltip, {passive: true, capture: true});
+        function positionTooltip() {
+            if (!previewPoint) return;
+            const point = previewPoint.getBoundingClientRect();
+            const plot = previewPoint.ownerSVGElement.getBoundingClientRect();
+            const width = document.documentElement.clientWidth;
+            const height = window.innerHeight;
+            const visible = Math.max(0, plot.left, point.left) < Math.min(width, plot.right, point.right) &&
+                Math.max(0, plot.top, point.top) < Math.min(height, plot.bottom, point.bottom);
+            tooltip.property("hidden", !visible);
+            if (!visible) return;
+            const box = tooltip.node().getBoundingClientRect();
+            const maxX = width - box.width - 8;
+            const maxY = height - box.height - 8;
+            const x = point.right + 10 <= maxX ? point.right + 10 : point.left - box.width - 10;
+            tooltip.style("left", Math.max(8, Math.min(maxX, x)) + "px")
+                .style("top", Math.max(8, Math.min(maxY, point.top - 10)) + "px");
+        }
+        function onViewportChange() {
+            if (keyboardPreview && document.activeElement === previewPoint) positionTooltip();
+            else dismissTooltip();
+        }
+        window.addEventListener("resize", onViewportChange);
+        window.addEventListener("scroll", onViewportChange, {passive: true, capture: true});
+        window.addEventListener("pagehide", dismissTooltip);
         window.addEventListener("keydown", e => { if (e.key === "Escape") dismissTooltip(); });
 
         function renderUMAP(data, svgId, searchId, visibleId, legendId) {
@@ -561,7 +587,10 @@
                 .attr("data-entity-type", d => d.entity_type)
                 .style("cursor", "pointer")
                 .on("pointerenter focus", function(event, d) {
-                    if (event.pointerType === "touch") return;
+                    if (event.pointerType === "touch" ||
+                        (event.type === "focus" && !this.matches(":focus-visible"))) return;
+                    previewPoint = this;
+                    keyboardPreview = event.type === "focus";
                     tooltip
                         .property("hidden", false)
                         .style("opacity", 1)
@@ -577,15 +606,11 @@
                             Source: ${escapeHtml(d.source_database)}
                         `)
                         .style("left", "0px").style("top", "0px");
-                    const point = this.getBoundingClientRect();
-                    const box = tooltip.node().getBoundingClientRect();
-                    const maxX = document.documentElement.clientWidth - box.width - 8;
-                    const maxY = window.innerHeight - box.height - 8;
-                    const x = point.right + 10 <= maxX ? point.right + 10 : point.left - box.width - 10;
-                    const y = Math.min(maxY, point.top - 10);
-                    tooltip.style("left", Math.max(8, x) + "px").style("top", Math.max(8, y) + "px");
+                    positionTooltip();
                 })
-                .on("pointerleave pointercancel blur", dismissTooltip)
+                .on("pointerleave pointercancel blur", function(event) {
+                    if (this === previewPoint && (event.type === "blur" || !keyboardPreview)) dismissTooltip();
+                })
                 .attr("tabindex", 0)
                 .attr("role", "link")
                 .attr("aria-label", d => "Open record: " + d.name)
