@@ -1,8 +1,8 @@
 # Bacterial growth evidence, slice A
 
-**60 distinct strain–medium pairs on 24 normalized records.** DSMZ supports 38 pairs and the NITE Biological Resource Center (NBRC) supports 22. The 57 deposits have verified NCBITaxon labels. Of these, 39 deposits covering 41 pairs have assembly links. There are 52 assembly assignments to 49 distinct accessions. These entries describe collection listings. I did not infer quantitative growth or yield.
+**61 distinct strain–medium pairs on 25 normalized records.** DSMZ supports 39 pairs and the NITE Biological Resource Center (NBRC) supports 22. The 58 deposits have verified NCBITaxon labels. Of these, 40 deposits covering 42 pairs have assembly links. There are 53 assembly assignments to 50 distinct accessions. These entries describe collection listings. I did not infer quantitative growth or yield.
 
-**PubMed stopped at offset 45 by owner direction.** Collection sources only from here on. I screened offsets 0–499. The next group starts at offset 500. The 4,800-record slice remains incomplete.
+**PubMed stopped at offset 45 by owner direction.** Collection sources only from here on. I screened offsets 0–699. The next group starts at offset 700. The 4,800-record slice remains incomplete.
 
 | Offset | Record | Collection medium | Pairs | Pairs with assemblies | Reference checks passed |
 | ---: | --- | --- | ---: | ---: | ---: |
@@ -30,6 +30,7 @@
 | 128 | [CultureMech:000918](data/normalized_yaml/bacterial/DSMZ_1452_AQUISALIMONAS_MEDIUM.yaml) | DSMZ 1452 | 1 | 0 | 8 |
 | 147 | [CultureMech:000274](data/normalized_yaml/bacterial/DSMZ_590_DICHOTOMICROBIUM_THERMOHALOPHILUM_MEDIUM.yaml) | DSMZ 590 | 3 | 1 | 3 |
 | 383 | [CultureMech:003546](data/normalized_yaml/bacterial/KOMODO_1033_THERMUS_medium.yaml) | DSMZ 1033 | 4 | 0 | 4 |
+| 533 | [CultureMech:003977](data/normalized_yaml/bacterial/KOMODO_1223_TINDALLIA_TEXCOCOENSIS_medium.yaml) | DSMZ 1223 | 1 | 1 | 1 |
 
 ## Collection coverage
 
@@ -115,6 +116,24 @@ All 100 records in this group have KOMODO identifiers and DSMZ references in the
 
 At offset 477 the [1150 table](https://mediadive.dsmz.de/strains/medium/1150) has no strain rows. At offset 491 the source-duplicate record points to the [already reviewed medium at offset 122](data/normalized_yaml/bacterial/DSMZ_1170_METHYLONATRUM_MEDIUM.yaml). I counted the existing pair once.
 
+## Collection review at offsets 500–599
+
+All 100 records have KOMODO identifiers. I verified 98 DSMZ identifiers in source notes. The records include 82 source duplicates, one derivative and 17 without a relationship label. I compared seven selected collection indexes with the corresponding medium records.
+
+At offset 533, [DSM 18041](https://www.dsmz.de/collection/catalogue/details/culture/DSM-18041) explicitly lists [DSMZ 1223](https://mediadive.dsmz.de/rest/medium/1223). The page identifies 141 only as a component. The title, pH and 25 fixed concentrations agree at source precision after summing two repeated ingredients. [BacDive 2862](https://bacdive.dsmz.de/strain/2862) gives the alias JCM 13990 and lists GCA_055383815 for that deposit without a version suffix. I retained the supplied accession.
+
+- **REVIEW** — The collection records for [DSM 22464](https://bacdive.dsmz.de/strain/139) and [DSM 22516](https://bacdive.dsmz.de/strain/138) at offset 574 conflict with the imported oxygen flag. The [DSM 22108](https://www.dsmz.de/collection/catalogue/details/culture/DSM-22108) listing at offset 592 has the same conflict.
+- **REVIEW** — At offset 568, [DSM 22764](https://mediadive.dsmz.de/strains/medium/1277) has an unmarked row but the local and collection formulations differ. At offset 591 the title differs from [DSMZ 1321](https://mediadive.dsmz.de/rest/medium/1321), which lacks the pH information needed for comparison.
+- **Excluded from the base records** — The only entries for [1229](https://mediadive.dsmz.de/strains/medium/1229) and [1230](https://mediadive.dsmz.de/strains/medium/1230) are flagged as variants. I could not establish the exact changes for a separate variant entry.
+
+## Collection review at offsets 600–699
+
+This group has 100 KOMODO identifiers and 97 DSMZ links in the notes. It contains 78 source duplicates, one pH variant, one derivative and 20 records without a relationship label. I compared six collection indexes and five individual deposit pages. No new pair passed the review.
+
+- **REVIEW** — [DSM 24585](https://www.dsmz.de/collection/catalogue/details/culture/DSM-24585) and [DSM 24586](https://www.dsmz.de/collection/catalogue/details/culture/DSM-24586) at offset 608, [DSM 2178](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2178) at 649 and [DSM 2179](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2179) at 650 all list the expected medium. Their catalogue summaries conflict with the local oxygen flags.
+- **REVIEW** — At offset 670 [DSM 20663](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20663) lists [DSMZ 225](https://mediadive.dsmz.de/rest/medium/225). One ingredient appears by both mass and volume in the collection. I could not reconcile the single local mass concentration. The [other deposit](https://mediadive.dsmz.de/strains/medium/225) is marked as using a variant.
+- At offset 631 the [165 formulation](https://mediadive.dsmz.de/rest/medium/165) lacks a comparable mass concentration for one entry. At 635 the local and [collection titles](https://mediadive.dsmz.de/rest/medium/174) differ. At 613 the parent is the already counted 1398 record at offset 21.
+
 ## Rejected near misses
 
 - At offset 7, [the yogurt study](https://doi.org/10.12938/bmfh.33.31) identifies *L. delbrueckii* subsp. *bulgaricus* 2038 on the formate-supplemented milk in TOGO M2916. Figure 2B reports dissolved oxygen, peroxide and pH for that monoculture. The viable counts in Figure 1A concern the mixed starter in a different formulation. I did not transfer those counts or infer growth from chemical changes.
@@ -129,8 +148,8 @@ At offset 477 the [1150 table](https://mediadive.dsmz.de/strains/medium/1150) ha
 ## Commands and verification
 
 - `just propose-growth --category bacterial --offset 0 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty` stopped with exit 130 on the original run. The authorized retry of that command ended with exit 130 on the owner’s stop instruction. I did not run `just fetch-pubmed` for the interrupted batch.
-- I ran `just apply-growth --proposal-dir .temp/vetted`, `just apply-growth --proposal-dir .temp/round2/vetted`, `just apply-growth --proposal-dir .temp/round3/vetted`, `just apply-growth --proposal-dir .temp/retry-0/vetted`, `just apply-growth --proposal-dir .temp/collections/0100/vetted` and `just apply-growth --proposal-dir .temp/collections/0300/vetted` against private copies, each as a preview, then with `--apply`, then as another preview. The repeat previews proposed zero additions. I used separate drafts for deposits sharing a taxon. The writer would combine those strains into one organism entry. The writer omitted strain and evidence fields for these qualitative entries. I used ruamel.yaml to insert the validated additions, strain numbers, literal excerpts, source links and appended history. No formulation or variant changed.
-- Each command below passed schema, term and reference validation, with 140 reference checks in total. I populated the NCBITaxon label cache through OLS to conserve disk space. The untouched records for 593, 582, 952, 953, 1578, 974, 1387, 1460, 620, 626 and 1452 reproduced citation-title mismatches. I matched those eleven titles to the names in the hash-verified MediaDive responses, retaining the identifiers and source notes.
+- I ran `just apply-growth --proposal-dir .temp/vetted`, `just apply-growth --proposal-dir .temp/round2/vetted`, `just apply-growth --proposal-dir .temp/round3/vetted`, `just apply-growth --proposal-dir .temp/retry-0/vetted`, `just apply-growth --proposal-dir .temp/collections/0100/vetted`, `just apply-growth --proposal-dir .temp/collections/0300/vetted` and `just apply-growth --proposal-dir .temp/collections/0500/vetted` against private copies, each as a preview, then with `--apply`, then as another preview. The repeat previews proposed zero additions. I used separate drafts for deposits sharing a taxon. The writer would combine those strains into one organism entry. The writer omitted strain and evidence fields for these qualitative entries. I used ruamel.yaml to insert the validated additions, strain numbers, literal excerpts, source links and appended history. No formulation or variant changed.
+- Each command below passed schema, term and reference validation, with 141 reference checks in total. I populated the NCBITaxon label cache through OLS to conserve disk space. The untouched records for 593, 582, 952, 953, 1578, 974, 1387, 1460, 620, 626 and 1452 reproduced citation-title mismatches. I matched those eleven titles to the names in the hash-verified MediaDive responses, retaining the identifiers and source notes.
 
 ```sh
 just validate data/normalized_yaml/bacterial/10_marine_r2a_medium.yaml
@@ -157,15 +176,16 @@ just validate data/normalized_yaml/bacterial/DSMZ_1225_THIOALKALIBACTER_HALOPHIL
 just validate data/normalized_yaml/bacterial/DSMZ_1452_AQUISALIMONAS_MEDIUM.yaml
 just validate data/normalized_yaml/bacterial/DSMZ_590_DICHOTOMICROBIUM_THERMOHALOPHILUM_MEDIUM.yaml
 just validate data/normalized_yaml/bacterial/KOMODO_1033_THERMUS_medium.yaml
+just validate data/normalized_yaml/bacterial/KOMODO_1223_TINDALLIA_TEXCOCOENSIS_medium.yaml
 ```
 
-`just validate-growth` exited 0 before and after curation. Its parser recognizes only PMIDs and DOIs. Comparing the full verdict tables showed that all 60 additional MISSING_REFERENCE rows correspond to the 38 DSMZ and 22 NBRC catalogue citations. No baseline row disappeared. I verified each excerpt verbatim in both the original catalogue HTML and the reference validator cache for the cited URL. The longest excerpts have six words. The maximum length is 39 characters.
+`just validate-growth` exited 0 before and after curation. Its parser recognizes only PMIDs and DOIs. Comparing the full verdict tables showed that all 61 additional MISSING_REFERENCE rows correspond to the 39 DSMZ and 22 NBRC catalogue citations. No baseline row disappeared. I verified each excerpt verbatim in both the original catalogue HTML and the reference validator cache for the cited URL. The longest excerpts have six words. The maximum length is 39 characters.
 
 | Growth gate | Untouched | After curation |
 | --- | ---: | ---: |
-| Checked | 1,192 | 1,252 |
+| Checked | 1,192 | 1,253 |
 | MISSING_CACHE | 311 | 311 |
-| MISSING_REFERENCE | 820 | 880 |
+| MISSING_REFERENCE | 820 | 881 |
 | NO_EVIDENCE | 61 | 61 |
 | SNIPPET_NOT_IN_ABSTRACT | 0 | 0 |
 
@@ -174,7 +194,7 @@ just validate data/normalized_yaml/bacterial/KOMODO_1033_THERMUS_medium.yaml
 ## Product and merge checks
 
 - `just validate-products` initially reported the missing SSSOM file. After `just generate-sssom`, `just validate-products` passed with 91 non-blocking warnings. The generated product remains ignored.
-- `just verify-merges` exited 1 with 1,246 name conflicts and 3,286 fingerprint issues in the tracked merge layer. The paths and contents of the merged YAML files are unchanged from `3d84470ad9`. All 24 edited inputs retain their ingredient fingerprints.
+- `just verify-merges` exited 1 with 1,246 name conflicts and 3,286 fingerprint issues in the tracked merge layer. The paths and contents of the merged YAML files are unchanged from `3d84470ad9`. All 25 edited inputs retain their ingredient fingerprints.
 - `just audit-merge-freshness` exited 1. A fresh derivation produced 10,786 records against 6,325 tracked. The 15,062 differences comprise 2,049 changed records, 4,276 only in the tracked set and 8,737 only in the fresh set. This is a corpus-wide comparison. No merged files were edited.
 
 ## Source retention
