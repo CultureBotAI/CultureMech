@@ -374,6 +374,39 @@ preparation_steps:
   description: Sterilize by filtration under 100% N2 gas atmosphere.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Paramagnetospirillum magnetotacticum
+  term:
+    id: NCBITaxon:272627
+    label: Paramagnetospirillum magnetotacticum MS-1
+  genome_assembly_id:
+  - GCA_000829825.1
+  strain: MS-1 (DSM 3856)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/380
+    supports: SUPPORT
+    snippet: |-
+      "species": "Paramagnetospirillum magnetotacticum",
+                  "ccno": "DSM 3856",
+                  "growth": 1
+    explanation: MediaDive row 2499 (BacDive 13943) explicitly reports growth of DSM
+      3856 on DSMZ medium 380.
+- preferred_term: Magnetospirillum gryphiswaldense
+  term:
+    id: NCBITaxon:431944
+    label: Magnetospirillum gryphiswaldense MSR-1
+  genome_assembly_id:
+  - GCA_002995515.1
+  strain: MSR-1 (DSM 6361)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/380
+    supports: SUPPORT
+    snippet: |-
+      "species": "Magnetospirillum gryphiswaldense",
+                  "ccno": "DSM 6361",
+                  "growth": 1
+    explanation: MediaDive row 3854 (BacDive 13944) explicitly reports growth of DSM
+      6361 on DSMZ medium 380.
 curation_history:
 - timestamp: '2026-01-26T17:53:10.964878Z'
   curator: mediadive-import
@@ -407,3 +440,26 @@ curation_history:
   action: Adopted MIM published grounding
   notes: Grounded 1 ingredient(s) from MIM's ingredient_mappings.sssom.tsv (2026-08-18),
     exactMatch only, where this record carried no CHEBI term (#308).
+- timestamp: '2026-12-29T03:49:11.036105+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 3856 and DSM 6361 on DSMZ medium 380 from the positive MediaDive
+    growth records. Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/380
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/380
+  notes: MediaDive growth records for DSMZ medium 380. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-3856
+  notes: DSMZ identifies DSM 3856 as Paramagnetospirillum magnetotacticum strain MS-1.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000829825.1/
+  notes: NCBI Datasets identifies MS-1 and NCBITaxon:272627. The assembly supports
+    identity only.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-6361
+  notes: DSMZ identifies DSM 6361 as Magnetospirillum gryphiswaldense strain MSR-1.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002995515.1/
+  notes: NCBI Datasets identifies MSR-1 and NCBITaxon:431944. The assembly supports
+    identity only.
+- reference: https://bacdive.dsmz.de/strain/13944
+  notes: BacDive lists the assembly GCA_002995515 for MSR-1, DSM 6361. No
+    strain-specific result was transferred to a derivative.

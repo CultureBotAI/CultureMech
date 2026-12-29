@@ -56,10 +56,10 @@ solutions. No growth claim is assigned to a stock solution.
 
 ## Progress
 
-**46 distinct strain–medium pairs on 40 normalized records** have been
-added through offset 5099. Of these, 38 have a verified assembly link,
-covering 35 distinct assemblies. One observation is specific to an inline
-variant. One is supported by a PubMed abstract and 45 by collection or
+**53 distinct strain–medium pairs on 45 normalized records** have been
+added through offset 5199. Of these, 45 have a verified assembly link,
+covering 41 distinct assemblies. One observation is specific to an inline
+variant. One is supported by a PubMed abstract and 52 by collection or
 database records. No quantitative growth measurement was added.
 
 | Completed batch | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
@@ -67,12 +67,13 @@ database records. No quantitative growth measurement was added.
 | 4800–4899 | 100 | 88 | 25 | 25 | 1 | 24 | 14 | 12 |
 | 4900–4999 | 100 | 78 | 52 | 49 | 0 | 52 | 19 | 17 |
 | 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
-| Total | 300 | 253 | 103 | 98 | 1 | 102 | 46 | 40 |
+| 5100–5199 | 100 | 89 | 25 | 25 | 0 | 25 | 7 | 5 |
+| Total | 400 | 342 | 128 | 122 | 1 | 127 | 53 | 45 |
 
 Each proposal was checked against the normalized record path and ID.
 `SUPPORT` and `REVIEW` are the proposal classifications. The pair count
 also includes individually verified catalogue observations. The serial
-batch at offset 5100 is in progress and is excluded from this table.
+batch at offset 5200 is in progress and is excluded from this table.
 
 ## Accepted observations
 
@@ -124,6 +125,13 @@ batch at offset 5100 is in progress and is excluded from this table.
 | 5068 · `CultureMech:001727` | *Blastopirellula marina* DSM 3645, ATCC 49069 | [MediaDive 600](https://mediadive.dsmz.de/rest/medium-strains/600) reports growth. [DSM 3645](https://www.dsmz.de/collection/catalogue/details/culture/DSM-3645) confirms the deposit and medium. |
 | 5068 · `CultureMech:001727` | *Pirellula staleyi* DSM 6068, ATCC 27377 | [MediaDive 600](https://mediadive.dsmz.de/rest/medium-strains/600) and [DSM 6068](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6068) agree. Used the current [GenBank accession](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000025185.1/). The corresponding RefSeq entry was suppressed following an annotation failure. |
 | 5072 · `CultureMech:001901` | *Filomicrobium fusiforme* 128, DSM 5304 | [MediaDive 768](https://mediadive.dsmz.de/rest/medium-strains/768) and [DSM 5304](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5304) agree. No matching assembly was established. |
+| 5179 · `CultureMech:002004` | *Macromonas bipunctata* D405, DSM 12705 | [MediaDive 847](https://mediadive.dsmz.de/rest/medium-strains/847) reports growth of [DSM 12705](https://www.dsmz.de/collection/catalogue/details/culture/DSM-12705). The [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002837135.1/) names DSM 12705. |
+| 5184 · `CultureMech:001484` | *Paramagnetospirillum magnetotacticum* MS-1, DSM 3856 | [MediaDive 380](https://mediadive.dsmz.de/rest/medium-strains/380) and [DSM 3856](https://www.dsmz.de/collection/catalogue/details/culture/DSM-3856) agree. |
+| 5184 · `CultureMech:001484` | *Magnetospirillum gryphiswaldense* MSR-1, DSM 6361 | A separate [MediaDive 380](https://mediadive.dsmz.de/rest/medium-strains/380) row identifies [DSM 6361](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6361). [BacDive](https://bacdive.dsmz.de/strain/13944) confirms the MSR-1 assembly. |
+| 5186 · `CultureMech:003013` | *P. magnetotacticum* MS-1, DSM 3856, JCM 21281 | [JCM 21281](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=21281) confirms the DSM alias and JCM 669. [MediaDive J669](https://mediadive.dsmz.de/rest/medium-strains/J669) explicitly records growth. |
+| 5187 · `CultureMech:000954` | *Magnetovibrio blakemorei* MV-1, DSM 18854 | [MediaDive 1487](https://mediadive.dsmz.de/rest/medium-strains/1487) and [DSM 18854](https://www.dsmz.de/collection/catalogue/details/culture/DSM-18854) identify the deposit. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001746755.1/) confirms MV-1. |
+| 5190 · `CultureMech:000477` | *Maledivibacter halophilus* M1, DSM 5387 | [MediaDive 104d](https://mediadive.dsmz.de/rest/medium-strains/104d) and [DSM 5387](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5387) agree. |
+| 5190 · `CultureMech:000477` | *Halotolerantifilum yawarlongkerapense* SD5, DSM 117693 | A separate [MediaDive 104d](https://mediadive.dsmz.de/rest/medium-strains/104d) row names [DSM 117693](https://www.dsmz.de/collection/catalogue/details/culture/DSM-117693). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_054506745.1/) confirms SD5. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -225,6 +233,26 @@ The record at 5063 explicitly identifies 600b in its medium term,
 original import and source PDF. Its existing `SOURCE_DUPLICATE` link
 points to a 600a record. I left that link unchanged for review. Each of
 600, 600a and 600b has independent evidence for its own deposits.
+
+### Batch 5100
+
+| Offset | PMID | Reason for leaving the proposal in review |
+| --- | --- | --- |
+| 5110 | 32350213, 34906603, 170174, 34598726 | Pathogen, engineered-strain, resistance or production work. No supported pair was assigned to the exact M9 formulation in TOGO M2053. |
+| 5113 | 26832668 | The abstract does not establish the local M9 formulation in TOGO M2790. |
+| 5165 | 36771240, 38057158 | Maternal vitamin D and seed germination. Neither identifies medium 1447. |
+| 5166 | 34583621, 34274015 | Porcine donor cells and a pathogen-surveillance study. No evidence was assigned to JCM 1179. |
+| 5173 | 29769672, 39202378, 37851874, 39341860 | The MA matches concern pancreas regeneration, pepper, oncology and space agriculture. No deposit linked to M2368. |
+| 5174 | 23041955, 33654978 | Neurology and a red-alga study. The latter does not identify NBRC M117, the source of TOGO M1438. |
+| 5175 | 37630585, 23979495 | Plant stress and mulberry studies do not establish a pair on NBRC M118. |
+| 5177 | 17269696 | Hybridoma production, unrelated to the numbered microbial medium. |
+| 5178 | 32244824, 43030036, 33355265, 26264020 | The growth experiment references GCM and FCM. It does not establish NBRC M1284. The other matches concern macrophages, country rankings and plant biotechnology. |
+| 5183 | 30714827 | The ecotoxicity study mentions MSR-1 but does not establish JCM 660 in its abstract. The independent DSMZ 380 observation was kept separate. |
+| 5191 | 33974519, 24619360 | Pathogen or toxin-related fungal leads excluded from further cultivation work. |
+
+All five entries for [JCM 558](https://mediadive.dsmz.de/rest/medium-strains/J558)
+were genus-only in the source consulted. I could not verify the species
+or an exact genome for those deposits. No observation was added at 5185.
 
 ## Commands and validation
 
@@ -442,6 +470,27 @@ points to a 600a record. I left that link unchanged for review. Each of
   items were retained, including two resolved cache misses. All 47 new
   excerpts matched cached files literally, including 46 URL excerpts.
 - Started `just propose-growth --category bacterial --offset 5100 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
+  after the archive fetch and whole-corpus check completed.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/magnet` in preview
+  mode and with `--apply` on five private copies. After the 5100 proposal
+  run, `just fetch-pubmed --pmids 22984137 30714827 33654978 --rate 0.5`
+  archived all three selected citations. These five checks passed.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/macromonas_medium.yaml
+  just validate data/normalized_yaml/bacterial/magnetospirillum_medium.yaml
+  just validate data/normalized_yaml/bacterial/magnetospirillum_medium_b.yaml
+  just validate data/normalized_yaml/bacterial/magnetovibrio_medium.yaml
+  just validate data/normalized_yaml/bacterial/maledivibacter_medium.yaml
+  ```
+
+- After batch 5100, `just validate-growth` exited 0 with 1,246 items,
+  309 `MISSING_CACHE`, 873 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
+  three `OK` and zero mismatches. All baseline items remained. The
+  54 new excerpts, including 53 URL excerpts, matched the cached files.
+  All 41 distinct assemblies passed the NCBI metadata checks.
+- Started `just propose-growth --category bacterial --offset 5200 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
   after the archive fetch and whole-corpus check completed.
 
 ## Source access

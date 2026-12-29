@@ -127,6 +127,39 @@ preparation_steps:
     7.3 - 7.5.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Maledivibacter halophilus
+  term:
+    id: NCBITaxon:36842
+    label: Maledivibacter halophilus
+  genome_assembly_id:
+  - GCA_900167445.1
+  strain: M1 (DSM 5387)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/104d
+    supports: SUPPORT
+    snippet: |-
+      "species": "Maledivibacter halophilus",
+                  "ccno": "DSM 5387",
+                  "growth": 1
+    explanation: MediaDive row 3323 (BacDive 2740) explicitly reports growth of DSM 5387
+      on DSMZ medium 104d.
+- preferred_term: Halotolerantifilum yawarlongkerapense
+  term:
+    id: NCBITaxon:3459703
+    label: Halotolerantifilum yawarlongkerapense
+  genome_assembly_id:
+  - GCA_054506745.1
+  strain: SD5 (DSM 117693)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/104d
+    supports: SUPPORT
+    snippet: |-
+      "species": "Halotolerantifilum yawarlongkerapense",
+                  "ccno": "DSM 117693",
+                  "growth": 1
+    explanation: MediaDive row 64679 explicitly reports growth of DSM 117693 on DSMZ
+      medium 104d.
 curation_history:
 - timestamp: '2026-01-26T17:53:10.177973Z'
   curator: mediadive-import
@@ -163,3 +196,23 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 2 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T03:49:11.068188+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 5387 and DSM 117693 on DSMZ medium 104d from the positive MediaDive
+    growth records. Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/104d
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/104d
+  notes: MediaDive growth records for DSMZ medium 104d. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-5387
+  notes: DSMZ identifies DSM 5387 as Maledivibacter halophilus strain M1.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900167445.1/
+  notes: NCBI Datasets identifies M1 and NCBITaxon:36842. The assembly supports identity
+    only.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-117693
+  notes: DSMZ identifies DSM 117693 as Halotolerantifilum yawarlongkerapense strain SD5.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_054506745.1/
+  notes: NCBI Datasets identifies SD5 and NCBITaxon:3459703. The assembly supports
+    identity only.
