@@ -42,6 +42,12 @@ an assembly link, covering 11 distinct assemblies. One pair comes from
 a PubMed abstract and 13 from collection or database records. No new
 growth measurements were assigned.
 
+Through offset 4916 the second batch has 17 proposal files and 14
+candidates, all `REVIEW`. Six independently verified catalogue observations
+have been added to five more records. The cumulative total is **20 pairs
+on 17 records**, 18 assembly-linked pairs, 16 distinct assemblies and
+one variant.
+
 ## Accepted observations
 
 | Offset and record | Strain | Basis and limits |
@@ -60,6 +66,12 @@ growth measurements were assigned.
 | 4886 · `CultureMech:000996` | *Kallotenue papyrolyticum* JKG1, DSM 26889 | [DSMZ 26889](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26889) specifies medium 1525. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000526415.1/) identifies JKG1. |
 | 4893 · `CultureMech:000998` | *Kiritimatiella glycovorans* L21-Fru-AB, DSM 26986 | [DSMZ 26986](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26986) explicitly lists 1526a. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001017655.1/) names the same strain. |
 | 4894 · `CultureMech:000999` | *K. glycovorans* L21-Fru-AB, DSM 26986 | [DSMZ 26986](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26986) also lists 1526b as an alternative. This is a separate medium ID for the same deposit. |
+| 4902 · `CultureMech:001382` | *Kosmotoga arenicorallina* S304, DSM 22549 | [MediaDive 284](https://mediadive.dsmz.de/rest/medium-strains/284) records growth for [DSM 22549](https://www.dsmz.de/collection/catalogue/details/culture/DSM-22549). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001636545.1/) identifies S304. |
+| 4903 · `CultureMech:000603` | *Kosmotoga olearia* TBF 19.5.1, DSM 21960 | [MediaDive 1163](https://mediadive.dsmz.de/rest/medium-strains/1163) row 12212 and [DSM 21960](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21960) agree on the medium. |
+| 4903 · `CultureMech:000603` | *Tepiditoga spiralis* sy52, DSM 105848 | [MediaDive 1163](https://mediadive.dsmz.de/rest/medium-strains/1163) row 27832 and [DSM 105848](https://www.dsmz.de/collection/catalogue/details/culture/DSM-105848) independently identify this second deposit on the same medium. |
+| 4904 · `CultureMech:003331` | *Kosmotoga pacifica* SLHLJ1, DSM 26965, JCM 19180 | [JCM 19180](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19180) names JCM 982, the DSM alias and the assembly. [MediaDive J982](https://mediadive.dsmz.de/rest/medium-strains/J982) explicitly records the DSM deposit. |
+| 4905 · `CultureMech:000707` | *Kosmotoga shengliensis* 2SM-2, DSM 22460 | [DSM 22460](https://www.dsmz.de/collection/catalogue/details/culture/DSM-22460) and [MediaDive 1248](https://mediadive.dsmz.de/rest/medium-strains/1248) agree. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=501340) confirms the species. The assembly lookup gave no match. |
+| 4910 · `CultureMech:000638` | *Kushneria aurantia* A10, DSM 21353 | [MediaDive 1195](https://mediadive.dsmz.de/rest/medium-strains/1195) and [DSM 21353](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21353) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000382245.1/) identifies the deposit directly. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -98,6 +110,21 @@ A separate catalogue lead, [JCM 30194](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_
 has a positive growth flag for JCM 1046. The entry identifies only the
 genus and provides no verified genome link. It is excluded from both the
 accepted examples and the PubMed proposal counts.
+
+### Batch 4900
+
+| Offset | PMID | Reason for leaving the proposal in review |
+| --- | --- | --- |
+| 4901, 4907, 4914 | 25172869, 21338629, 37100568, 16461697, 26313288, 31689528 | Pathogen or selective-medium leads excluded from further cultivation work. No growth assertions applied. |
+| 4911 | 33537094, 25483641 | Oncology papers matched the short search term L1. |
+| 4911 | 35038384, 34009528 | A deposited yeast appears in a production experiment and another paper uses mineral salts medium. Neither pins CCAP medium C45. The inverse-litre unit also matches the search term. |
+| 4913 | 36625579, 28095989, 25476540 | Virology and renal-cell studies give no suitable microbial pair on TOGO M1640. |
+| 4913 | 36648604 | HRM-150 is identified only to genus. The brine comparison does not pin M1640. |
+
+[MediaDive 284](https://mediadive.dsmz.de/rest/medium-strains/284) also lists
+DSM 40814. Its [DSMZ entry](https://www.dsmz.de/collection/catalogue/details/culture/DSM-40814)
+lists other media. I left this separate catalogue lead unresolved pending
+corroboration. Omission from the DSMZ list is not evidence of non-growth.
 
 ## Commands and validation
 
@@ -194,6 +221,31 @@ accepted examples and the PubMed proposal counts.
   was unchanged. No merged records were edited.
 - Started `just propose-growth --category bacterial --offset 4900 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
   after the first batch, archival fetch and corpus gate finished.
+
+- At the first batch checkpoint, `TMPDIR="$PWD/.temp/growth-b" UV_NO_SYNC=1 just audit-merge-freshness --json`
+  exited 1. It counted 6,325 tracked and 10,786 regenerated records, with
+  4,276 only in the tracked set, 8,737 only in the regenerated set and
+  2,049 changed. The comparison did not establish the cause of this drift.
+  The regenerated files were temporary.
+- Ran `just apply-growth --proposal-dir .temp/growth-b/kosm` as a preview
+  and with `--apply` on private copies. Five individual checks passed.
+  The last two needed a correction to the existing citation title, verified
+  against the cached official response for each medium.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/kosmotoga_medium.yaml
+  just validate data/normalized_yaml/bacterial/kosmotoga_olearia_medium.yaml
+  just validate data/normalized_yaml/bacterial/kosmotoga_pacifica_medium.yaml
+  just validate data/normalized_yaml/bacterial/kosmotoga_shengliensis_medium.yaml
+  just validate data/normalized_yaml/bacterial/kushneria_aurantia_medium.yaml
+  ```
+
+- At the first checkpoint of batch 4900, `just validate-growth` exited 0
+  with 1,213 items, 309 `MISSING_CACHE`, 840 `MISSING_REFERENCE`,
+  61 `NO_EVIDENCE`, three `OK` and zero mismatches. The proposal search
+  cached PMID 16461697, moving two pre-existing checks from missing cache
+  to `OK` without any YAML edit to that record. All 21 new excerpts match
+  cached sources literally, including the 20 catalogue excerpts.
 
 ## Source access
 

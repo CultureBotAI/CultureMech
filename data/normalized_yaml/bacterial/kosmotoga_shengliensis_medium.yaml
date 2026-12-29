@@ -354,6 +354,21 @@ preparation_steps:
     Adjust pH of complete medium to 7.0, if necessary.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Kosmotoga shengliensis
+  term:
+    id: NCBITaxon:501340
+    label: Kosmotoga shengliensis
+  strain: 2SM-2 (DSM 22460)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1248
+    supports: SUPPORT
+    snippet: |-
+      "species": "Kosmotoga shengliensis",
+                  "ccno": "DSM 22460",
+                  "growth": 1
+    explanation: MediaDive row 12539 (BacDive 17073) explicitly reports growth of DSM
+      22460 on DSMZ medium 1248.
 curation_history:
 - timestamp: '2026-01-26T17:53:13.849267Z'
   curator: mediadive-import
@@ -405,6 +420,13 @@ curation_history:
     {"unit": "G_PER_L", "value": "2.5"} -> {"unit": "G_PER_L", "value": "2.5"} (evidence_only);
     ingredients[10].concentration: {"unit": "G_PER_L", "value": "10"} -> {"unit":
     "G_PER_L", "value": "10"} (evidence_only)'
+- timestamp: '2026-12-29T02:16:00.540265+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 22460 on DSMZ medium 1248 from the positive MediaDive growth records.
+    Verified the strain designation against DSMZ. No matching assembly was established.
+    Corrected the existing recipe citation title to match the MediaDive record.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1248
 parent_media:
   path: data/normalized_yaml/bacterial/thermococcoides_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -416,9 +438,17 @@ variant_modifications:
   record.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/1248
-  title: 'MediaDive medium 1248: KOSMOTOGA SHENGLIENSIS MEDIUM'
+  title: 'KOSMOTOGA SHENGLIENSIS MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=8bc3fb80bcc4788628275d63cd31741fefec55bf73f8e4b92abc21e7a9b23ffe;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium1248.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1248
+  notes: MediaDive growth records for DSMZ medium 1248. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-22460
+  notes: DSMZ identifies DSM 22460 as Kosmotoga shengliensis strain 2SM-2.
+- reference: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=501340
+  notes: NCBI Taxonomy confirms the species name. The strain is identified by DSM 22460.
+    No assembly was verified.
