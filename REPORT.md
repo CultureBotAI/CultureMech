@@ -31,22 +31,22 @@ PubMed search or a scientific assessment.
 
 ## Progress
 
-Batch 4800–4899 is complete. All 100 proposals were checked against
-their source paths and medium IDs. Twelve files had 25 distinct PubMed
-candidates, one marked `SUPPORT` and 24 left as `REVIEW`. The other 88
-files had zero candidates. The next serial batch started at offset 4900.
+**33 distinct strain–medium pairs on 29 normalized records** have been
+added through offset 4999. Of these, 26 have a verified assembly link,
+covering 23 distinct assemblies. One observation is specific to an inline
+variant. One is supported by a PubMed abstract and 32 by collection or
+database records. No quantitative growth measurement was added.
 
-The first batch yielded 14 distinct strain–medium pairs on 12 normalized
-records, including one variant-specific observation. Thirteen pairs have
-an assembly link, covering 11 distinct assemblies. One pair comes from
-a PubMed abstract and 13 from collection or database records. No new
-growth measurements were assigned.
+| Completed batch | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4800–4899 | 100 | 88 | 25 | 25 | 1 | 24 | 14 | 12 |
+| 4900–4999 | 100 | 78 | 52 | 49 | 0 | 52 | 19 | 17 |
+| Total | 200 | 166 | 77 | 74 | 1 | 76 | 33 | 29 |
 
-Through offset 4938 the second batch has 39 proposal files and 24
-candidates, all `REVIEW`. Fourteen independently verified catalogue
-observations have been added to 12 more records. The cumulative total
-is **28 pairs on 24 records**, 23 assembly-linked pairs, 20 distinct
-assemblies and one variant.
+Each proposal was checked against the normalized record path and ID.
+`SUPPORT` and `REVIEW` are the proposal classifications. The pair count
+also includes individually verified catalogue observations. The serial
+batch at offset 5000 is in progress and is excluded from this table.
 
 ## Accepted observations
 
@@ -80,6 +80,11 @@ assemblies and one variant.
 | 4931 · `CultureMech:002571` | *L. acetotolerans* S-34, DSM 20351, JCM 7524 | [JCM 7524](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7524) lists medium 20 and the DSM alias. [MediaDive J20](https://mediadive.dsmz.de/rest/medium-strains/J20) reports positive growth. The assembly remains unresolved. |
 | 4932 · `CultureMech:000849` | *Lamprobacter modestohalophilus* Sivash, DSM 25653 | [MediaDive 1389](https://mediadive.dsmz.de/rest/medium-strains/1389) records growth. [DSMZ](https://www.dsmz.de/collection/catalogue/details/culture/DSM-25653) lists both Sivash and Syvash. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_016583905.1/) identifies DSM 25653. |
 | 4934 · `CultureMech:000784` | *Larkinella arboricola* Z-0532, DSM 21851 | [MediaDive 1327](https://mediadive.dsmz.de/rest/medium-strains/1327) and [DSM 21851](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21851) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003259745.1/) identifies the deposit. |
+| 4987 · `CultureMech:001181` | *Leadbettera azotonutricia* ZAS-9, DSM 13862 | [MediaDive 169b](https://mediadive.dsmz.de/rest/medium-strains/169b) and [DSM 13862](https://www.dsmz.de/collection/catalogue/details/culture/DSM-13862) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000214355.1/) identifies ZAS-9. |
+| 4988 · `CultureMech:001939` | *Lebetimonas acidiphila* Pd55, DSM 16356 | [MediaDive 795a](https://mediadive.dsmz.de/rest/medium-strains/795a) and [DSM 16356](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16356) identify the pair. The assembly remains unresolved. |
+| 4995 · `CultureMech:002794` | *Lentibacillus halodurans* 8-1, DSM 18342, JCM 12770 | [MediaDive J444](https://mediadive.dsmz.de/rest/medium-strains/J444) reports growth. [BacDive](https://bacdive.dsmz.de/strain/1364) links the deposits to CGMCC 1.3702, the strain in [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112045.1/). |
+| 4996 · `CultureMech:000912` | *Salinivibrio siamensis* ND1-1, DSM 26187 | [MediaDive 1449](https://mediadive.dsmz.de/rest/medium-strains/1449) and [DSM 26187](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26187) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001996005.1/) names the equivalent deposit JCM 14472. |
+| 4999 · `CultureMech:002042` | *Leptospirillum ferrooxidans* BU-1, DSM 2391 | [MediaDive 882](https://mediadive.dsmz.de/rest/medium-strains/882) and [DSM 2391](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2391) identify BU-1. No matching assembly was verified. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -135,6 +140,20 @@ accepted examples and the PubMed proposal counts.
 | 4925 | 34683479, 40680682 | A review and a community study did not establish growth by either deposit on DSMZ 1253. The two accepted observations come from the collection records. |
 | 4935 | 39670468, 39385243, 34521079 | The acronym matched oncology and materials-science papers. |
 | 4935 | 2648393 | The abstract does not identify the local LB formulation, a deposited strain or a genome. No transfer from another LB recipe. |
+| 4941, 4943 | 34692907, 38497647, 35254815, 26995927, 24501447 | Six proposals across five articles. PMID 38497647 matched both records. No abstract established which LB agar formulation was used, TOGO M2829 or M3224. |
+| 4951, 4953 | 2648393, 10568808, 28316420 | The first abstract still does not pin the recipe. The other pathogen-related leads were excluded. The last appeared for both records. |
+| 4969 | 33927049 | A modified LB formulation is described without establishing the precise base agar M1492. |
+| 4969 | 39769124 | The OD value marks a step in a production experiment. It does not establish growth on this solid formulation. |
+| 4969 | 30835838 | A liquid LB Miller comparison cannot establish the M1492 agar formulation. |
+| 4969 | 19486412 | Failure to degrade a compound does not mean the strain failed to grow. The local medium identity is also unresolved. |
+| 4974 | 22019454 | K12 and a broth comparison are reported. The abstract does not distinguish a particular deposited K-12 strain or genome. |
+| 4982 | 28122010 | The abstract describes LBS variants and biofilm phenotypes. It does not pin the deposit or match one exact formulation to M2922. |
+| 4983 | 3667695, 8291444, 16689866 | Two cell-biology hits. In the third, LC 2 denotes a bacterial isolate. This does not identify the numbered medium 1132. |
+| 4985 | 35548583 | Excluded a pathogen-related lead. |
+| 4985 | 22350066 | ATCC 27405 is explicit. [TOGO M3166](https://togomedium.org/sparqlist/api/gmdb_medium_by_gmid?gm_id=M3166) describes its formulation as adapted from LC medium. The [original paper](https://academic.oup.com/jimb/article/39/6/943/5994520) does not establish growth on that adaptation. |
+| 4986 | 40960502, 32138583, 26372179, 30602257 | The LCA searches returned bile-acid, stem-cell and carbon-footprint papers. They do not identify agar M1743. |
+| 4994 | 14596657, 32657695 | Two medical uses of Lennox unrelated to the formulation. |
+| 4998 | 19869166 | Excluded a pathogen-related lead. |
 
 [MediaDive 284](https://mediadive.dsmz.de/rest/medium-strains/284) also lists
 DSM 40814. Its [DSMZ entry](https://www.dsmz.de/collection/catalogue/details/culture/DSM-40814)
@@ -286,6 +305,31 @@ corroboration. Omission from the DSMZ list is not evidence of non-growth.
   and zero mismatches. Comparing path, container, identifier and excerpt
   preserved every baseline item. All 29 new excerpts matched the caches
   literally, including 28 URLs.
+
+- The 4900 proposal command completed. The subsequent
+  `just fetch-pubmed --pmids 28671528 15365855 22350066 28122010 --rate 0.5`
+  archived four reviewed near misses with zero errors. None was applied.
+  Ran `just apply-growth --proposal-dir .temp/growth-b/late` in preview
+  mode and with `--apply` on five private copies. Individual checks passed
+  after matching the existing medium 1449 citation title to the official
+  MediaDive payload.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/leadbettera_medium.yaml
+  just validate data/normalized_yaml/bacterial/lebetimonas_medium.yaml
+  just validate data/normalized_yaml/bacterial/lentibacillus_ganousis_medium.yaml
+  just validate data/normalized_yaml/bacterial/lentibacillus_medium.yaml
+  just validate data/normalized_yaml/bacterial/leptospirillum_hh_medium.yaml
+  ```
+
+- After batch 4900, `just validate-growth` exited 0 with 1,226 checks,
+  309 `MISSING_CACHE`, 853 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
+  three `OK` and zero mismatches. All 1,192 original items were retained.
+  Only the two previously noted cache verdicts changed. The 34 additions
+  were one PMID and 33 URL excerpts, all independently verified as literal
+  substrings in the corresponding cache files.
+- Started `just propose-growth --category bacterial --offset 5000 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
+  after the second archive fetch and evidence check completed.
 
 ## Source access
 

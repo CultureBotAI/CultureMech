@@ -280,6 +280,23 @@ preparation_steps:
   description: Adjust to pH 7.2 and autoclave.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Salinivibrio siamensis
+  term:
+    id: NCBITaxon:414286
+    label: Salinivibrio siamensis
+  genome_assembly_id:
+  - GCA_001996005.1
+  strain: ND1-1 (DSM 26187)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1449
+    supports: SUPPORT
+    snippet: |-
+      "species": "Salinivibrio siamensis",
+                  "ccno": "DSM 26187",
+                  "growth": 1
+    explanation: MediaDive row 14744 (BacDive 17246) explicitly reports growth of DSM
+      26187 on DSMZ medium 1449.
 curation_history:
 - timestamp: '2026-01-26T17:53:14.465454Z'
   curator: mediadive-import
@@ -334,6 +351,13 @@ curation_history:
     "value": "0.036"} -> {"unit": "G_PER_L", "value": "0.036"} (evidence_only); ingredients[7].concentration:
     {"unit": "G_PER_L", "value": "0.0004"} -> {"unit": "G_PER_L", "value": "0.0004"}
     (evidence_only)'
+- timestamp: '2026-12-29T02:44:03.013779+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 26187 on DSMZ medium 1449 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+    Corrected the existing recipe citation title to match the MediaDive record.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1449
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_1449_LENTIBACILLUS_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -342,9 +366,18 @@ variant_children:
   notes: Same source medium number and matching ingredient/concentration signature.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/1449
-  title: 'MediaDive medium 1449: LENTIBACILLUS MEDIUM'
+  title: 'LENTIBACILLUS MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=7e306f54efaaa8bc5274f7e710d7961fc7b673c8b25663dd398207bf3d356d70;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium1449.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1449
+  notes: MediaDive growth records for DSMZ medium 1449. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-26187
+  notes: DSMZ identifies DSM 26187 as Salinivibrio siamensis strain ND1-1. DSMZ also
+    lists the equivalent deposit JCM 14472.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001996005.1/
+  notes: NCBI Datasets identifies JCM 14472 and NCBITaxon:414286. The assembly supports
+    identity only.
