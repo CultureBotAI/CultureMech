@@ -86,7 +86,9 @@
         }
 
         .tooltip {
-            position: absolute;
+            position: fixed;
+            width: max-content;
+            overflow-wrap: anywhere;
             background: rgba(0, 0, 0, 0.9);
             color: white;
             padding: 12px;
@@ -94,8 +96,7 @@
             font-size: 13px;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 0.2s;
-            max-width: 300px;
+            max-width: min(300px, 100vw - 1.5rem);
             z-index: 1000;
         }
 
@@ -462,7 +463,7 @@
     </div>
     </div>
 
-    <div class="tooltip" id="tooltip"></div>
+    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
 
     <script src="map-record-navigation.js"></script>
     <script>
@@ -500,6 +501,14 @@
             count.textContent = points.length.toLocaleString() + ' plotted records: ' + Array.from(types, ([kind,n]) => n.toLocaleString()+' '+kind).join('; ') + '.';
             document.getElementById('umap-'+panel).before(count);
         }
+        const tooltip = d3.select("#tooltip");
+        function dismissTooltip() {
+            tooltip.property("hidden", true).style("opacity", 0);
+        }
+        window.addEventListener("resize", dismissTooltip);
+        window.addEventListener("scroll", dismissTooltip, {passive: true, capture: true});
+        window.addEventListener("keydown", e => { if (e.key === "Escape") dismissTooltip(); });
+
         function renderUMAP(data, svgId, searchId, visibleId, legendId) {
             const svg = d3.select(`#${svgId}`);
             const width = +svg.attr("width");
@@ -529,13 +538,11 @@
                 .domain([yExtent[0] - yPadding, yExtent[1] + yPadding])
                 .range([innerHeight, 0]);
 
-            // Tooltip
-            const tooltip = d3.select("#tooltip");
-
             // Zoom behavior
             const zoom = d3.zoom()
                 .scaleExtent([0.5, 10])
                 .on("zoom", (event) => {
+                    dismissTooltip();
                     g.attr("transform", event.transform);
                 });
 
@@ -553,8 +560,10 @@
                 .attr("data-name", d => d.name.toLowerCase())
                 .attr("data-entity-type", d => d.entity_type)
                 .style("cursor", "pointer")
-                .on("mouseover", function(event, d) {
+                .on("pointerenter focus", function(event, d) {
+                    if (event.pointerType === "touch") return;
                     tooltip
+                        .property("hidden", false)
                         .style("opacity", 1)
                         .html(`
                             <strong>${escapeHtml(d.name)}</strong><br/>
@@ -567,12 +576,16 @@
                             Coverage: ${(d.coverage * 100).toFixed(0)}%<br/>
                             Source: ${escapeHtml(d.source_database)}
                         `)
-                        .style("left", (event.pageX + 15) + "px")
-                        .style("top", (event.pageY - 15) + "px");
+                        .style("left", "0px").style("top", "0px");
+                    const point = this.getBoundingClientRect();
+                    const box = tooltip.node().getBoundingClientRect();
+                    const maxX = document.documentElement.clientWidth - box.width - 8;
+                    const maxY = window.innerHeight - box.height - 8;
+                    const x = point.right + 10 <= maxX ? point.right + 10 : point.left - box.width - 10;
+                    const y = Math.min(maxY, point.top - 10);
+                    tooltip.style("left", Math.max(8, x) + "px").style("top", Math.max(8, y) + "px");
                 })
-                .on("mouseout", function() {
-                    tooltip.style("opacity", 0);
-                })
+                .on("pointerleave pointercancel blur", dismissTooltip)
                 .attr("tabindex", 0)
                 .attr("role", "link")
                 .attr("aria-label", d => "Open record: " + d.name)
