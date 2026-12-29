@@ -1,10 +1,40 @@
 # Slice B growth evidence
 
+**72 distinct strain–medium pairs were added to 61 normalized records.**
+Of those, 63 pairs link to 58 distinct assemblies. The remaining nine
+are identified by scientific names and collection deposits. Five pairs
+are specific to inline variants. No quantitative growth measurements
+were added.
+
+All six batches containing media are complete. They covered 498 media
+and 102 stock solutions. The 42 excluded batches are listed below.
+All 61 edited records passed individual validation. All 77 new evidence
+excerpts matched their cached sources. Two checks of the separate merged
+layer failed. See [final checks](#final-record-and-product-checks).
+
 The assigned interval is bacterial offsets 4800–9599, inclusive, at
 `3d84470ad97751a3003a76ec968cbaa0ed969646`. The proposal script's
 `iter_recipes(None, None, {'bacterial'}, 4800, 4800)` returned 4,800 files
 in 48 batches of 100. The first file is `ird_marine_desulfovibrio_medium_3.yaml`
 and the last is `mediadive_6154_Mail_sol_C30.yaml`.
+
+## Evidence and scope
+
+The catalogue sources account for 65 explicit MediaDive growth records,
+four DSMZ catalogue observations and two BacDive observations. One further
+pair comes from [PMID 25899502](https://pubmed.ncbi.nlm.nih.gov/25899502/).
+For each MediaDive claim I checked the deposit, species and positive
+growth flag in the response for the specific medium. The
+[MediaDive API documentation](https://mediadive.dsmz.de/doc/index.html)
+defines that flag as observed growth. Each strain–medium combination
+is counted once, including when multiple sources agree.
+
+Four observations are limited to strain-specific variants because DSMZ
+flags modifications. Their exact differences remain unresolved. A fifth
+observation is limited to a concentration variant. None of these five
+establishes growth on the unmodified parent. Assembly links support
+identity only. A missing assembly leaves the deposit as the strain
+identifier.
 
 ## Which records can support growth claims
 
@@ -54,13 +84,7 @@ solutions. No growth claim is assigned to a stock solution.
 | 9000–9099 | 9100–9199 | 9200–9299 |
 | 9300–9399 | 9400–9499 | 9500–9599 |
 
-## Progress
-
-**72 distinct strain–medium pairs on 61 normalized records** were
-added through offset 5302. Of these, 63 have verified assembly links to
-58 distinct assemblies. The 5 variant-specific observations are included
-in the pair count. One pair is supported by a PubMed abstract and
-71 by collection or database records. No quantitative growth measurement was added.
+## Batch results
 
 | Reviewed offsets | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -69,12 +93,15 @@ in the pair count. One pair is supported by a PubMed abstract and
 | 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
 | 5100–5199 | 100 | 89 | 25 | 25 | 0 | 25 | 7 | 5 |
 | 5200–5299 | 100 | 84 | 32 | 30 | 0 | 32 | 18 | 15 |
-| 5300–5302 (partial) | 3 | 3 | 0 | 0 | 0 | 0 | 1 | 1 |
-| Total | 503 | 429 | 160 | 152 | 1 | 159 | 72 | 61 |
+| 5300–5399 | 100 | 100 | 0 | 0 | 0 | 0 | 1 | 1 |
+| Total | 600 | 526 | 160 | 152 | 1 | 159 | 72 | 61 |
 
 Each proposal was checked against its normalized record path and ID.
 `SUPPORT` and `REVIEW` are the original proposal classifications. The
-total PMID count is deduplicated across batches. The serial batch beginning at 5300 is in progress. The table counts only reviewed files through 5302.
+total PMID count is deduplicated across batches. One proposal supported
+an addition. All 159 remaining candidates were kept in review. These
+classifications cover PubMed leads only. Independently verified
+collection records account for the other 71 accepted pairs.
 
 ## Accepted observations
 
@@ -313,7 +340,7 @@ those variants unresolved and did not count either as growth on the base.
 
 ### Batch 5300
 
-All three medium records yielded empty PubMed proposals. The
+All 100 proposals were empty, including the three medium records. The
 MediaDive J258 strain endpoint returned HTTP 404 at 5300. At 5301
 I could not verify a deposit linked to TOGO M2068 or its source,
 NBRC 1375. The observation for DSMZ 1820 at 5302 comes directly from
@@ -630,13 +657,47 @@ was selected over a contig-level assembly for the same deposit.
   the increase in `MISSING_REFERENCE`. All 58 assemblies passed the NCBI
   metadata checks.
 
+- The full 5300 batch produced no PMIDs to archive. I did not run an
+  unscoped fetch. The six sequential proposal logs each recorded 100
+  files written at `--rate 0.5` with no HTTP 429 or unusable response.
+  No proposal was written for any of the 4,200 excluded offsets.
+
+### Final record and product checks
+
+- After batch 5300, `just validate-growth` exited 0 with 1,269 checks
+  and zero mismatches. The final totals were 309 `MISSING_CACHE`,
+  896 `MISSING_REFERENCE`, 61 `NO_EVIDENCE` and three `OK`. A row-level
+  comparison retained all 1,192 original items. Two former cache misses
+  for PMID 16461697 now pass. The new items consist of one verified
+  PMID excerpt and 76 URL excerpts that this command classifies as
+  `MISSING_REFERENCE`. I matched each of those 76 excerpts literally
+  against its cached source, including the five variant citations.
+- All 61 changed records have passing schema, term and reference logs
+  from the individual commands above. I checked 16 corrected reference
+  titles against the official sources, 15 from MediaDive and one from
+  DSMZ. No pre-existing evidence or curation history was removed.
+- `just validate-strict --out .temp/growth-b/strict-final.tsv --workers 3 --quiet`
+  passed on all 15,915 files. `just assign-ids-check` passed for all
+  15,915 IDs. `just validate-products` passed with 91 nonblocking
+  plausibility warnings.
+- `just verify-merges` exited 1 with 1,246 name conflicts and 3,286
+  fingerprint issues. `git diff --quiet 3d84470ad9 -- data/merge_yaml`
+  confirmed the tracked merged layer was unchanged.
+- `TMPDIR="$PWD/.temp/growth-b" UV_NO_SYNC=1 just audit-merge-freshness --json`
+  exited 1. It compared 6,325 tracked and 10,786 temporarily regenerated
+  records, with 4,276 only in the tracked set, 8,737 only in the fresh
+  set and 2,049 changed. These counts match the first checkpoint.
+  The cause of the drift remains unresolved. I left the derived files
+  untouched.
+
 ## Source access
 
-Shared-library lookups for the selected sources returned generic failures
-through Drive. Public provider copies were inspected and cached in the
-worktree. Direct JCM downloads timed out. The JCM catalogue pages were
-read through the web service and the cited growth excerpts came from
-the cached MediaDive API responses. No shared copy is claimed.
-The DSM 9630 and DSM 21796 detail
-URLs returned a generic search page, so those pages supply no evidence.
+The shared library did not return the selected sources. Drive retrieval
+failed without a specific diagnostic. Public provider copies were
+inspected and cached in the worktree. Direct JCM downloads timed out.
+I read the JCM catalogue pages through the web service. The cited growth
+excerpts for those deposits came from cached MediaDive API responses.
+No shared copy is claimed.
+The DSM 9630 and DSM 21796 detail URLs returned a generic search page,
+so those pages supply no evidence.
 Source files, logs and proposals stay outside Git.
