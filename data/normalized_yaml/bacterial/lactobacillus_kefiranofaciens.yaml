@@ -76,6 +76,37 @@ preparation_steps:
   description: Filter sterilize.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Lactobacillus kefiranofaciens subsp. kefiranofaciens
+  term:
+    id: NCBITaxon:1423827
+    label: Lactobacillus kefiranofaciens subsp. kefiranofaciens DSM 5016 = JCM 6985
+  genome_assembly_id:
+  - GCA_001435275.1
+  strain: WT-2B (DSM 5016)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1253
+    supports: SUPPORT
+    snippet: |-
+      "species": "Lactobacillus kefiranofaciens subsp. kefiranofaciens",
+                  "ccno": "DSM 5016",
+                  "growth": 1
+    explanation: MediaDive row 3115 (BacDive 6622) explicitly reports growth of DSM 5016
+      on DSMZ medium 1253.
+- preferred_term: Lactobacillus kefiranofaciens subsp. kefiranofaciens
+  term:
+    id: NCBITaxon:190905
+    label: Lactobacillus kefiranofaciens subsp. kefiranofaciens
+  strain: WT-8 (DSM 5017)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1253
+    supports: SUPPORT
+    snippet: |-
+      "species": "Lactobacillus kefiranofaciens subsp. kefiranofaciens",
+                  "ccno": "DSM 5017",
+                  "growth": 1
+    explanation: MediaDive row 3116 (BacDive 6623) explicitly reports growth of DSM 5017
+      on DSMZ medium 1253.
 curation_history:
 - timestamp: '2026-01-26T17:53:13.866650Z'
   curator: mediadive-import
@@ -100,3 +131,25 @@ curation_history:
   notes: 'Replaced 4 legacy mediaingredientmech_term link(s) with mediaingredientmech_chebi_term
     (id-safe: ingredient''s own CHEBI + label). MIM deprecated the MediaIngredientMech:NNNNNN
     id scheme.'
+- timestamp: '2026-12-29T02:20:49.011256+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added the two DSMZ deposits on medium 1253 from explicit MediaDive growth
+    records. Only WT-2B has a verified assembly. WT-8 is identified by DSM 5017.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1253
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1253
+  notes: MediaDive growth records for DSMZ medium 1253. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-5016
+  notes: DSMZ identifies DSM 5016 as Lactobacillus kefiranofaciens subsp.
+    kefiranofaciens strain WT-2B. DSMZ also lists the equivalent deposit JCM 6985.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001435275.1/
+  notes: NCBI Datasets identifies DSM 5016 and NCBITaxon:1423827. The assembly supports
+    identity only.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-5017
+  notes: DSMZ identifies DSM 5017 as Lactobacillus kefiranofaciens subsp.
+    kefiranofaciens strain WT-8.
+- reference: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=190905
+  notes: NCBI Taxonomy confirms the taxon name. The strain is identified by DSM 5017. No
+    assembly was verified.

@@ -42,10 +42,10 @@ an assembly link, covering 11 distinct assemblies. One pair comes from
 a PubMed abstract and 13 from collection or database records. No new
 growth measurements were assigned.
 
-Through offset 4916 the second batch has 17 proposal files and 14
-candidates, all `REVIEW`. Six independently verified catalogue observations
-have been added to five more records. The cumulative total is **20 pairs
-on 17 records**, 18 assembly-linked pairs, 16 distinct assemblies and
+Through offset 4928 the second batch has 29 proposal files and 20
+candidates, all `REVIEW`. Eight independently verified catalogue observations
+have been added to six more records. The cumulative total is **22 pairs
+on 18 records**, 19 assembly-linked pairs, 17 distinct assemblies and
 one variant.
 
 ## Accepted observations
@@ -72,6 +72,8 @@ one variant.
 | 4904 · `CultureMech:003331` | *Kosmotoga pacifica* SLHLJ1, DSM 26965, JCM 19180 | [JCM 19180](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19180) names JCM 982, the DSM alias and the assembly. [MediaDive J982](https://mediadive.dsmz.de/rest/medium-strains/J982) explicitly records the DSM deposit. |
 | 4905 · `CultureMech:000707` | *Kosmotoga shengliensis* 2SM-2, DSM 22460 | [DSM 22460](https://www.dsmz.de/collection/catalogue/details/culture/DSM-22460) and [MediaDive 1248](https://mediadive.dsmz.de/rest/medium-strains/1248) agree. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=501340) confirms the species. The assembly lookup gave no match. |
 | 4910 · `CultureMech:000638` | *Kushneria aurantia* A10, DSM 21353 | [MediaDive 1195](https://mediadive.dsmz.de/rest/medium-strains/1195) and [DSM 21353](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21353) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000382245.1/) identifies the deposit directly. |
+| 4925 · `CultureMech:000713` | *Lactobacillus kefiranofaciens* subsp. *kefiranofaciens* WT-2B, DSM 5016 | [MediaDive 1253](https://mediadive.dsmz.de/rest/medium-strains/1253) row 3115 is positive for [DSM 5016](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5016). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001435275.1/) identifies that deposit directly. |
+| 4925 · `CultureMech:000713` | *L. kefiranofaciens* subsp. *kefiranofaciens* WT-8, DSM 5017 | [MediaDive 1253](https://mediadive.dsmz.de/rest/medium-strains/1253) row 3116 and [DSM 5017](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5017) identify the second strain. No assembly was verified for WT-8. Its term is the subspecies. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -120,6 +122,11 @@ accepted examples and the PubMed proposal counts.
 | 4911 | 35038384, 34009528 | A deposited yeast appears in a production experiment and another paper uses mineral salts medium. Neither pins CCAP medium C45. The inverse-litre unit also matches the search term. |
 | 4913 | 36625579, 28095989, 25476540 | Virology and renal-cell studies give no suitable microbial pair on TOGO M1640. |
 | 4913 | 36648604 | HRM-150 is identified only to genus. The brine comparison does not pin M1640. |
+| 4919 | 19482922 | G20 and the medium name are present. The abstract does not identify JCM 707 or provide a complete formulation. |
+| 4922 | 28671528 | *Bombella apis* MRM1 (KCTC 52452, JCM 31623) formed colonies. The [article](https://doi.org/10.1099/ijsem.0.001921) identifies the supplier in the isolation methods. [BD](https://www.bd.com/en-us/products-and-solutions/products/product-page.288210) offers the named agar, but I could not verify that the authors used product 288210 as specified in TOGO M2434. The paper does not establish all concentrations. |
+| 4924 | 11908648 | Supplemented broth. No unambiguous match to the specified product or a deposited strain in the abstract. |
+| 4924 | 15365855 | *Bifidobacterium longum* CCRC 14634 is pinned. The abstract does not establish the BD product in TOGO M2435. |
+| 4925 | 34683479, 40680682 | A review and a community study did not establish growth by either deposit on DSMZ 1253. The two accepted observations come from the collection records. |
 
 [MediaDive 284](https://mediadive.dsmz.de/rest/medium-strains/284) also lists
 DSM 40814. Its [DSMZ entry](https://www.dsmz.de/collection/catalogue/details/culture/DSM-40814)
@@ -246,6 +253,11 @@ corroboration. Omission from the DSMZ list is not evidence of non-growth.
   cached PMID 16461697, moving two pre-existing checks from missing cache
   to `OK` without any YAML edit to that record. All 21 new excerpts match
   cached sources literally, including the 20 catalogue excerpts.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/kefir` in preview
+  mode and with `--apply` on a private copy. Both source excerpts passed
+  `just validate data/normalized_yaml/bacterial/lactobacillus_kefiranofaciens.yaml`.
+  Independent cache comparisons matched all 23 added excerpts literally.
 
 ## Source access
 
