@@ -57,7 +57,7 @@ solutions. No growth claim is assigned to a stock solution.
 ## Progress
 
 **71 distinct strain–medium pairs on 60 normalized records** were
-added through offset 5278. Of these, 62 have verified assembly links to
+added through offset 5299. Of these, 62 have verified assembly links to
 57 distinct assemblies. The 5 variant-specific observations are included
 in the pair count. One pair is supported by a PubMed abstract and
 70 by collection or database records. No quantitative growth measurement was added.
@@ -68,12 +68,12 @@ in the pair count. One pair is supported by a PubMed abstract and
 | 4900–4999 | 100 | 78 | 52 | 49 | 0 | 52 | 19 | 17 |
 | 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
 | 5100–5199 | 100 | 89 | 25 | 25 | 0 | 25 | 7 | 5 |
-| 5200–5278 (partial) | 79 | 72 | 11 | 10 | 0 | 11 | 18 | 15 |
-| Total | 479 | 414 | 139 | 132 | 1 | 138 | 71 | 60 |
+| 5200–5299 | 100 | 84 | 32 | 30 | 0 | 32 | 18 | 15 |
+| Total | 500 | 426 | 160 | 152 | 1 | 159 | 71 | 60 |
 
 Each proposal was checked against its normalized record path and ID.
 `SUPPORT` and `REVIEW` are the original proposal classifications. The
-total PMID count is deduplicated across batches. The serial batch beginning at 5200 is in progress. The table counts only reviewed files through 5278.
+total PMID count is deduplicated across batches. The serial batch beginning at 5300 is in progress. The table counts only reviewed files through 5299.
 
 ## Accepted observations
 
@@ -283,6 +283,18 @@ or an exact genome for those deposits. No observation was added at 5185.
 | 5272 | 26297573 | The paper mentions v1c_Sn-red as a phylogenetic neighbour. Its characterization concerns PH27A. The DSM 18438 observation is supported independently by the collection. |
 | 5275 | 27773936 | MASM refers to a compound studied in human cells. It does not identify MediaDive C47. |
 | 5278 | 23613352, 23681744 | The first paper reports growth of DSM 17395 in Marine Broth. The second uses Machado Benassi medium. Neither abstract establishes KOMODO 924. |
+| 5282 | 29995837 | Human clinical consensus statement. No C48 growth evidence. |
+| 5284 | 37190189 | Mouse model of breast cancer, unrelated to JCM 662. |
+| 5288 | 38898293, 30659597, 34953525, 38024258 | MC denotes a mini-chemostat in the experimental paper. The other matches concern human development, oncology or surveillance. None identifies CCAP C49. |
+| 5289 | 9713364 | Human liver immunology. No C50 growth observation. |
+| 5290 | 22540983 | Human melanocyte differentiation. The shared abbreviation does not identify NBRC 1632. |
+| 5291 | 25041068, 20159576 | Liver fibrosis and a fungal study. The latter names IAM 2706 and mCD, but its abstract does not connect the formulation to MediaDB 407. |
+| 5292 | 33301708, 11441343, 35475531 | Tumour metabolism, cytogenetics and polymer chemistry. None establishes CCAP C51 growth. |
+| 5296 | 31506575, 40094545, 26847768, 39555114 | Human tumour models or a plant pathogen study. No candidate was used to assert growth on DSMZ 1816. |
+| 5297 | 38703775, 35602032, 34953525, 24526471 | Only the nutrition study reports relevant growth. Its MDM was developed for ZJ614 and ZJ625 and the abstract establishes neither a match to DSMZ 1825 nor deposit or assembly IDs. The other hits concern macrophages, oncology or healing. |
+
+The only automatically extracted growth metric in batch 5200 came
+from the nephroma paper at 5292 (PMID 11441343). I rejected it.
 
 The [JCM catalogue](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=13533)
 and [MediaDive J517](https://mediadive.dsmz.de/rest/medium-strains/J517)
@@ -587,6 +599,15 @@ those variants unresolved and did not count either as growth on the base.
   61 `NO_EVIDENCE`, three `OK` and zero mismatches. The 76 new excerpts
   including 75 URL excerpts matched the cached files literally. All
   57 distinct assembly accessions passed the NCBI metadata checks.
+
+- Once batch 5200 finished, `just fetch-pubmed --pmids 32123983 25038887 26297573 20159576 35602032 --rate 0.5`
+  archived all five selected near misses. The post-batch
+  `just validate-growth` exited 0 with 1,268 checks, 309 `MISSING_CACHE`,
+  895 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`, three `OK` and zero
+  mismatches. The original 1,192 items were all retained.
+- Started `just propose-growth --category bacterial --offset 5300 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
+  after the archive fetch and whole-corpus check completed. This is
+  the last retained batch.
 
 ## Source access
 
