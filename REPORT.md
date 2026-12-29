@@ -1,8 +1,8 @@
 # Slice C growth evidence
 
-**196 verified strain–medium pairs across 12 normalized records.** These cover 132 strain designations (81 DSM, 43 JCM and 8 CCAP) after consolidating documented aliases. All pairs have scientific names and collection numbers. I verified 38 distinct assemblies for 54 pairs. Fourteen observations are restricted to 11 named variants. The other 182 support the parent medium.
+**197 verified strain–medium pairs across 12 normalized records.** These cover 133 strain designations (82 DSM, 43 JCM and 8 CCAP) after consolidating documented aliases. All pairs have scientific names and collection numbers. I verified 38 distinct assemblies for 54 pairs. Fourteen observations are restricted to 11 named variants. The other 183 support the parent medium.
 
-This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 26 leads in REVIEW are excluded from the counts.
+This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 25 leads in REVIEW are excluded from the counts.
 
 ## Coverage
 
@@ -30,13 +30,13 @@ I checked eight MediaDive searches for [K. lactis](https://mediadive.dsmz.de/str
 | Result of this review | Links |
 | --- | ---: |
 | Already documented at `a97d7458d9` | 79 |
-| Added after source and identity checks | 77 |
-| Held for taxonomic review | 6 |
+| Added after source and identity checks | 78 |
+| Held for taxonomic review | 5 |
 | Held because the DSMZ page redirected to search | 2 |
 | Set aside by source screening, including two previously held JCM links | 8 |
 | **Total** | **172** |
 
-I did not pursue human or animal specimen leads in this review. The 77 additions comprise 45 on DSMZ 186, 6 each on DSMZ 129 and 393, and 10 each on JCM 25 and 30. Four previously documented pairs gained an assembly without increasing the pair count.
+I did not pursue human or animal specimen leads in this review. The 78 additions comprise 46 on DSMZ 186, 6 each on DSMZ 129 and 393, and 10 each on JCM 25 and 30. Four previously documented pairs gained an assembly without increasing the pair count.
 
 ## PubMed stop and validation
 
@@ -60,13 +60,13 @@ I did not pursue human or animal specimen leads in this review. The 77 additions
 | [CultureMech:000071](data/normalized_yaml/algae/eg_jm.yaml) | [CCAP EG:JM](https://www.ccap.ac.uk/wp-content/uploads/MR_EG_JM.pdf) | algae 144 | 1 |
 | [CultureMech:000117](data/normalized_yaml/algae/ppy.yaml) | [CCAP PPY](https://www.ccap.ac.uk/wp-content/uploads/MR_PPY.pdf) | algae 207 | 7 |
 | [CultureMech:010445](data/normalized_yaml/fungal/potato_dextrose_agar.yaml) | [DSMZ 129](https://mediadive.dsmz.de/medium/129) | fungal 74 | 6 |
-| [CultureMech:010463](data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml) | [DSMZ 186](https://mediadive.dsmz.de/medium/186) | fungal 95 | 50 |
+| [CultureMech:010463](data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml) | [DSMZ 186](https://mediadive.dsmz.de/medium/186) | fungal 95 | 51 |
 
 ### How the evidence was checked
 
 - **JCM 25 and 30, 94 pairs.** The initial [J25 strain table](https://mediadive.dsmz.de/strains/medium/J25?search=Saccharomyces%20cerevisiae&limit=100) and [J30 strain table](https://mediadive.dsmz.de/strains/medium/J30?search=Saccharomyces%20cerevisiae&limit=100) covered *S. cerevisiae*. The yeast review above supplied the additional leads. For every accepted strain I verified the positive “Growth observed” check and the exact numbered medium in the same MediaDive entry. I checked for modifications and quoted the literal medium label. I left culture purity unset. JCM 666 was listed as rehydration fluid and was excluded.
 - **DSMZ 11, 97, 372, 760 and 1537, 32 pairs.** Each strain’s own DSMZ catalogue entry lists the medium. BacDive shows a positive growth result on the exact medium row. The excerpt names the medium and number. The adjacent Growth cell encodes Yes in the icon’s title and alt text. The explanation gives the row’s source number.
-- **DSMZ 129, 186 and 393, 62 pairs.** I checked the cultivation entry, its numbered recipe link and any strain summary. Where DSMZ names two media as alternatives, each link has its own support. The two potato dextrose agars are distinct source records. A listing for DSMZ 129 cannot support an assignment to JCM 30.
+- **DSMZ 129, 186 and 393, 63 pairs.** I checked the cultivation entry, its numbered recipe link and any strain summary. Where DSMZ names two media as alternatives, each link has its own support. The two potato dextrose agars are distinct source records. A listing for DSMZ 129 cannot support an assignment to JCM 30.
 - **CCAP EG:JM, 1 pair.** The [CCAP 251/1B maintenance entry](https://www.ccap.ac.uk/catalogue/strain-251-1b) links to the exact CCAP EG_JM recipe and reports other organisms present. I left culture type unset. The [genome study](https://doi.org/10.12688/wellcomeopenres.22468.1) also identifies the strain and names EG:JM. Its historical formulation remains unresolved. The current collection entry establishes the medium identity.
 - **CCAP PPY, 7 pairs.** I checked each collection number, scientific name, axenic status and serial maintenance statement. Each maintenance entry links to the recipe matching both local ingredient amounts. PPY is filed in the algae directory. The targets are freshwater ciliates.
 
@@ -75,7 +75,7 @@ The tables and strain pages share catalogue provenance. They do not represent in
 I compared the numbered recipes with MediaDive and the JCM recipes with the accessible RIKEN recipe pages. Direct RIKEN requests timed out and its alternate host returned HTTP 503. The 94 JCM observations cite retrievable MediaDive strain pages cached by the repository validator. I corrected the prefixed reference titles for 11, 97, 129, 372, 393 and J25 after the original files failed title validation. On EG:JM I matched the existing article title to Crossref’s encoded ampersand and final punctuation after the original title failed validation. I checked the decoded wording against the article. All original ingredients, evidence and history are preserved. I used the validated recipe writer and a round-trip comparison. The PubMed apply script attaches evidence to metrics and cannot represent these qualitative catalogue observations.
 
 <details>
-<summary>View the 132 strain designations, primary catalogue links and 196 medium matches</summary>
+<summary>View the 133 strain designations, primary catalogue links and 197 medium matches</summary>
 
 Each medium links to the specific catalogue entry for its strain. Where the assembly is unresolved, the scientific name and collection number identify the strain.
 
@@ -197,6 +197,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 | *Saccharomyces pastorianus* | DSM 6580 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6580) | [GCA_013181335.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_013181335.1/) |
 | *Saccharomyces pastorianus* | DSM 6581 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6581) | [GCA_013183815.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_013183815.1/) |
 | *Saccharomyces pastorianus* | JCM 7256 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%207256), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%207256) | [GCA_056824455.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_056824455.1/) |
+| *Saccharomyces uvarum* | DSM 70547 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70547) | Unresolved |
 | *Saccharomyces x bayanus* | DSM 70412 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70412), [JCM 25](https://mediadive.dsmz.de/strains/view/DSM%2070412), [JCM 30](https://mediadive.dsmz.de/strains/view/DSM%2070412) | [GCA_013180695.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_013180695.1/) |
 | *Spiribacter curvatus* | DSM 28542 | [DSMZ 1537](https://bacdive.dsmz.de/strain/131405) | [GCA_000485905.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000485905.1/) |
 | *Tetrahymena pyriformis* | CCAP 1630/1W | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-1w) | Unresolved |
@@ -220,6 +221,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 
 - Of 38 *S. cerevisiae* listings on each JCM medium, I accepted 35 JCM numbers plus [DSM 70449](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70449) (JCM 7255, CBS 1171) and [DSM 70478](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70478) (JCM 2220, CBS 400, NCYC 91). The assembly for NCYC 91 now identifies DSM 70478 across all three records. The strain counts consolidate verified aliases and do not imply genetic independence.
 - [JCM 22014](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=22014) lists DSM 70799 and NRRL Y-1140. [JCM 7258](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7258) lists DSM 70412 and CBS 380. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=4931&mode=Info) identifies DSM 70412 as type material of *Saccharomyces x bayanus*. I retained the DSM designations across all three records and preserved the hybrid marker in the canonical name. [JCM 7256](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7256) lists CBS 1513.
+- The [DSM 70547 catalogue heading](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70547) uses *S. bayanus*. Its strain history calls it the type of *S. uvarum*. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=230603&mode=Info) confirms both DSM 70547 and CBS 395 as type material. I used *S. uvarum*. None of the 39 *S. uvarum* or 8 *S. x bayanus* assembly reports I checked had a matching collection number in the strain, isolate or voucher fields.
 - [DSM 1848](https://www.dsmz.de/collection/catalogue/details/culture/DSM-1848) and [DSM 107177](https://www.dsmz.de/collection/catalogue/details/culture/DSM-107177) have explicit pH qualifications in their summaries on both 129 and 186. I reused the existing 186 variant for DSM 1848, added three pH variants and scoped all four observations. No restriction was transferred between strains.
 
 - [DSM 15987](https://www.dsmz.de/collection/catalogue/details/culture/DSM-15987) is limited to a liquid, static variant of 372. [DSM 11927](https://www.dsmz.de/collection/catalogue/details/culture/DSM-11927) is limited to a static variant. Each target links to its variant. Neither adds a positive assertion on the unrestricted parent.
@@ -228,7 +230,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 - The seven *Thermococcus* observations on 760 are restricted to five pH variants. Following the [culture type rule](scripts/curate_organism_culture_type.py), I removed the parent culture type I had set in this pass. All seven targets remain scoped to their variants. DSMZ 514 is a component of 760. I counted no additional growth on 514. For [DSM 27149](https://www.dsmz.de/collection/catalogue/details/culture/DSM-27149), the catalogues quote the organism name and the taxon label follows NCBI.
 - [DSM 11906](https://www.dsmz.de/collection/catalogue/details/culture/DSM-11906) has no assigned assembly because the taxon query for 71280 returned an empty object. For [DSM 10152](https://www.dsmz.de/collection/catalogue/details/culture/DSM-10152), [GCA_900012635.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900012635.1/) identifies isolate 1. I could not establish that this was GC 74. Both pairs qualify by strain.
 - The [DSM 28542 catalogue](https://www.dsmz.de/collection/catalogue/details/culture/DSM-28542) ties *Spiribacter curvatus* to UAH-SP71. For *Lactiplantibacillus plantarum* subsp. *plantarum*, I checked each DSM number separately. The assembly for [DSM 20205](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20205) names ATCC 8014. The other two assemblies name their DSM strains directly.
-- I checked 1,913 assembly reports from NCBI Datasets across five yeast taxa, comparing explicit strain and BioSample designations. I recorded one representative assembly per verified designation, retaining existing matches. A second assembly of the same strain never adds a growth observation. The aliases used in this review follow below. The linked assembly and strain pages are in the table above.
+- I checked 1,952 assembly reports from NCBI Datasets across six yeast taxa, comparing explicit strain and BioSample designations. I recorded one representative assembly per verified designation, retaining existing matches. A second assembly of the same strain never adds a growth observation. The aliases used in this review follow below. The linked assembly and strain pages are in the table above.
 
 | Collection designation | Verified assembly alias |
 | --- | --- |
@@ -247,15 +249,16 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 | JCM 7256 | CBS 1513 |
 
 [DSM 4266](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4266) is restricted to its documented pH variant. The assembly specifies X2180-1A directly. I did not transfer the genome of its parent S288C.
+
 - For CCAP 251/1B, [Table 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11833223/) identify the primary assembly GCA_963854735.1 and sequencing sample SAMEA12753646. [BioSamples](https://www.ebi.ac.uk/biosamples/samples/SAMEA12753646) identifies that sample as derived from [SAMEA12753552](https://www.ebi.ac.uk/biosamples/samples/SAMEA12753552), the voucher in the [assembly report](https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCA_963854735.1/dataset_report). Both list CCAP251/1B and specimen Ox800021. I counted the strain once and omitted the alternate haplotype.
 - For the PPY strains, NCBI Datasets returned only SB210 or SB210-E for *Tetrahymena thermophila* and no assembly reports for *T. pyriformis* or *T. vorax*. I could not verify an exact genome match for any of these strains.
 
 ## REVIEW and rejections
 
-The 7 PubMed proposals contain 0 REVIEW candidates. I held 26 other strain–medium leads for review. These comprise 13 DSMZ, 4 UTEX, 3 CCAP, 4 JCM and 2 paper-based matches.
+The 7 PubMed proposals contain 0 REVIEW candidates. I held 25 other strain–medium leads for review. These comprise 12 DSMZ, 4 UTEX, 3 CCAP, 4 JCM and 2 paper-based matches.
 
 - [DSM 115343](https://www.dsmz.de/collection/catalogue/details/culture/DSM-115343) redirected to a search page. I held both indexed links, 129 and 186. A missing catalogue entry cannot establish a negative result.
-- The *S. bayanus* listings for [DSM 70411](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70411), [DSM 70508](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70508), [DSM 70511](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70511) and [DSM 70547](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70547) on 186 and [JCM 21976](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=21976) on 25 and 30 need accession-specific taxonomy review. The NCBI name query failed for the unmarked name. I did not transfer the type-strain crosswalk to the other five designations.
+- The *S. bayanus* listings for [DSM 70411](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70411), [DSM 70508](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70508) and [DSM 70511](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70511) on 186 and [JCM 21976](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=21976) on 25 and 30 need accession-specific taxonomy review. The NCBI name query failed for the unmarked name. I did not transfer either type-strain identification to these four designations.
 
 - DSMZ 97 with DSM 1411, DSM 11927 or DSM 3754 remains in REVIEW. MediaDive lists these strains, but their current DSMZ catalogue entries list only 372. BacDive also omits 97 for DSM 1411. An omitted listing does not establish failure to grow.
 - DSM 1308 on DSMZ 146 remains in REVIEW. The catalogue supports the numbered medium. The local [record](data/normalized_yaml/archaea/halococcus_medium.yaml) carries component stock amounts as if they were final, whereas the [source](https://mediadive.dsmz.de/rest/medium/146) separates three stocks. I left this discrepancy for formulation review.
@@ -285,7 +288,7 @@ Each command below passed schema, term and reference validation.
 | `just validate data/normalized_yaml/archaea/halobacteria_medium.yaml` | 29 |
 | `just validate data/normalized_yaml/specialized/marine_thermococcus_medium.yaml` | 14 |
 | `just validate data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml` | 1 |
-| `just validate data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml` | 52 |
+| `just validate data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml` | 53 |
 | `just validate data/normalized_yaml/bacterial/mrs_medium.yaml` | 13 |
 | `just validate data/normalized_yaml/algae/eg_jm.yaml` | 2 |
 | `just validate data/normalized_yaml/algae/ppy.yaml` | 7 |
@@ -306,17 +309,18 @@ Each command below passed schema, term and reference validation.
 | JCM yeast observations and DSM 70478 on 186 | 1,324 | 311 | 952 | 61 |
 | CCAP 251/1B on EG:JM | 1,325 | 311 | 953 | 61 |
 | Additional yeast checks on 129, 186, 393, J25 and J30 | 1,405 | 311 | 1,033 | 61 |
+| DSM 70547 after type-strain verification | 1,406 | 311 | 1,034 | 61 |
 
-**The 213 new MISSING_REFERENCE rows are all catalogue URLs.** They comprise 94 MediaDive, 32 BacDive, 79 DSMZ catalogue and 8 CCAP excerpts. The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
+**The 214 new MISSING_REFERENCE rows are all catalogue URLs.** They comprise 94 MediaDive, 32 BacDive, 80 DSMZ catalogue and 8 CCAP excerpts. The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
 
-- `.venv/bin/python .temp/audit_all.py` through `a97d7458d9` and `.venv/bin/python .temp/food_audit.py` on the expanded set independently compared the edited records with the base revision and inventory. They verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 213 excerpts matched literally in the content of 148 identifier-specific cache files. Of these excerpts, 200 support strain entries and 13 support variant definitions. The longest single excerpt was 15 words. The largest combined quotation was 22 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification scripts and caches are private worktree artifacts.
-- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 182 parent edges and suppressed all 14 variant-scoped edges. I checked the edge function directly. Koza was unavailable for a full KGX export.
-- `.venv/bin/python .temp/audit_report.py` matched the 132 strain rows to all 196 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
-- `just validate-strict --workers 3 --quiet --out .temp/verify/strict-food.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed on the EG:JM run. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the run with EG:JM. Generated products are excluded from this branch.
-- Both merge checks exited 1. `just verify-merges` found 1,246 name conflicts and 3,286 fingerprint issues in the unchanged merge files. `just audit-merge-freshness --list` compared 6,325 tracked records with 10,786 freshly derived records. Of 15,062 differences, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. The run with EG:JM reproduced the counts seen before the PPY and JCM additions. I left tracked merge files untouched.
+- `.venv/bin/python .temp/audit_all.py` through `a97d7458d9` and `.venv/bin/python .temp/food_audit.py` on the expanded set independently compared the edited records with the base revision and inventory. They verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 214 excerpts matched literally in the content of 149 identifier-specific cache files. Of these excerpts, 201 support strain entries and 13 support variant definitions. The longest single excerpt was 15 words. The largest combined quotation was 22 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification scripts and caches are private worktree artifacts.
+- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 183 parent edges and suppressed all 14 variant-scoped edges. I checked the edge function directly. Koza was unavailable for a full KGX export.
+- `.venv/bin/python .temp/audit_report.py` matched the 133 strain rows to all 197 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
+- `just validate-strict --workers 3 --quiet --out .temp/verify/strict-food-final.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed on the EG:JM run. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the run with EG:JM. Generated products are excluded from this branch.
+- Both merge checks exited 1. `just verify-merges` found 1,246 name conflicts and 3,286 fingerprint issues in the unchanged merge files. `just audit-merge-freshness --list` compared 6,325 tracked records with 10,786 freshly derived records. Of 15,062 differences, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. The run with EG:JM reproduced the counts seen before the PPY and JCM additions. I left tracked merge files untouched. The independent check `.venv/bin/python .temp/food_fingerprints.py` compared all 12 edited records with the base and the revision before the DSM 70547 addition. Ingredients, solutions and formulation fingerprints were identical at each comparison.
 - `git diff --check 3d84470ad9` passed. Shared-library lookups did not yield a verified copy. I retained public source captures in the worktree without publishing a separate library copy.
 
-The product, ID and merge checks are being repeated for the expanded yeast data.
+The product, ID and merge checks are being repeated for the expanded yeast data. DSM 70547 was added after the merge checks began.
 
 ## Open decisions
 
