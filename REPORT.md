@@ -56,11 +56,11 @@ solutions. No growth claim is assigned to a stock solution.
 
 ## Progress
 
-**57 distinct strain–medium pairs on 47 normalized records** were
-added through offset 5219. Of these, 49 have verified assembly links to
-45 distinct assemblies. The 5 variant-specific observations are included
+**71 distinct strain–medium pairs on 60 normalized records** were
+added through offset 5278. Of these, 62 have verified assembly links to
+57 distinct assemblies. The 5 variant-specific observations are included
 in the pair count. One pair is supported by a PubMed abstract and
-56 by collection or database records. No quantitative growth measurement was added.
+70 by collection or database records. No quantitative growth measurement was added.
 
 | Reviewed offsets | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -68,12 +68,12 @@ in the pair count. One pair is supported by a PubMed abstract and
 | 4900–4999 | 100 | 78 | 52 | 49 | 0 | 52 | 19 | 17 |
 | 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
 | 5100–5199 | 100 | 89 | 25 | 25 | 0 | 25 | 7 | 5 |
-| 5200–5219 (partial) | 20 | 17 | 6 | 5 | 0 | 6 | 4 | 2 |
-| Total | 420 | 359 | 134 | 127 | 1 | 133 | 57 | 47 |
+| 5200–5278 (partial) | 79 | 72 | 11 | 10 | 0 | 11 | 18 | 15 |
+| Total | 479 | 414 | 139 | 132 | 1 | 138 | 71 | 60 |
 
 Each proposal was checked against its normalized record path and ID.
 `SUPPORT` and `REVIEW` are the original proposal classifications. The
-total PMID count is deduplicated across batches. The serial batch beginning at 5200 is in progress. The table counts only reviewed files through 5219.
+total PMID count is deduplicated across batches. The serial batch beginning at 5200 is in progress. The table counts only reviewed files through 5278.
 
 ## Accepted observations
 
@@ -136,6 +136,20 @@ total PMID count is deduplicated across batches. The serial batch beginning at 5
 | 5211 · `CultureMech:000447` | *Maricaulis virginensis* VC-5, DSM 16079 | [MediaDive 1025](https://mediadive.dsmz.de/rest/medium-strains/1025) records growth of [DSM 16079](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16079). DSMZ equates VC-5 with VKM B-1513, the strain in the [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_027922185.1/). |
 | 5214 · `CultureMech:000463` | *Maridesulfovibrio ferrireducens* 61, DSM 16995 | [MediaDive 1040](https://mediadive.dsmz.de/rest/medium-strains/1040) records growth of [DSM 16995](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16995). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900101105.1/) confirms the strain identity. |
 | 5214 · `CultureMech:000463` | *Maridesulfovibrio frigidus* 18, DSM 17176 | [MediaDive 1040](https://mediadive.dsmz.de/rest/medium-strains/1040) records growth of [DSM 17176](https://www.dsmz.de/collection/catalogue/details/culture/DSM-17176). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000711735.1/) confirms the strain identity. |
+| 5258 · `CultureMech:001102` | *Marinibactrum halimedae* Q-192, DSM 102970 | [MediaDive 1621](https://mediadive.dsmz.de/rest/medium-strains/1621) records growth of [DSM 102970](https://www.dsmz.de/collection/catalogue/details/culture/DSM-102970). The [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_030160855.1/) names NBRC 110095, a DSMZ-listed alias for Q-192. |
+| 5259 · `CultureMech:001012` | *Labilibaculum filiforme* 59.16B, DSM 101180 | [MediaDive 1534](https://mediadive.dsmz.de/rest/medium-strains/1534) records growth of [DSM 101180](https://www.dsmz.de/collection/catalogue/details/culture/DSM-101180). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002843315.1/) confirms the strain identity. |
+| 5259 · `CultureMech:001012` | *Labilibaculum manganireducens* 59.10-2M, DSM 102944 | [MediaDive 1534](https://mediadive.dsmz.de/rest/medium-strains/1534) records growth of [DSM 102944](https://www.dsmz.de/collection/catalogue/details/culture/DSM-102944). The [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002843385.1/) identifies 59.10-2M. The species reference assembly is for another isolate. |
+| 5260 · `CultureMech:001011` | *Balneicella halophila* KHALHBd91, DSM 28579 | [MediaDive 1533](https://mediadive.dsmz.de/rest/medium-strains/1533) records growth of [DSM 28579](https://www.dsmz.de/collection/catalogue/details/culture/DSM-28579). DSMZ spells the designation KHALHBd91 and JCM uses KHALBd91. Both identify JCM 19909 as DSM 28579. The evidence here is independent of JCM 1026 at 4801. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003096835.1/) confirms the strain identity. |
+| 5261 · `CultureMech:002155` | *Marinithermus hydrothermalis* T1, DSM 14884 | [MediaDive 973](https://mediadive.dsmz.de/rest/medium-strains/973) records growth of [DSM 14884](https://www.dsmz.de/collection/catalogue/details/culture/DSM-14884). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000195335.1/) confirms the strain identity. |
+| 5262 · `CultureMech:002123` | *Marinitoga aeolica* BP5-C20A, DSM 112332 | [MediaDive 945a](https://mediadive.dsmz.de/rest/medium-strains/945a) records growth of [DSM 112332](https://www.dsmz.de/collection/catalogue/details/culture/DSM-112332). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_029910535.1/) confirms the strain identity. |
+| 5263 · `CultureMech:002072` | *Marinitoga hydrogenitolerans* AT1271, DSM 16785 | [MediaDive 904a](https://mediadive.dsmz.de/rest/medium-strains/904a) records growth of [DSM 16785](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16785). The duplicate link to KOMODO 904 does not extend this observation beyond 904a. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900129175.1/) confirms the strain identity. |
+| 5264 · `CultureMech:002138` | *Marinitoga litoralis* MC3, DSM 21709 | [MediaDive 959a](https://mediadive.dsmz.de/rest/medium-strains/959a) records growth of [DSM 21709](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21709). This observation is confined to the existing pH variant 959a. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_016908145.1/) confirms the strain identity. |
+| 5265 · `CultureMech:002071` | *Marinitoga camini* MV1075, DSM 13578 | [MediaDive 904](https://mediadive.dsmz.de/rest/medium-strains/904) records growth of [DSM 13578](https://www.dsmz.de/collection/catalogue/details/culture/DSM-13578). No exact assembly was verified. |
+| 5267 · `CultureMech:002748` | *Marinobacter alkaliphilus* ODP1200D-1.5, JCM 12291 | [MediaDive J392](https://mediadive.dsmz.de/rest/medium-strains/J392) and [JCM 12291](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=12291) identify the same deposit. JCM quotes the species name. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055394375.1/) confirms the strain identity. |
+| 5268 · `CultureMech:000499` | *Marinobacter lutaoensis* T 5054, DSM 17466 | [MediaDive 1066](https://mediadive.dsmz.de/rest/medium-strains/1066) records growth of [DSM 17466](https://www.dsmz.de/collection/catalogue/details/culture/DSM-17466). [JCM 11179](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=11179) confirms T5054 and the [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001981305.1/). |
+| 5270 · `CultureMech:001542` | *Salimicrobium album* DSM 20748, ATCC 49811 | [MediaDive 434](https://mediadive.dsmz.de/rest/medium-strains/434) records growth of [DSM 20748](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20748). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900107115.1/) confirms the strain identity. |
+| 5271 · `CultureMech:001746` | *Marinomonas communis* Baumann 8, DSM 5604 | [MediaDive 617](https://mediadive.dsmz.de/rest/medium-strains/617) records growth of [DSM 5604](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5604). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_004363305.1/) confirms the strain identity. |
+| 5272 · `CultureMech:000670` | *Marinospirillum celere* v1c_Sn-red, DSM 18438 | [MediaDive 1212](https://mediadive.dsmz.de/rest/medium-strains/1212) records growth of [DSM 18438](https://www.dsmz.de/collection/catalogue/details/culture/DSM-18438). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112235.1/) confirms the strain identity. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -265,11 +279,23 @@ or an exact genome for those deposits. No observation was added at 5185.
 | 5205 | 27528088, 26059709 | The rhizobacterial study uses a yeast extract–mannitol agar without establishing JCM 598 or deposit identifiers. The wound study is unrelated. |
 | 5217 | 32123983, 28917709 | The isolate paper names Marine Agar 2216 without establishing KOMODO 123. The second paper deals with a host interaction and was excluded. |
 | 5218 | 32123983, 31376108 | WN023 (KCTC 52855) formed colonies on Marine Agar 2216, but the abstract leaves the product and match to TOGO M110 or JCM 118 unresolved. The second study reports group results on diluted media. |
+| 5236 | 25038887 | HS6 (ATCC BAA-2613, CICC 10858) grew in Hope Marine Broth 2216. TOGO M1546 identifies the Difco product from NBRC 339. Equivalence of the two products was not established. |
+| 5272 | 26297573 | The paper mentions v1c_Sn-red as a phylogenetic neighbour. Its characterization concerns PH27A. The DSM 18438 observation is supported independently by the collection. |
+| 5275 | 27773936 | MASM refers to a compound studied in human cells. It does not identify MediaDive C47. |
+| 5278 | 23613352, 23681744 | The first paper reports growth of DSM 17395 in Marine Broth. The second uses Machado Benassi medium. Neither abstract establishes KOMODO 924. |
 
 The [JCM catalogue](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=13533)
 and [MediaDive J517](https://mediadive.dsmz.de/rest/medium-strains/J517)
 identify JCM 13533 only to genus. I left offset 5213 unresolved. The
-J533 strain endpoint returned HTTP 404 at 5212.
+J533 strain endpoint returned HTTP 404 at 5212. The same happened for
+970, 1267a and 1188b at offsets 5269, 5273 and 5274. I did not interpret
+a failed lookup as a negative growth result.
+
+At offset 5266, [DSM 14283](https://www.dsmz.de/collection/catalogue/details/culture/DSM-14283)
+and [DSM 17373](https://www.dsmz.de/collection/catalogue/details/culture/DSM-17373)
+both require a strain-specific qualification for DSMZ 945. The record
+already links to a separate record for DSM 17373. I left the scope of
+those variants unresolved and did not count either as growth on the base.
 
 ## Commands and validation
 
@@ -533,6 +559,34 @@ J533 strain endpoint returned HTTP 404 at 5212.
   309 `MISSING_CACHE`, 881 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
   three `OK` and zero mismatches. All 62 new excerpts, including 61 URL
   excerpts, matched the cached files. All baseline items were retained.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/marine` in
+  preview mode and with `--apply` on 13 private copies. The 13 checks
+  below passed. Five required a repeat after correcting pre-existing
+  citation titles to match the official MediaDive records for 904a,
+  959a, 904, 1066 and 434. The source identifiers did not change.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/marinibactrum_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinifilum_medium_ird_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinifilum_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinithermus_hydrothermalis_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinitoga_aeolica_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinitoga_hydrogenitolerans_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinitoga_litoralis_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinitoga_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinobacter_alkaliphilus_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinobacter_lutaoensis_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinococcus_albus_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinomonas_vaga_medium.yaml
+  just validate data/normalized_yaml/bacterial/marinospirillum_celere.yaml
+  ```
+
+- At the marine checkpoint, `just validate-growth` exited 0 with
+  1,268 checks, 309 `MISSING_CACHE`, 895 `MISSING_REFERENCE`,
+  61 `NO_EVIDENCE`, three `OK` and zero mismatches. The 76 new excerpts
+  including 75 URL excerpts matched the cached files literally. All
+  57 distinct assembly accessions passed the NCBI metadata checks.
 
 ## Source access
 
