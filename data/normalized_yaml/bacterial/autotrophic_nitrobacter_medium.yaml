@@ -129,6 +129,20 @@ preparation_steps:
     \ to stand for 2 - 3\r\ndays so that pH can adjust itself to pH 7.4 - 7.6."
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Nitrobacter hamburgensis
+  strain: DSM 10229
+  term:
+    id: NCBITaxon:323097
+    label: Nitrobacter hamburgensis X14
+  genome_assembly_id:
+  - GCA_000013885.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-10229
+    supports: SUPPORT
+    snippet: Medium 756c
+    explanation: DSMZ explicitly lists 756c as an alternative for DSM 10229 (X14) in its catalogue
+      summary. The main cultivation field highlights 756a.
 curation_history:
 - timestamp: '2026-01-26T17:53:12.153071Z'
   curator: mediadive-import
@@ -161,6 +175,12 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 3 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T04:07:26.196407+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 10229 for DSMZ medium 756c from the explicit catalogue alternative. Verified its
+    X14 assembly and strain taxon in BacDive.
+  source: DSMZ strain catalogue and BacDive
 parent_media:
   path: data/normalized_yaml/bacterial/nitrospira_moscoviensis.yaml
   relationship: CONCENTRATION_VARIANT
@@ -172,3 +192,10 @@ variant_relationship: CONCENTRATION_VARIANT
 variant_modifications:
 - NaNO2 increased from 0.5 g/L to 2 g/L while the DSMZ defined autotrophic nitrifier
   formulation remains unchanged.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium/756c
+  notes: The DSMZ identifier, pH range and all 11 fixed concentrations agree with the collection
+    record for 756c.
+- reference: https://bacdive.dsmz.de/strain/1794
+  notes: BacDive identifies DSM 10229 as X14. Its assembly record links NCBITaxon:323097 and
+    GCA_000013885.1.
