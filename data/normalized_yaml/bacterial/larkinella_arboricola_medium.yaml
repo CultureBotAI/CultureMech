@@ -206,6 +206,23 @@ preparation_steps:
     precipitation of the heavy metal ions.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Larkinella arboricola
+  term:
+    id: NCBITaxon:643671
+    label: Larkinella arboricola
+  genome_assembly_id:
+  - GCA_003259745.1
+  strain: Z-0532 (DSM 21851)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1327
+    supports: SUPPORT
+    snippet: |-
+      "species": "Larkinella arboricola",
+                  "ccno": "DSM 21851",
+                  "growth": 1
+    explanation: MediaDive row 12143 (BacDive 3828) explicitly reports growth of DSM
+      21851 on DSMZ medium 1327.
 curation_history:
 - timestamp: '2026-01-26T17:53:14.106918Z'
   curator: mediadive-import
@@ -259,6 +276,12 @@ curation_history:
     duplicate values written by cleanup_media_quality.py. Every merged part was the
     same value, so the pre-merge value is unambiguous and no source lookup was needed.
     Rows whose merged parts differ were left untouched.
+- timestamp: '2026-12-29T02:23:33.799077+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 21851 on DSMZ medium 1327 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1327
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_1327_LARKINELLA_ARBORICOLA_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -266,3 +289,12 @@ variant_children:
   name: larkinella_arboricola_medium
   notes: KOMODO record is an exact source duplicate of DSMZ Medium 1327; local ingredient
     and concentration signatures match.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1327
+  notes: MediaDive growth records for DSMZ medium 1327. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-21851
+  notes: DSMZ identifies DSM 21851 as Larkinella arboricola strain Z-0532.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003259745.1/
+  notes: NCBI Datasets identifies DSM 21851 and NCBITaxon:643671. The assembly supports
+    identity only.

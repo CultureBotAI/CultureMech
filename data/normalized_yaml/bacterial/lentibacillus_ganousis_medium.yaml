@@ -111,6 +111,23 @@ preparation_steps:
   description: Adjust pH to 7.2.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Lentibacillus halodurans
+  term:
+    id: NCBITaxon:237679
+    label: Lentibacillus halodurans
+  genome_assembly_id:
+  - GCA_900112045.1
+  strain: 8-1 (DSM 18342, JCM 12770)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J444
+    supports: SUPPORT
+    snippet: |-
+      "species": "Lentibacillus halodurans",
+                  "ccno": "DSM 18342",
+                  "growth": 1
+    explanation: MediaDive row 9736 (BacDive 1364) explicitly reports growth of DSM
+      18342 on JCM medium 444.
 curation_history:
 - timestamp: '2026-01-26T17:53:16.631434Z'
   curator: mediadive-import
@@ -139,3 +156,22 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 1 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T02:44:03.005333+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 18342 on JCM medium 444 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J444
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J444
+  notes: MediaDive growth records for JCM medium 444. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-18342
+  notes: DSMZ identifies DSM 18342 as Lentibacillus halodurans strain 8-1. DSMZ also
+    lists the equivalent deposit CGMCC 1.3702.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=12770
+  notes: JCM 12770 is the same deposit as DSM 18342. JCM specifies medium 444 for this
+    strain.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112045.1/
+  notes: NCBI Datasets identifies CGMCC 1.3702 and NCBITaxon:237679. The assembly
+    supports identity only.

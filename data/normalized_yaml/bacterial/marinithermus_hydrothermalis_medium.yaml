@@ -235,6 +235,23 @@ preparation_steps:
     then add minerals. Adjust final to pH 7.0 with KOH.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Marinithermus hydrothermalis
+  term:
+    id: NCBITaxon:869210
+    label: Marinithermus hydrothermalis DSM 14884
+  genome_assembly_id:
+  - GCA_000195335.1
+  strain: T1 (DSM 14884)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/973
+    supports: SUPPORT
+    snippet: |-
+      "species": "Marinithermus hydrothermalis",
+                  "ccno": "DSM 14884",
+                  "growth": 1
+    explanation: MediaDive row 7558 (BacDive 16699) explicitly reports growth of DSM
+      14884 on DSMZ medium 973.
 curation_history:
 - timestamp: '2026-01-26T17:53:12.947234Z'
   curator: mediadive-import
@@ -271,6 +288,12 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 3 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T04:15:38.733155+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 14884 on DSMZ medium 973 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/973
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_973_MARINITHERMUS_HYDROTHERMALIS_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -278,3 +301,12 @@ variant_children:
   name: marinithermus_hydrothermalis_medium
   notes: Same ingredient and concentration signature; KOMODO record copied from the
     matching DSMZ medium source.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/973
+  notes: MediaDive growth records for DSMZ medium 973. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-14884
+  notes: DSMZ identifies DSM 14884 as Marinithermus hydrothermalis strain T1.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000195335.1/
+  notes: NCBI Datasets identifies DSM 14884 and NCBITaxon:869210. The assembly supports
+    identity only.

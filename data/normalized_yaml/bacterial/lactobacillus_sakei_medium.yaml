@@ -79,6 +79,21 @@ ingredients:
     label: water
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Lactobacillus acetotolerans
+  term:
+    id: NCBITaxon:1600
+    label: Lactobacillus acetotolerans
+  strain: S-34 (DSM 20351, JCM 7524)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J20
+    supports: SUPPORT
+    snippet: |-
+      "species": "Lactobacillus acetotolerans",
+                  "ccno": "DSM 20351",
+                  "growth": 1
+    explanation: MediaDive row 11157 (BacDive 6401) explicitly reports growth of DSM
+      20351 on JCM medium 20.
 curation_history:
 - timestamp: '2026-01-26T17:53:15.595020Z'
   curator: mediadive-import
@@ -112,6 +127,12 @@ curation_history:
     and does not state a pH. Corrected the imported sake row from a g/L artifact to
     an ml/L volume, restored the distilled-water row, and normalized the 800 ml recipe
     to per-liter concentrations.
+- timestamp: '2026-12-29T02:23:33.780265+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 20351 on JCM medium 20 from the positive MediaDive growth records.
+    Verified the strain designation against DSMZ. No matching assembly was established.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J20
 kg_microbe_match: mediadive.medium:12
 data_quality_flags:
 - has_ontology_mappings
@@ -120,3 +141,14 @@ data_quality_flags:
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/J20
 - reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=20
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J20
+  notes: MediaDive growth records for JCM medium 20. The evidence refers to the numbered
+    medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-20351
+  notes: DSMZ identifies DSM 20351 as Lactobacillus acetotolerans strain S-34.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7524
+  notes: JCM 7524 is the same deposit as DSM 20351. JCM specifies medium 20 for this
+    strain.
+- reference: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1600
+  notes: NCBI Taxonomy confirms the taxon name. The strain is identified by DSM 20351.
+    No assembly was verified.
