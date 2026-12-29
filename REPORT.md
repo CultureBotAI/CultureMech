@@ -1,8 +1,8 @@
 # Slice C growth evidence
 
-**197 verified strain–medium pairs across 12 normalized records.** These cover 133 strain designations (82 DSM, 43 JCM and 8 CCAP) after consolidating documented aliases. All pairs have scientific names and collection numbers. I verified 38 distinct assemblies for 54 pairs. Fourteen observations are restricted to 11 named variants. The other 183 support the parent medium.
+**218 verified strain–medium pairs across 12 normalized records.** These cover 148 strain designations (97 DSM, 43 JCM and 8 CCAP) after consolidating documented aliases. All pairs have scientific names and collection numbers. I verified 45 distinct assembly accessions for 64 pairs. Fourteen observations are restricted to 11 named variants. The other 204 support the parent medium.
 
-This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 26 leads in REVIEW are excluded from the counts.
+This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The owner directed the continuation to use collection sources only after repeated zero-hit PubMed searches. UTEX returned HTTP 429. The 29 leads in REVIEW are excluded from the counts.
 
 ## Coverage
 
@@ -18,6 +18,14 @@ I used the proposal script’s sorted paths and zero-based offsets, then classif
 | **Total** | | **6,315** | **5,599** | **716** |
 
 The bacterial directory contained 14,333 paths. Offset 14333 is the exclusive end. Offsets 9600–10075 are all standalone solutions. A solution identifier cannot establish use of a complete medium.
+
+### Collection-only follow-up
+
+At `c13ee01d39`, I rechecked all 6,315 assigned paths in 66 windows using `.venv/bin/python .temp/collections/index.py`. Of 5,599 media, 1,847 had a MediaDive identifier in `media_term`. Another 519 had both a database name and a database ID under `sources`. The other 3,233 may contain links elsewhere. This is an inventory of fields, not a count of collection pages examined.
+
+I checked the [DSMZ 97 table](https://mediadive.dsmz.de/strains/medium/97) and [DSMZ 372 table](https://mediadive.dsmz.de/strains/medium/372), including all six cached pages for 372. They contained 19 and 111 distinct listings respectively. I screened for named haloarchaea with a positive growth indicator, a DSM number and no text in the modifications column. Excluding earlier decisions, the selected genera yielded 64 links for 57 strains. I checked the current DSMZ cultivation listing and the corresponding BacDive growth row before accepting a link.
+
+So far this follow-up adds 21 pairs for 15 strains, including 6 on 97 and 15 on 372. I recorded one assembly per strain when the BacDive genome description identified the same DSM number or a documented equivalent. This added 7 distinct accessions for 10 pairs. I kept these accessions unversioned as shown in the catalogue. The links in the assembly column identify the accession. BacDive is the source of the new assignments.
 
 ### Local citation screen
 
@@ -59,8 +67,8 @@ I did not pursue human or animal specimen leads in this review. The 78 additions
 | [CultureMech:002667](data/normalized_yaml/bacterial/potato_dextrose_agar.yaml) | [JCM 30](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=30) | bacterial 12756 | 47 |
 | [CultureMech:002617](data/normalized_yaml/bacterial/ym_agar.yaml) | [JCM 25](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=25) | bacterial 14265 | 47 |
 | [CultureMech:001500](data/normalized_yaml/bacterial/ypd_medium.yaml) | [DSMZ 393](https://mediadive.dsmz.de/medium/393) | bacterial 14276 | 6 |
-| [CultureMech:001474](data/normalized_yaml/archaea/halobacteria_medium.yaml) | [DSMZ 372](https://mediadive.dsmz.de/medium/372) | archaea 419 | 14 |
-| [CultureMech:002162](data/normalized_yaml/archaea/halobacterium_medium.yaml) | [DSMZ 97](https://mediadive.dsmz.de/medium/97) | archaea 425 | 7 |
+| [CultureMech:001474](data/normalized_yaml/archaea/halobacteria_medium.yaml) | [DSMZ 372](https://mediadive.dsmz.de/medium/372) | archaea 419 | 29 |
+| [CultureMech:002162](data/normalized_yaml/archaea/halobacterium_medium.yaml) | [DSMZ 97](https://mediadive.dsmz.de/medium/97) | archaea 425 | 13 |
 | [CultureMech:015367](data/normalized_yaml/specialized/marine_thermococcus_medium.yaml) | [DSMZ 760](https://mediadive.dsmz.de/medium/760) | specialized 152 | 7 |
 | [CultureMech:015342](data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml) | [DSMZ 1537](https://mediadive.dsmz.de/medium/1537) | specialized 368 | 1 |
 | [CultureMech:000071](data/normalized_yaml/algae/eg_jm.yaml) | [CCAP EG:JM](https://www.ccap.ac.uk/wp-content/uploads/MR_EG_JM.pdf) | algae 144 | 1 |
@@ -71,7 +79,7 @@ I did not pursue human or animal specimen leads in this review. The 78 additions
 ### How the evidence was checked
 
 - **JCM 25 and 30, 94 pairs.** The initial [J25 strain table](https://mediadive.dsmz.de/strains/medium/J25?search=Saccharomyces%20cerevisiae&limit=100) and [J30 strain table](https://mediadive.dsmz.de/strains/medium/J30?search=Saccharomyces%20cerevisiae&limit=100) covered *S. cerevisiae*. The yeast review above supplied the additional leads. For every accepted strain I verified the positive “Growth observed” check and the exact numbered medium in the same MediaDive entry. I checked for modifications and quoted the literal medium label. I left culture purity unset. JCM 666 was listed as rehydration fluid and was excluded.
-- **DSMZ 11, 97, 372, 760 and 1537, 32 pairs.** Each strain’s own DSMZ catalogue entry lists the medium. BacDive shows a positive growth result on the exact medium row. The excerpt names the medium and number. The adjacent Growth cell encodes Yes in the icon’s title and alt text. The explanation gives the row’s source number.
+- **DSMZ 11, 97, 372, 760 and 1537, 53 pairs.** Each strain’s own DSMZ catalogue entry lists the medium. BacDive shows a positive growth result on the exact medium row. The excerpt names the medium and number. The adjacent Growth cell encodes Yes in the icon’s title and alt text. The explanation gives the row’s source number.
 - **DSMZ 129, 186 and 393, 63 pairs.** I checked the cultivation entry, its numbered recipe link and any strain summary. Where DSMZ names two media as alternatives, each link has its own support. The two potato dextrose agars are distinct source records. A listing for DSMZ 129 cannot support an assignment to JCM 30.
 - **CCAP EG:JM, 1 pair.** The [CCAP 251/1B maintenance entry](https://www.ccap.ac.uk/catalogue/strain-251-1b) links to the exact CCAP EG_JM recipe and reports other organisms present. I left culture type unset. The [genome study](https://doi.org/10.12688/wellcomeopenres.22468.1) also identifies the strain and names EG:JM. Its historical formulation remains unresolved. The current collection entry establishes the medium identity.
 - **CCAP PPY, 7 pairs.** I checked each collection number, scientific name, axenic status and serial maintenance statement. Each maintenance entry links to the recipe matching both local ingredient amounts. PPY is filed in the algae directory. The targets are freshwater ciliates.
@@ -81,7 +89,7 @@ The tables and strain pages share catalogue provenance. They do not represent in
 I compared the numbered recipes with MediaDive and the JCM recipes with the accessible RIKEN recipe pages. Direct RIKEN requests timed out and its alternate host returned HTTP 503. The 94 JCM observations cite retrievable MediaDive strain pages cached by the repository validator. I corrected the prefixed reference titles for 11, 97, 129, 372, 393 and J25 after the original files failed title validation. On EG:JM I matched the existing article title to Crossref’s encoded ampersand and final punctuation after the original title failed validation. I checked the decoded wording against the article. All original ingredients, evidence and history are preserved. I used the validated recipe writer and a round-trip comparison. The PubMed apply script attaches evidence to metrics and cannot represent these qualitative catalogue observations.
 
 <details>
-<summary>View the 133 strain designations, primary catalogue links and 197 medium matches</summary>
+<summary>View the 148 strain designations, primary catalogue links and 218 medium matches</summary>
 
 Each medium links to the specific catalogue entry for its strain. Where the assembly is unresolved, the scientific name and collection number identify the strain.
 
@@ -94,8 +102,22 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 | *Haloarcula quadrata* | DSM 11927 | [DSMZ 372, static](https://bacdive.dsmz.de/strain/5907) | [GCA_003634715.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003634715.1/) |
 | *Haloarcula vallismortis* | DSM 3756 | [DSMZ 372](https://bacdive.dsmz.de/strain/5903), [DSMZ 97](https://bacdive.dsmz.de/strain/5903) | [GCA_000337775.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337775.1/) |
 | *Halobacterium noricense* | DSM 15987 | [DSMZ 372, liquid and static](https://bacdive.dsmz.de/strain/5915) | [GCA_021233435.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_021233435.1/) |
+| *Halobacterium salinarum* | DSM 668 | [DSMZ 372](https://bacdive.dsmz.de/strain/5908), [DSMZ 97](https://bacdive.dsmz.de/strain/5908) | [GCA_059569135](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_059569135/) |
+| *Halobacterium salinarum* | DSM 669 | [DSMZ 372](https://bacdive.dsmz.de/strain/5909) | [GCA_020736485](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_020736485/) |
+| *Halobacterium salinarum* | DSM 670 | [DSMZ 372](https://bacdive.dsmz.de/strain/5910), [DSMZ 97](https://bacdive.dsmz.de/strain/5910) | [GCA_059569115](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_059569115/) |
+| *Halobacterium salinarum* | DSM 671 | [DSMZ 372](https://bacdive.dsmz.de/strain/5911), [DSMZ 97](https://bacdive.dsmz.de/strain/5911) | [GCA_000069025](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000069025/) |
 | *Halobacterium salinarum* | DSM 3754 | [DSMZ 372](https://bacdive.dsmz.de/strain/5912) | [GCA_008124605.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_008124605.1/) |
+| *Halobacterium salinarum* | DSM 21899 | [DSMZ 372](https://bacdive.dsmz.de/strain/24073) | Unresolved |
+| *Halobacterium salinarum* | DSM 22414 | [DSMZ 372](https://bacdive.dsmz.de/strain/23038), [DSMZ 97](https://bacdive.dsmz.de/strain/23038) | Unresolved |
 | *Halococcus morrhuae* | DSM 1308 | [DSMZ 372](https://bacdive.dsmz.de/strain/5917), [DSMZ 97](https://bacdive.dsmz.de/strain/5917) | Unresolved |
+| *Halococcus morrhuae* | DSM 1309 | [DSMZ 372](https://bacdive.dsmz.de/strain/5918), [DSMZ 97](https://bacdive.dsmz.de/strain/5918) | Unresolved |
+| *Halococcus morrhuae* | DSM 1310 | [DSMZ 372](https://bacdive.dsmz.de/strain/5919), [DSMZ 97](https://bacdive.dsmz.de/strain/5919) | Unresolved |
+| *Halococcus saccharolyticus* | DSM 5350 | [DSMZ 372](https://bacdive.dsmz.de/strain/5923) | [GCA_000336915](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000336915/) |
+| *Halococcus salifodinae* | DSM 8989 | [DSMZ 372](https://bacdive.dsmz.de/strain/5924) | [GCA_052043865](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_052043865/) |
+| *Halococcus salifodinae* | DSM 13045 | [DSMZ 372](https://bacdive.dsmz.de/strain/5925) | Unresolved |
+| *Halococcus salifodinae* | DSM 13046 | [DSMZ 372](https://bacdive.dsmz.de/strain/5926) | Unresolved |
+| *Halococcus salifodinae* | DSM 13070 | [DSMZ 372](https://bacdive.dsmz.de/strain/5927) | Unresolved |
+| *Halococcus salifodinae* | DSM 13071 | [DSMZ 372](https://bacdive.dsmz.de/strain/5928) | Unresolved |
 | *Haloferax mediterranei* | DSM 1411 | [DSMZ 372](https://bacdive.dsmz.de/strain/5932) | [GCA_005406325.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_005406325.1/) |
 | *Haloferax volcanii* | DSM 3757 | [DSMZ 372](https://bacdive.dsmz.de/strain/5933), [DSMZ 97](https://bacdive.dsmz.de/strain/5933) | [GCA_000025685.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000025685.1/) |
 | *Halorubrum saccharovorum* | DSM 1137 | [DSMZ 372](https://bacdive.dsmz.de/strain/5938), [DSMZ 97](https://bacdive.dsmz.de/strain/5938) | [GCA_000337915.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337915.1/) |
@@ -114,6 +136,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 | *Marvania coccoides* | CCAP 251/1B | [CCAP EG:JM](https://www.ccap.ac.uk/catalogue/strain-251-1b) | [GCA_963854735.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_963854735.1/) |
 | *Natrialba aegyptia* | DSM 13077 | [DSMZ 372](https://bacdive.dsmz.de/strain/5963), [DSMZ 97](https://bacdive.dsmz.de/strain/5963) | [GCA_000337535.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337535.1/) |
 | *Natrinema pallidum* | DSM 3751 | [DSMZ 372](https://bacdive.dsmz.de/strain/5889), [DSMZ 97](https://bacdive.dsmz.de/strain/5889) | [GCA_000337615.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337615.1/) |
+| *Natronobacterium haloterrestre* | DSM 13078 | [DSMZ 372](https://bacdive.dsmz.de/strain/5872) | [GCA_900112205](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112205/) |
 | *Saccharomyces cerevisiae* | DSM 1333 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-1333) | [GCA_007556415.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_007556415.1/) |
 | *Saccharomyces cerevisiae* | DSM 1334 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-1334) | Unresolved |
 | *Saccharomyces cerevisiae* | DSM 1848 | [DSMZ 129 at pH 5](https://www.dsmz.de/collection/catalogue/details/culture/DSM-1848), [DSMZ 186 at pH 5](https://www.dsmz.de/collection/catalogue/details/culture/DSM-1848) | Unresolved |
@@ -225,13 +248,16 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 
 ### Strain and variant decisions
 
+- [BacDive 5872](https://bacdive.dsmz.de/strain/5872) explicitly lists *Halobiforma haloterrestris*, the [DSMZ catalogue name](https://www.dsmz.de/collection/catalogue/details/culture/DSM-13078), as a synonym of *Natronobacterium haloterrestre* DSM 13078.
+- For [DSM 669](https://bacdive.dsmz.de/strain/5909) I used the complete assembly for NRC 34001, an alias in both [DSMZ](https://www.dsmz.de/collection/catalogue/details/culture/DSM-669) and BacDive. The [DSM 671 genome row](https://bacdive.dsmz.de/strain/5911) identifies R1 and DSM 671 together. For [DSM 8989](https://bacdive.dsmz.de/strain/5924) I selected the complete assembly with the exact DSM number. Multiple assemblies do not increase the growth count.
+
 - Of 38 *S. cerevisiae* listings on each JCM medium, I accepted 35 JCM numbers plus [DSM 70449](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70449) (JCM 7255, CBS 1171) and [DSM 70478](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70478) (JCM 2220, CBS 400, NCYC 91). The assembly for NCYC 91 now identifies DSM 70478 across all three records. The strain counts consolidate verified aliases and do not imply genetic independence.
 - [JCM 22014](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=22014) lists DSM 70799 and NRRL Y-1140. [JCM 7258](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7258) lists DSM 70412 and CBS 380. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=4931&mode=Info) identifies DSM 70412 as type material of *Saccharomyces x bayanus*. I retained the DSM designations across all three records and preserved the hybrid marker in the canonical name. [JCM 7256](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7256) lists CBS 1513.
 - The [DSM 70547 catalogue heading](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70547) uses *S. bayanus*. Its strain history calls it the type of *S. uvarum*. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=230603&mode=Info) confirms both DSM 70547 and CBS 395 as type material. I used *S. uvarum*. None of the 39 *S. uvarum* or 8 *S. x bayanus* assembly reports I checked had a matching collection number in the strain, isolate or voucher fields.
 - [DSM 1848](https://www.dsmz.de/collection/catalogue/details/culture/DSM-1848) and [DSM 107177](https://www.dsmz.de/collection/catalogue/details/culture/DSM-107177) have explicit pH qualifications in their summaries on both 129 and 186. I reused the existing 186 variant for DSM 1848, added three pH variants and scoped all four observations. No restriction was transferred between strains.
 
 - [DSM 15987](https://www.dsmz.de/collection/catalogue/details/culture/DSM-15987) is limited to a liquid, static variant of 372. [DSM 11927](https://www.dsmz.de/collection/catalogue/details/culture/DSM-11927) is limited to a static variant. Each target links to its variant. Neither adds a positive assertion on the unrestricted parent.
-- The entries preserve poor growth on agar for DSM 3752 and the supplier qualifications for DSM 3754, DSM 1411 and DSM 11927.
+- The entries preserve poor growth on agar for DSM 3752 and the supplier qualifications for DSM 670, DSM 3754, DSM 1411 and DSM 11927.
 - DSM 1308 is pinned by its full name and collection number. The NCBI Datasets query for taxon 2250 returned 4 assembly records, all for DSM 1307. None was transferred. Species-level taxonomy terms remain species-level where strain terms were unavailable.
 - The seven *Thermococcus* observations on 760 are restricted to five pH variants. Following the [culture type rule](scripts/curate_organism_culture_type.py), I removed the parent culture type I had set in this pass. All seven targets remain scoped to their variants. DSMZ 514 is a component of 760. I counted no additional growth on 514. For [DSM 27149](https://www.dsmz.de/collection/catalogue/details/culture/DSM-27149), the catalogues quote the organism name and the taxon label follows NCBI.
 - [DSM 11906](https://www.dsmz.de/collection/catalogue/details/culture/DSM-11906) has no assigned assembly because the taxon query for 71280 returned an empty object. For [DSM 10152](https://www.dsmz.de/collection/catalogue/details/culture/DSM-10152), [GCA_900012635.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900012635.1/) identifies isolate 1. I could not establish that this was GC 74. Both pairs qualify by strain.
@@ -261,13 +287,14 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 
 ## REVIEW and rejections
 
-The 7 PubMed proposals contain 0 REVIEW candidates. I held 26 other strain–medium leads for review. These comprise 12 DSMZ, 4 UTEX, 4 CCAP, 4 JCM and 2 paper-based matches.
+The 7 PubMed proposals contain 0 REVIEW candidates. I held 29 other strain–medium leads for review. These comprise 15 DSMZ, 4 UTEX, 4 CCAP, 4 JCM and 2 paper-based matches.
 
 - [DSM 115343](https://www.dsmz.de/collection/catalogue/details/culture/DSM-115343) redirected to a search page. I held both indexed links, 129 and 186. A missing catalogue entry cannot establish a negative result.
 - The *S. bayanus* listings for [DSM 70411](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70411), [DSM 70508](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70508) and [DSM 70511](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70511) on 186 and [JCM 21976](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=21976) on 25 and 30 need accession-specific taxonomy review. The NCBI name query failed for the unmarked name. I did not transfer either type-strain identification to these four designations.
 
+- [BacDive 5909](https://bacdive.dsmz.de/strain/5909) marks DSM 669 positive on both 97 and 372. The [DSMZ entry](https://www.dsmz.de/collection/catalogue/details/culture/DSM-669) currently lists only 372. I counted 372 and held 97. An omission is not evidence of failed growth.
 - DSMZ 97 with DSM 1411, DSM 11927 or DSM 3754 remains in REVIEW. MediaDive lists these strains, but their current DSMZ catalogue entries list only 372. BacDive also omits 97 for DSM 1411. An omitted listing does not establish failure to grow.
-- DSM 1308 on DSMZ 146 remains in REVIEW. The catalogue supports the numbered medium. The local [record](data/normalized_yaml/archaea/halococcus_medium.yaml) carries component stock amounts as if they were final, whereas the [source](https://mediadive.dsmz.de/rest/medium/146) separates three stocks. I left this discrepancy for formulation review.
+- DSM 1308, [DSM 1309](https://bacdive.dsmz.de/strain/5918) and [DSM 1310](https://bacdive.dsmz.de/strain/5919) on DSMZ 146 remain in REVIEW. The [collection table](https://mediadive.dsmz.de/strains/medium/146) supports all three. The local [record](data/normalized_yaml/archaea/halococcus_medium.yaml) carries component stock amounts as if they were final, whereas the [source](https://mediadive.dsmz.de/rest/medium/146) separates three stocks. I left this discrepancy for formulation review.
 - UTEX returned HTTP 429 on the strain and medium pages. I stopped retrieval. The indexed leads for *Chlamydomonas reinhardtii* were [LB 2607](https://utex.org/products/utex-lb-2607) and [LB 2608](https://utex.org/products/utex-lb-2608) on [Modified Bold 3N](data/normalized_yaml/algae/Modified_Bolds_3N_Medium.yaml), plus [2247](https://utex.org/products/utex-2247) and [B 2246](https://utex.org/products/utex-b-2246) on [P49](data/normalized_yaml/algae/P49_Medium.yaml). No verified source cache was obtained for these claims. The P49 leads also describe agar slants, requiring a variant of the liquid parent if confirmed.
 - [*Dunaliella acidophila* CCAP 19/35](https://www.ccap.ac.uk/catalogue/strain-19-35) has a catalogue entry for [AJS](data/normalized_yaml/algae/ajs.yaml). The accession specifies an ammonium requirement and a pH below the value in the [maintenance sheet](https://www.ccap.ac.uk/wp-content/uploads/SM_Dunaliellaacidophila.pdf). The linked [AJS recipe](https://www.ccap.ac.uk/wp-content/uploads/MR_AJS.pdf) includes nitrate stocks. The [paper](https://www.nature.com/articles/srep10036) used the acid substitution already recorded as a variant. I could not establish that the catalogue used that variant or the unchanged parent. I held this as one lead.
 - CCAP [1630/1C](https://www.ccap.ac.uk/catalogue/strain-1630-1c), [1630/1S](https://www.ccap.ac.uk/catalogue/strain-1630-1s) and [1630/2](https://www.ccap.ac.uk/catalogue/strain-1630-2) list PPY but point to the legacy `/media/documents/PPY.pdf` path. The HTTPS check returned 404. I left these out because I could not confirm the linked version.
@@ -294,8 +321,8 @@ Each command below passed schema, term and reference validation.
 
 | Command | Reference checks |
 | --- | ---: |
-| `just validate data/normalized_yaml/archaea/halobacterium_medium.yaml` | 18 |
-| `just validate data/normalized_yaml/archaea/halobacteria_medium.yaml` | 29 |
+| `just validate data/normalized_yaml/archaea/halobacterium_medium.yaml` | 24 |
+| `just validate data/normalized_yaml/archaea/halobacteria_medium.yaml` | 45 |
 | `just validate data/normalized_yaml/specialized/marine_thermococcus_medium.yaml` | 14 |
 | `just validate data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml` | 1 |
 | `just validate data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml` | 53 |
@@ -320,21 +347,22 @@ Each command below passed schema, term and reference validation.
 | CCAP 251/1B on EG:JM | 1,325 | 311 | 953 | 61 |
 | Additional yeast checks on 129, 186, 393, J25 and J30 | 1,405 | 311 | 1,033 | 61 |
 | DSM 70547 after type-strain verification | 1,406 | 311 | 1,034 | 61 |
+| First collection-only additions on 97 and 372 | 1,428 | 311 | 1,056 | 61 |
 
-**The 214 new MISSING_REFERENCE rows are all catalogue URLs.** They comprise 94 MediaDive, 32 BacDive, 80 DSMZ catalogue and 8 CCAP excerpts. The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
+**The 236 new MISSING_REFERENCE rows are all catalogue URLs.** They comprise 94 MediaDive, 53 BacDive, 81 DSMZ catalogue and 8 CCAP excerpts. The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
 
-- `.venv/bin/python .temp/audit_all.py` through `a97d7458d9` and `.venv/bin/python .temp/food_audit.py` on the expanded set independently compared the edited records with the base revision and inventory. They verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 214 excerpts matched literally in the content of 149 identifier-specific cache files. Of these excerpts, 201 support strain entries and 13 support variant definitions. The longest single excerpt was 15 words. The largest combined quotation was 22 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification scripts and caches are private worktree artifacts.
-- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 183 parent edges and suppressed all 14 variant-scoped edges. I checked the edge function directly. Koza was unavailable for a full KGX export.
-- `.venv/bin/python .temp/audit_report.py` matched the 133 strain rows to all 197 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
+- `.venv/bin/python .temp/audit_all.py` through `a97d7458d9`, `.venv/bin/python .temp/food_audit.py` through `c13ee01d39` and `.venv/bin/python .temp/collections/check.py` on the expanded set independently compared the edited records with the base revision and inventory. They verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 236 excerpts matched literally in the content of 165 identifier-specific cache files. Of these excerpts, 223 support strain entries and 13 support variant definitions. The longest single excerpt was 15 words. The largest combined quotation was 22 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification scripts and caches are private worktree artifacts.
+- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 204 parent edges and suppressed all 14 variant-scoped edges. I checked the edge function directly. Koza was unavailable for a full KGX export.
+- `.venv/bin/python .temp/collections/audit_report.py` matched the 148 strain rows to all 218 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
 - `just validate-strict --workers 3 --quiet --out .temp/verify/strict-food-final.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed after the DSM 70547 addition. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the final yeast run. Generated products are excluded from this branch.
 - Both merge checks exited 1. `just verify-merges` found 1,246 name conflicts and 3,286 fingerprint issues in the unchanged merge files. `just audit-merge-freshness --list` compared 6,325 tracked records with 10,786 freshly derived records. Of 15,062 differences, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. I reran both checks at `2267670c86`, which includes DSM 70547. All counts matched the earlier run. I left tracked merge files untouched. The independent check `.venv/bin/python .temp/food_fingerprints.py` compared all 12 edited records with the base and the revision before the DSM 70547 addition. Ingredients, solutions and formulation fingerprints were identical at each comparison.
 - `git diff --check 3d84470ad9` passed. Shared-library lookups did not yield a verified copy. I stopped the pending Emami et al. PDF lookup after five minutes and consulted the publisher’s text and CCAP listings directly. I kept the evidence caches in this worktree and did not publish a separate library copy.
 
 ### Rechecking catalogue evidence offline
 
-I ran `.venv/bin/python .temp/evidence-check/sources.py` on the final records. For each unique pair I checked the collection number and medium together on the cited page. This yielded 94 positive MediaDive growth indicators, 32 BacDive rows marked positive, 63 DSMZ cultivation listings and 8 CCAP maintenance statements. The four additional strain excerpts supply supporting detail for pairs already counted. The two yeast naming exceptions are documented above with their type-material links.
+I ran `.venv/bin/python .temp/evidence-check/sources.py` on the final records. For each unique pair I checked the collection number and medium together on the cited page. This yielded 94 positive MediaDive growth indicators, 53 BacDive rows marked positive, 63 DSMZ cultivation listings and 8 CCAP maintenance statements. The 5 additional strain excerpts supply supporting detail for pairs already counted. The two yeast naming exceptions are documented above with their type-material links.
 
-The following narrower check can be rerun at the repository root with this branch checked out and the original URL caches present. It reads only local files. It verifies the source identifier and literal wording, leaving interpretation of the catalogue fields to the reviewer. Expected output is 12 records, 201 organism excerpts, 13 variant excerpts, 149 distinct URLs and at most 22 quoted words per URL. The private caches are excluded from Git.
+The following narrower check can be rerun at the repository root with this branch checked out and the original URL caches present. It reads only local files. It verifies the source identifier and literal wording, leaving interpretation of the catalogue fields to the reviewer. Expected output is 12 records, 223 organism excerpts, 13 variant excerpts, 165 distinct URLs and at most 22 quoted words per URL. The private caches are excluded from Git.
 
 ```bash
 .venv/bin/python - <<'PY'
@@ -368,6 +396,6 @@ print(len(files), dict(excerpts), len(words), max(words.values()))
 PY
 ```
 
-## Open decisions
+## Collection-only continuation
 
-The shared PubMed search remains stopped pending clarification about valid zero-hit replies. The service returned parsed zero counts on stock solutions. I did not treat this as permission to skip ahead or retry. Offset 9607 was interrupted. The first complete bacterial medium is at offset 10076. The remaining offsets have not been searched through that endpoint. UTEX also remains stopped after rate limiting. No results are inferred for unsearched records.
+The owner confirmed that PubMed stays stopped. I continued with collection sources only in the existing worktree. The interrupted PubMed search ended at bacterial offset 9607. No later offset was queried through PubMed. UTEX also remains stopped after HTTP 429. Unsearched records carry no implied result.
