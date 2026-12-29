@@ -56,11 +56,11 @@ solutions. No growth claim is assigned to a stock solution.
 
 ## Progress
 
-**71 distinct strain–medium pairs on 60 normalized records** were
-added through offset 5299. Of these, 62 have verified assembly links to
-57 distinct assemblies. The 5 variant-specific observations are included
+**72 distinct strain–medium pairs on 61 normalized records** were
+added through offset 5302. Of these, 63 have verified assembly links to
+58 distinct assemblies. The 5 variant-specific observations are included
 in the pair count. One pair is supported by a PubMed abstract and
-70 by collection or database records. No quantitative growth measurement was added.
+71 by collection or database records. No quantitative growth measurement was added.
 
 | Reviewed offsets | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -69,11 +69,12 @@ in the pair count. One pair is supported by a PubMed abstract and
 | 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
 | 5100–5199 | 100 | 89 | 25 | 25 | 0 | 25 | 7 | 5 |
 | 5200–5299 | 100 | 84 | 32 | 30 | 0 | 32 | 18 | 15 |
-| Total | 500 | 426 | 160 | 152 | 1 | 159 | 71 | 60 |
+| 5300–5302 (partial) | 3 | 3 | 0 | 0 | 0 | 0 | 1 | 1 |
+| Total | 503 | 429 | 160 | 152 | 1 | 159 | 72 | 61 |
 
 Each proposal was checked against its normalized record path and ID.
 `SUPPORT` and `REVIEW` are the original proposal classifications. The
-total PMID count is deduplicated across batches. The serial batch beginning at 5300 is in progress. The table counts only reviewed files through 5299.
+total PMID count is deduplicated across batches. The serial batch beginning at 5300 is in progress. The table counts only reviewed files through 5302.
 
 ## Accepted observations
 
@@ -150,6 +151,7 @@ total PMID count is deduplicated across batches. The serial batch beginning at 5
 | 5270 · `CultureMech:001542` | *Salimicrobium album* DSM 20748, ATCC 49811 | [MediaDive 434](https://mediadive.dsmz.de/rest/medium-strains/434) records growth of [DSM 20748](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20748). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900107115.1/) confirms the strain identity. |
 | 5271 · `CultureMech:001746` | *Marinomonas communis* Baumann 8, DSM 5604 | [MediaDive 617](https://mediadive.dsmz.de/rest/medium-strains/617) records growth of [DSM 5604](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5604). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_004363305.1/) confirms the strain identity. |
 | 5272 · `CultureMech:000670` | *Marinospirillum celere* v1c_Sn-red, DSM 18438 | [MediaDive 1212](https://mediadive.dsmz.de/rest/medium-strains/1212) records growth of [DSM 18438](https://www.dsmz.de/collection/catalogue/details/culture/DSM-18438). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112235.1/) confirms the strain identity. |
+| 5302 · `CultureMech:001253` | *Streptomyces barkulensis subsp. lavasanensis* 33D, DSM 115979 | [MediaDive 1820](https://mediadive.dsmz.de/rest/medium-strains/1820) records growth of [DSM 115979](https://www.dsmz.de/collection/catalogue/details/culture/DSM-115979). DSMZ lists a proposed subspecies. The [complete assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_060435045.1/) identifies DSM 115979 at species rank. The species reference strain RC 1831 was excluded. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -308,6 +310,15 @@ and [DSM 17373](https://www.dsmz.de/collection/catalogue/details/culture/DSM-173
 both require a strain-specific qualification for DSMZ 945. The record
 already links to a separate record for DSM 17373. I left the scope of
 those variants unresolved and did not count either as growth on the base.
+
+### Batch 5300
+
+All three medium records yielded empty PubMed proposals. The
+MediaDive J258 strain endpoint returned HTTP 404 at 5300. At 5301
+I could not verify a deposit linked to TOGO M2068 or its source,
+NBRC 1375. The observation for DSMZ 1820 at 5302 comes directly from
+the numbered collection record. The complete assembly for DSM 115979
+was selected over a contig-level assembly for the same deposit.
 
 ## Commands and validation
 
@@ -608,6 +619,16 @@ those variants unresolved and did not count either as growth on the base.
 - Started `just propose-growth --category bacterial --offset 5300 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
   after the archive fetch and whole-corpus check completed. This is
   the last retained batch.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/last` in preview
+  mode and with `--apply` on a private copy. The final changed record
+  passed `just validate data/normalized_yaml/bacterial/med_333.yaml`.
+  After the three media at 5300–5302, `just validate-growth` exited 0
+  with 1,269 items, 309 `MISSING_CACHE`, 896 `MISSING_REFERENCE`,
+  61 `NO_EVIDENCE`, three `OK` and zero mismatches. All 77 new excerpts
+  matched the cached sources literally. The 76 URL excerpts account for
+  the increase in `MISSING_REFERENCE`. All 58 assemblies passed the NCBI
+  metadata checks.
 
 ## Source access
 

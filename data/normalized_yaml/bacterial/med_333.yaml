@@ -80,6 +80,23 @@ preparation_steps:
   description: Autoclave at 121 °C for 20 min.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Streptomyces barkulensis subsp. lavasanensis
+  term:
+    id: NCBITaxon:1257026
+    label: Streptomyces barkulensis
+  genome_assembly_id:
+  - GCA_060435045.1
+  strain: 33D (DSM 115979)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1820
+    supports: SUPPORT
+    snippet: |-
+      "species": "Streptomyces barkulensis subsp. lavasanensis ",
+                  "ccno": "DSM 115979",
+                  "growth": 1
+    explanation: MediaDive row 62965 explicitly reports growth of DSM 115979 on DSMZ
+      medium 1820.
 curation_history:
 - timestamp: '2026-01-26T17:53:15.493013Z'
   curator: mediadive-import
@@ -111,3 +128,20 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 1 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T04:26:42.273057+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 115979 on DSMZ medium 1820 from the positive MediaDive growth
+    records. Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1820
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1820
+  notes: MediaDive growth records for DSMZ medium 1820. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-115979
+  notes: DSMZ identifies DSM 115979 as Streptomyces barkulensis subsp. lavasanensis
+    strain 33D. DSMZ lists this as a proposed type strain. The NCBI assembly is
+    identified at species rank.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_060435045.1/
+  notes: NCBI Datasets identifies DSM 115979 and NCBITaxon:1257026. The assembly
+    supports identity only.
