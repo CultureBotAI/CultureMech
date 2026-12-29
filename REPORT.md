@@ -48,6 +48,11 @@ Each proposal was checked against the normalized record path and ID.
 also includes individually verified catalogue observations. The serial
 batch at offset 5000 is in progress and is excluded from this table.
 
+Through offset 5012 the third batch added five pairs, all assembly-linked.
+There were three `REVIEW` candidates among the first 13 proposals. Across
+all reviewed offsets the working total is **38 pairs on 34 records** with
+31 assembly-linked pairs and 28 distinct assemblies.
+
 ## Accepted observations
 
 | Offset and record | Strain | Basis and limits |
@@ -85,6 +90,11 @@ batch at offset 5000 is in progress and is excluded from this table.
 | 4995 · `CultureMech:002794` | *Lentibacillus halodurans* 8-1, DSM 18342, JCM 12770 | [MediaDive J444](https://mediadive.dsmz.de/rest/medium-strains/J444) reports growth. [BacDive](https://bacdive.dsmz.de/strain/1364) links the deposits to CGMCC 1.3702, the strain in [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112045.1/). |
 | 4996 · `CultureMech:000912` | *Salinivibrio siamensis* ND1-1, DSM 26187 | [MediaDive 1449](https://mediadive.dsmz.de/rest/medium-strains/1449) and [DSM 26187](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26187) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001996005.1/) names the equivalent deposit JCM 14472. |
 | 4999 · `CultureMech:002042` | *Leptospirillum ferrooxidans* BU-1, DSM 2391 | [MediaDive 882](https://mediadive.dsmz.de/rest/medium-strains/882) and [DSM 2391](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2391) identify BU-1. No matching assembly was verified. |
+| 5000 · `CultureMech:001726` | *Oenococcus oeni* Baudry 1, DSM 20252 | [MediaDive 59](https://mediadive.dsmz.de/rest/medium-strains/59) and [DSM 20252](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20252) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000372485.1/) lists the deposit and the AWRIB129 alias. |
+| 5001 · `CultureMech:001943` | *Leucothrix mucor* 1, Le m9, DSM 2157 | [MediaDive 79](https://mediadive.dsmz.de/rest/medium-strains/79) and [DSM 2157](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2157) identify the same deposit. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000419525.1/) names DSM 2157. |
+| 5004 · `CultureMech:001002` | *Limihaloglobus sulfuriphilus* SM-Chi-D1, DSM 100118 | [MediaDive 1526e](https://mediadive.dsmz.de/rest/medium-strains/1526e) and [DSM 100118](https://www.dsmz.de/collection/catalogue/details/culture/DSM-100118) agree on the suffixed medium ID. |
+| 5005 · `CultureMech:001001` | *Limisalsivibrio acetivorans* L21-Ace-BES, DSM 26904 | [MediaDive 1526d](https://mediadive.dsmz.de/rest/medium-strains/1526d) reports growth of [DSM 26904](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26904). The evidence is specific to 1526d. |
+| 5006 · `CultureMech:002087` | *Limnobacter thiooxidans* CS-K2, DSM 13612 | [MediaDive 919](https://mediadive.dsmz.de/rest/medium-strains/919) reports growth. [DSMZ](https://www.dsmz.de/collection/catalogue/details/culture/DSM-13612) identifies CS-K2, the exact strain in [GCA_036323495.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_036323495.1/). |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -159,6 +169,17 @@ accepted examples and the PubMed proposal counts.
 DSM 40814. Its [DSMZ entry](https://www.dsmz.de/collection/catalogue/details/culture/DSM-40814)
 lists other media. I left this separate catalogue lead unresolved pending
 corroboration. Omission from the DSMZ list is not evidence of non-growth.
+
+### Batch 5000
+
+| Offset | PMID | Reason for leaving the proposal in review |
+| --- | --- | --- |
+| 5003 | 26148884, 36097106 | The LG matches concern mammalian cells. Neither identifies a bacterial strain grown on MediaDB 186. |
+| 5012 | 39187449 | This liquid fermentation study identifies a fungus at species level. The abstract does not pin a deposited strain and TOGO M3216. |
+
+For offset 5006 the alternative [GCA_004291335.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_004291335.1/)
+carries an NCBI contamination warning. I excluded it. The separate CS-K2
+assembly above has current status and no atypical flag.
 
 ## Commands and validation
 
@@ -330,6 +351,26 @@ corroboration. Omission from the DSMZ list is not evidence of non-growth.
   substrings in the corresponding cache files.
 - Started `just propose-growth --category bacterial --offset 5000 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
   after the second archive fetch and evidence check completed.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/limi` as a preview
+  and with `--apply` on five private copies. All five checks passed after
+  the existing titles for 59, 79 and 919 were matched to the cached
+  MediaDive responses and the second title on 79 to the DSMZ PDF.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/leuconostoc_oenos_medium.yaml
+  just validate data/normalized_yaml/bacterial/leucothrix_medium.yaml
+  just validate data/normalized_yaml/bacterial/limihaloglobus_medium.yaml
+  just validate data/normalized_yaml/bacterial/limisalsivibrio_l21_ls_medium.yaml
+  just validate data/normalized_yaml/bacterial/limnobacter_medium.yaml
+  ```
+
+- At this checkpoint `just validate-growth` exited 0 with 1,231 items,
+  309 `MISSING_CACHE`, 858 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
+  three `OK` and zero mismatches. The 39 new excerpts matched the caches,
+  including 38 URLs. All 28 distinct assemblies in the changes had
+  current status, matching taxon IDs and no atypical flag in the NCBI
+  Datasets reports inspected.
 
 ## Source access
 
