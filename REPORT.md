@@ -56,24 +56,24 @@ solutions. No growth claim is assigned to a stock solution.
 
 ## Progress
 
-**53 distinct strain–medium pairs on 45 normalized records** have been
-added through offset 5199. Of these, 45 have a verified assembly link,
-covering 41 distinct assemblies. One observation is specific to an inline
-variant. One is supported by a PubMed abstract and 52 by collection or
-database records. No quantitative growth measurement was added.
+**57 distinct strain–medium pairs on 47 normalized records** were
+added through offset 5219. Of these, 49 have verified assembly links to
+45 distinct assemblies. The 5 variant-specific observations are included
+in the pair count. One pair is supported by a PubMed abstract and
+56 by collection or database records. No quantitative growth measurement was added.
 
-| Completed batch | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
+| Reviewed offsets | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 4800–4899 | 100 | 88 | 25 | 25 | 1 | 24 | 14 | 12 |
 | 4900–4999 | 100 | 78 | 52 | 49 | 0 | 52 | 19 | 17 |
 | 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
 | 5100–5199 | 100 | 89 | 25 | 25 | 0 | 25 | 7 | 5 |
-| Total | 400 | 342 | 128 | 122 | 1 | 127 | 53 | 45 |
+| 5200–5219 (partial) | 20 | 17 | 6 | 5 | 0 | 6 | 4 | 2 |
+| Total | 420 | 359 | 134 | 127 | 1 | 133 | 57 | 47 |
 
-Each proposal was checked against the normalized record path and ID.
-`SUPPORT` and `REVIEW` are the proposal classifications. The pair count
-also includes individually verified catalogue observations. The serial
-batch at offset 5200 is in progress and is excluded from this table.
+Each proposal was checked against its normalized record path and ID.
+`SUPPORT` and `REVIEW` are the original proposal classifications. The
+total PMID count is deduplicated across batches. The serial batch beginning at 5200 is in progress. The table counts only reviewed files through 5219.
 
 ## Accepted observations
 
@@ -95,7 +95,7 @@ batch at offset 5200 is in progress and is excluded from this table.
 | 4894 · `CultureMech:000999` | *K. glycovorans* L21-Fru-AB, DSM 26986 | [DSMZ 26986](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26986) also lists 1526b as an alternative. This is a separate medium ID for the same deposit. |
 | 4902 · `CultureMech:001382` | *Kosmotoga arenicorallina* S304, DSM 22549 | [MediaDive 284](https://mediadive.dsmz.de/rest/medium-strains/284) records growth for [DSM 22549](https://www.dsmz.de/collection/catalogue/details/culture/DSM-22549). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001636545.1/) identifies S304. |
 | 4903 · `CultureMech:000603` | *Kosmotoga olearia* TBF 19.5.1, DSM 21960 | [MediaDive 1163](https://mediadive.dsmz.de/rest/medium-strains/1163) row 12212 and [DSM 21960](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21960) agree on the medium. |
-| 4903 · `CultureMech:000603` | *Tepiditoga spiralis* sy52, DSM 105848 | [MediaDive 1163](https://mediadive.dsmz.de/rest/medium-strains/1163) row 27832 and [DSM 105848](https://www.dsmz.de/collection/catalogue/details/culture/DSM-105848) independently identify this second deposit on the same medium. |
+| 4903 · `CultureMech:000603` | *Tepiditoga spiralis* sy52, DSM 105848 | [MediaDive 1163](https://mediadive.dsmz.de/rest/medium-strains/1163) row 27832 and [DSM 105848](https://www.dsmz.de/collection/catalogue/details/culture/DSM-105848) independently identify this second deposit on the same medium. DSMZ specifies a strain-specific variant. The exact changes remain unresolved. |
 | 4904 · `CultureMech:003331` | *Kosmotoga pacifica* SLHLJ1, DSM 26965, JCM 19180 | [JCM 19180](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19180) names JCM 982, the DSM alias and the assembly. [MediaDive J982](https://mediadive.dsmz.de/rest/medium-strains/J982) explicitly records the DSM deposit. |
 | 4905 · `CultureMech:000707` | *Kosmotoga shengliensis* 2SM-2, DSM 22460 | [DSM 22460](https://www.dsmz.de/collection/catalogue/details/culture/DSM-22460) and [MediaDive 1248](https://mediadive.dsmz.de/rest/medium-strains/1248) agree. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=501340) confirms the species. The assembly lookup gave no match. |
 | 4910 · `CultureMech:000638` | *Kushneria aurantia* A10, DSM 21353 | [MediaDive 1195](https://mediadive.dsmz.de/rest/medium-strains/1195) and [DSM 21353](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21353) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000382245.1/) identifies the deposit directly. |
@@ -111,7 +111,7 @@ batch at offset 5200 is in progress and is excluded from this table.
 | 4988 · `CultureMech:001939` | *Lebetimonas acidiphila* Pd55, DSM 16356 | [MediaDive 795a](https://mediadive.dsmz.de/rest/medium-strains/795a) and [DSM 16356](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16356) identify the pair. The assembly remains unresolved. |
 | 4995 · `CultureMech:002794` | *Lentibacillus halodurans* 8-1, DSM 18342, JCM 12770 | [MediaDive J444](https://mediadive.dsmz.de/rest/medium-strains/J444) reports growth. [BacDive](https://bacdive.dsmz.de/strain/1364) links the deposits to CGMCC 1.3702, the strain in [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900112045.1/). |
 | 4996 · `CultureMech:000912` | *Salinivibrio siamensis* ND1-1, DSM 26187 | [MediaDive 1449](https://mediadive.dsmz.de/rest/medium-strains/1449) and [DSM 26187](https://www.dsmz.de/collection/catalogue/details/culture/DSM-26187) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001996005.1/) names the equivalent deposit JCM 14472. |
-| 4999 · `CultureMech:002042` | *Leptospirillum ferrooxidans* BU-1, DSM 2391 | [MediaDive 882](https://mediadive.dsmz.de/rest/medium-strains/882) and [DSM 2391](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2391) identify BU-1. No matching assembly was verified. |
+| 4999 · `CultureMech:002042` | *Leptospirillum ferrooxidans* BU-1, DSM 2391 | [MediaDive 882](https://mediadive.dsmz.de/rest/medium-strains/882) and [DSM 2391](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2391) identify BU-1. No matching assembly was verified. DSMZ specifies a strain-specific variant. The exact changes remain unresolved. |
 | 5000 · `CultureMech:001726` | *Oenococcus oeni* Baudry 1, DSM 20252 | [MediaDive 59](https://mediadive.dsmz.de/rest/medium-strains/59) and [DSM 20252](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20252) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000372485.1/) lists the deposit and the AWRIB129 alias. |
 | 5001 · `CultureMech:001943` | *Leucothrix mucor* 1, Le m9, DSM 2157 | [MediaDive 79](https://mediadive.dsmz.de/rest/medium-strains/79) and [DSM 2157](https://www.dsmz.de/collection/catalogue/details/culture/DSM-2157) identify the same deposit. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000419525.1/) names DSM 2157. |
 | 5004 · `CultureMech:001002` | *Limihaloglobus sulfuriphilus* SM-Chi-D1, DSM 100118 | [MediaDive 1526e](https://mediadive.dsmz.de/rest/medium-strains/1526e) and [DSM 100118](https://www.dsmz.de/collection/catalogue/details/culture/DSM-100118) agree on the suffixed medium ID. |
@@ -127,11 +127,15 @@ batch at offset 5200 is in progress and is excluded from this table.
 | 5072 · `CultureMech:001901` | *Filomicrobium fusiforme* 128, DSM 5304 | [MediaDive 768](https://mediadive.dsmz.de/rest/medium-strains/768) and [DSM 5304](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5304) agree. No matching assembly was established. |
 | 5179 · `CultureMech:002004` | *Macromonas bipunctata* D405, DSM 12705 | [MediaDive 847](https://mediadive.dsmz.de/rest/medium-strains/847) reports growth of [DSM 12705](https://www.dsmz.de/collection/catalogue/details/culture/DSM-12705). The [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002837135.1/) names DSM 12705. |
 | 5184 · `CultureMech:001484` | *Paramagnetospirillum magnetotacticum* MS-1, DSM 3856 | [MediaDive 380](https://mediadive.dsmz.de/rest/medium-strains/380) and [DSM 3856](https://www.dsmz.de/collection/catalogue/details/culture/DSM-3856) agree. |
-| 5184 · `CultureMech:001484` | *Magnetospirillum gryphiswaldense* MSR-1, DSM 6361 | A separate [MediaDive 380](https://mediadive.dsmz.de/rest/medium-strains/380) row identifies [DSM 6361](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6361). [BacDive](https://bacdive.dsmz.de/strain/13944) confirms the MSR-1 assembly. |
+| 5184 · `CultureMech:001484` | *Magnetospirillum gryphiswaldense* MSR-1, DSM 6361 | A separate [MediaDive 380](https://mediadive.dsmz.de/rest/medium-strains/380) row identifies [DSM 6361](https://www.dsmz.de/collection/catalogue/details/culture/DSM-6361). [BacDive](https://bacdive.dsmz.de/strain/13944) confirms the MSR-1 assembly. DSMZ specifies a strain-specific variant. The exact changes remain unresolved. |
 | 5186 · `CultureMech:003013` | *P. magnetotacticum* MS-1, DSM 3856, JCM 21281 | [JCM 21281](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=21281) confirms the DSM alias and JCM 669. [MediaDive J669](https://mediadive.dsmz.de/rest/medium-strains/J669) explicitly records growth. |
 | 5187 · `CultureMech:000954` | *Magnetovibrio blakemorei* MV-1, DSM 18854 | [MediaDive 1487](https://mediadive.dsmz.de/rest/medium-strains/1487) and [DSM 18854](https://www.dsmz.de/collection/catalogue/details/culture/DSM-18854) identify the deposit. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001746755.1/) confirms MV-1. |
 | 5190 · `CultureMech:000477` | *Maledivibacter halophilus* M1, DSM 5387 | [MediaDive 104d](https://mediadive.dsmz.de/rest/medium-strains/104d) and [DSM 5387](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5387) agree. |
-| 5190 · `CultureMech:000477` | *Halotolerantifilum yawarlongkerapense* SD5, DSM 117693 | A separate [MediaDive 104d](https://mediadive.dsmz.de/rest/medium-strains/104d) row names [DSM 117693](https://www.dsmz.de/collection/catalogue/details/culture/DSM-117693). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_054506745.1/) confirms SD5. |
+| 5190 · `CultureMech:000477` | *Halotolerantifilum yawarlongkerapense* SD5, DSM 117693 | A separate [MediaDive 104d](https://mediadive.dsmz.de/rest/medium-strains/104d) row names [DSM 117693](https://www.dsmz.de/collection/catalogue/details/culture/DSM-117693). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_054506745.1/) confirms SD5. DSMZ specifies a strain-specific variant. The exact changes remain unresolved. |
+| 5211 · `CultureMech:000447` | *Maricaulis salignorans* MCS 18, DSM 16077 | [MediaDive 1025](https://mediadive.dsmz.de/rest/medium-strains/1025) records growth of [DSM 16077](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16077). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900103475.1/) confirms the strain identity. |
+| 5211 · `CultureMech:000447` | *Maricaulis virginensis* VC-5, DSM 16079 | [MediaDive 1025](https://mediadive.dsmz.de/rest/medium-strains/1025) records growth of [DSM 16079](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16079). DSMZ equates VC-5 with VKM B-1513, the strain in the [assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_027922185.1/). |
+| 5214 · `CultureMech:000463` | *Maridesulfovibrio ferrireducens* 61, DSM 16995 | [MediaDive 1040](https://mediadive.dsmz.de/rest/medium-strains/1040) records growth of [DSM 16995](https://www.dsmz.de/collection/catalogue/details/culture/DSM-16995). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900101105.1/) confirms the strain identity. |
+| 5214 · `CultureMech:000463` | *Maridesulfovibrio frigidus* 18, DSM 17176 | [MediaDive 1040](https://mediadive.dsmz.de/rest/medium-strains/1040) records growth of [DSM 17176](https://www.dsmz.de/collection/catalogue/details/culture/DSM-17176). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000711735.1/) confirms the strain identity. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -253,6 +257,19 @@ points to a 600a record. I left that link unchanged for review. Each of
 All five entries for [JCM 558](https://mediadive.dsmz.de/rest/medium-strains/J558)
 were genus-only in the source consulted. I could not verify the species
 or an exact genome for those deposits. No observation was added at 5185.
+
+### Batch 5200
+
+| Offset | PMID | Reason for leaving the proposal in review |
+| --- | --- | --- |
+| 5205 | 27528088, 26059709 | The rhizobacterial study uses a yeast extract–mannitol agar without establishing JCM 598 or deposit identifiers. The wound study is unrelated. |
+| 5217 | 32123983, 28917709 | The isolate paper names Marine Agar 2216 without establishing KOMODO 123. The second paper deals with a host interaction and was excluded. |
+| 5218 | 32123983, 31376108 | WN023 (KCTC 52855) formed colonies on Marine Agar 2216, but the abstract leaves the product and match to TOGO M110 or JCM 118 unresolved. The second study reports group results on diluted media. |
+
+The [JCM catalogue](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=13533)
+and [MediaDive J517](https://mediadive.dsmz.de/rest/medium-strains/J517)
+identify JCM 13533 only to genus. I left offset 5213 unresolved. The
+J533 strain endpoint returned HTTP 404 at 5212.
 
 ## Commands and validation
 
@@ -492,6 +509,30 @@ or an exact genome for those deposits. No observation was added at 5185.
   All 41 distinct assemblies passed the NCBI metadata checks.
 - Started `just propose-growth --category bacterial --offset 5200 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
   after the archive fetch and whole-corpus check completed.
+
+- A check of DSMZ catalogue qualifiers found four prior observations
+  tied to strain-specific modifications. I limited each to an inline
+  variant and preserved the earlier curation history. The precise
+  formulation differences remain unresolved. The modification flag for
+  DSM 26965 describes DSMZ 282, a different medium from the independently
+  documented JCM 982 at offset 4904.
+- Ran `just apply-growth --proposal-dir .temp/growth-b/coastal` in
+  preview mode and with `--apply` on two private copies. All six checks
+  below passed, including the four revised variant records.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/kosmotoga_olearia_medium.yaml
+  just validate data/normalized_yaml/bacterial/leptospirillum_hh_medium.yaml
+  just validate data/normalized_yaml/bacterial/magnetospirillum_medium.yaml
+  just validate data/normalized_yaml/bacterial/maledivibacter_medium.yaml
+  just validate data/normalized_yaml/bacterial/maricaulis_medium.yaml
+  just validate data/normalized_yaml/bacterial/maridesulfovibrio_medium.yaml
+  ```
+
+- At this checkpoint `just validate-growth` exited 0 with 1,254 checks,
+  309 `MISSING_CACHE`, 881 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
+  three `OK` and zero mismatches. All 62 new excerpts, including 61 URL
+  excerpts, matched the cached files. All baseline items were retained.
 
 ## Source access
 

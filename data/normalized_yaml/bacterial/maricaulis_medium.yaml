@@ -62,6 +62,39 @@ preparation_steps:
     per liter of medium.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Maricaulis salignorans
+  term:
+    id: NCBITaxon:144026
+    label: Maricaulis salignorans
+  genome_assembly_id:
+  - GCA_900103475.1
+  strain: MCS 18 (DSM 16077)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1025
+    supports: SUPPORT
+    snippet: |-
+      "species": "Maricaulis salignorans",
+                  "ccno": "DSM 16077",
+                  "growth": 1
+    explanation: MediaDive row 8317 (BacDive 6210) explicitly reports growth of DSM
+      16077 on DSMZ medium 1025.
+- preferred_term: Maricaulis virginensis
+  term:
+    id: NCBITaxon:144022
+    label: Maricaulis virginensis
+  genome_assembly_id:
+  - GCA_027922185.1
+  strain: VC-5 (DSM 16079)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1025
+    supports: SUPPORT
+    snippet: |-
+      "species": "Maricaulis virginensis",
+                  "ccno": "DSM 16079",
+                  "growth": 1
+    explanation: MediaDive row 8318 (BacDive 6212) explicitly reports growth of DSM
+      16079 on DSMZ medium 1025.
 curation_history:
 - timestamp: '2026-01-26T17:53:13.143187Z'
   curator: mediadive-import
@@ -90,9 +123,30 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 1 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T03:57:12.086111+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 16077 and DSM 16079 on DSMZ medium 1025 from the positive MediaDive
+    growth records. Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1025
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_1025_MARICAULIS_medium.yaml
   relationship: SOURCE_DUPLICATE
   id: CultureMech:003537
   name: maricaulis_medium
   notes: Same source medium number and matching ingredient/concentration signature.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1025
+  notes: MediaDive growth records for DSMZ medium 1025. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-16077
+  notes: DSMZ identifies DSM 16077 as Maricaulis salignorans strain MCS 18.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900103475.1/
+  notes: NCBI Datasets identifies DSM 16077 and NCBITaxon:144026. The assembly supports
+    identity only.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-16079
+  notes: DSMZ identifies DSM 16079 as Maricaulis virginensis strain VC-5. DSMZ also
+    lists the equivalent deposit VKM B-1513.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_027922185.1/
+  notes: NCBI Datasets identifies VKM B-1513 and NCBITaxon:144022. The assembly supports
+    identity only.
