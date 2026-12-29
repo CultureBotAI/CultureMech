@@ -1,6 +1,6 @@
 # Slice C growth evidence
 
-**118 verified strain–medium pairs across 9 normalized records.** These cover 72 strain designations (35 JCM, 30 DSM and 7 CCAP) after consolidating documented aliases. All 118 have scientific names and collection numbers. I verified 25 distinct assemblies for 33 pairs. Ten observations are restricted to eight named variants. The other 108 support the parent medium.
+**119 verified strain–medium pairs across 10 normalized records.** These cover 73 strain designations (35 JCM, 30 DSM and 8 CCAP) after consolidating documented aliases. All 119 have scientific names and collection numbers. I verified 26 distinct assemblies for 34 pairs. Ten observations are restricted to eight named variants. The other 109 support the parent medium.
 
 This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 18 leads in REVIEW are excluded from the counts.
 
@@ -21,7 +21,7 @@ The bacterial directory contained 14,333 paths. Offset 14333 is the exclusive en
 
 ### Local citation screen
 
-I re-read the 6,315 files in 66 windows of up to 100 paths, checking each offset, ID and record kind against the initial inventory. At commit `11c6029fea`, 217 media had a structured PMID or DOI outside curation history. Of those, 175 lacked a target organism. These comprised 155 bacterial, 8 specialized, 7 algal and 5 fungal records. They cited 48 distinct PMID strings and 35 distinct DOI strings. An article can have both identifiers. I assessed the 1992 and 1996 yeast papers below. The remaining citations still need individual assessment.
+I re-read the 6,315 files in 66 windows of up to 100 paths, checking each offset, ID and record kind against the initial inventory. At commit `11c6029fea`, 217 media had a structured PMID or DOI outside curation history. Of those, 175 lacked a target organism. These comprised 155 bacterial, 8 specialized, 7 algal and 5 fungal records. They cited 48 distinct PMID strings and 35 distinct DOI strings. An article can have both identifiers. I assessed the 1992 and 1996 yeast papers, the 2017 algal study and the 2024 Marvania genome paper below. The remaining citations still need individual assessment.
 
 ## PubMed stop and validation
 
@@ -41,6 +41,7 @@ I re-read the 6,315 files in 66 windows of up to 100 paths, checking each offset
 | [CultureMech:002162](data/normalized_yaml/archaea/halobacterium_medium.yaml) | [DSMZ 97](https://mediadive.dsmz.de/medium/97) | archaea 425 | 7 |
 | [CultureMech:015367](data/normalized_yaml/specialized/marine_thermococcus_medium.yaml) | [DSMZ 760](https://mediadive.dsmz.de/medium/760) | specialized 152 | 7 |
 | [CultureMech:015342](data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml) | [DSMZ 1537](https://mediadive.dsmz.de/medium/1537) | specialized 368 | 1 |
+| [CultureMech:000071](data/normalized_yaml/algae/eg_jm.yaml) | [CCAP EG:JM](https://www.ccap.ac.uk/wp-content/uploads/MR_EG_JM.pdf) | algae 144 | 1 |
 | [CultureMech:000117](data/normalized_yaml/algae/ppy.yaml) | [CCAP PPY](https://www.ccap.ac.uk/wp-content/uploads/MR_PPY.pdf) | algae 207 | 7 |
 | [CultureMech:010463](data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml) | [DSMZ 186](https://mediadive.dsmz.de/medium/186) | fungal 95 | 5 |
 
@@ -49,14 +50,15 @@ I re-read the 6,315 files in 66 windows of up to 100 paths, checking each offset
 - **JCM 25 and 30, 74 pairs.** I checked the [J25 strain table](https://mediadive.dsmz.de/strains/medium/J25?search=Saccharomyces%20cerevisiae&limit=100) and [J30 strain table](https://mediadive.dsmz.de/strains/medium/J30?search=Saccharomyces%20cerevisiae&limit=100), then each accepted strain’s own MediaDive page. Each numbered medium links back to that exact accession and has a positive “Growth observed” check in the same entry. I checked for modifications on both views. The quoted excerpt is the exact medium label. The collection number identifies the strain and NCBITaxon:4932 identifies the species. I left culture purity unset. JCM 666 was listed as rehydration fluid and was excluded.
 - **DSMZ 11, 97, 372, 760 and 1537, 32 pairs.** Each strain’s own DSMZ catalogue entry lists the medium. BacDive shows a positive growth result on the exact medium row. The excerpt names the medium and number. The adjacent Growth cell encodes Yes in the icon’s title and alt text. The explanation gives the row’s source number.
 - **DSMZ 186, 5 pairs.** The evidence is DSMZ’s stated cultivation conditions for the exact yeast accessions.
+- **CCAP EG:JM, 1 pair.** The [CCAP 251/1B maintenance entry](https://www.ccap.ac.uk/catalogue/strain-251-1b) links to the exact CCAP EG_JM recipe and reports other organisms present. I left culture type unset. The [genome study](https://doi.org/10.12688/wellcomeopenres.22468.1) also identifies the strain and names EG:JM. Its historical formulation remains unresolved. The current collection entry establishes the medium identity.
 - **CCAP PPY, 7 pairs.** I checked each collection number, scientific name, axenic status and serial maintenance statement. Each maintenance entry links to the recipe matching both local ingredient amounts. PPY is filed in the algae directory. The targets are freshwater ciliates.
 
 The tables and strain pages share catalogue provenance. They do not represent independent experiments. No growth rates or negative results were inferred. The bacterial directory includes the two JCM agar records used for yeast. The category and the medium names supplied no growth evidence.
 
-I compared the numbered recipes with MediaDive and the JCM recipes with the accessible RIKEN recipe pages. Direct RIKEN requests timed out and its alternate host returned HTTP 503. The 74 JCM observations cite retrievable MediaDive strain pages cached by the repository validator. I corrected the prefixed reference titles for 11, 97, 372 and J25 after the original files failed title validation. All original ingredients, evidence and history are preserved. I used the validated recipe writer and a round-trip comparison. The PubMed apply script attaches evidence to metrics and cannot represent these qualitative catalogue observations.
+I compared the numbered recipes with MediaDive and the JCM recipes with the accessible RIKEN recipe pages. Direct RIKEN requests timed out and its alternate host returned HTTP 503. The 74 JCM observations cite retrievable MediaDive strain pages cached by the repository validator. I corrected the prefixed reference titles for 11, 97, 372 and J25 after the original files failed title validation. On EG:JM I matched the existing article title to Crossref’s encoded ampersand and final punctuation after the original title failed validation. I checked the decoded wording against the article. All original ingredients, evidence and history are preserved. I used the validated recipe writer and a round-trip comparison. The PubMed apply script attaches evidence to metrics and cannot represent these qualitative catalogue observations.
 
 <details>
-<summary>View the 72 strain designations, primary catalogue links and 118 medium matches</summary>
+<summary>View the 73 strain designations, primary catalogue links and 119 medium matches</summary>
 
 Each medium links to the specific catalogue entry for its strain. Where the assembly is unresolved, the scientific name and collection number identify the strain.
 
@@ -79,6 +81,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 | *Lactiplantibacillus plantarum subsp. plantarum* | DSM 2601 | [DSMZ 11](https://bacdive.dsmz.de/strain/6493) | [GCA_001888655.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001888655.1/) |
 | *Lactiplantibacillus plantarum subsp. plantarum* | DSM 20174 | [DSMZ 11](https://bacdive.dsmz.de/strain/6629) | [GCA_014131735.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_014131735.1/) |
 | *Lactiplantibacillus plantarum subsp. plantarum* | DSM 20205 | [DSMZ 11](https://bacdive.dsmz.de/strain/6499) | [GCA_002749655.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002749655.1/) |
+| *Marvania coccoides* | CCAP 251/1B | [CCAP EG:JM](https://www.ccap.ac.uk/catalogue/strain-251-1b) | [GCA_963854735.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_963854735.1/) |
 | *Natrialba aegyptia* | DSM 13077 | [DSMZ 97](https://bacdive.dsmz.de/strain/5963), [DSMZ 372](https://bacdive.dsmz.de/strain/5963) | [GCA_000337535.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337535.1/) |
 | *Natrinema pallidum* | DSM 3751 | [DSMZ 97](https://bacdive.dsmz.de/strain/5889), [DSMZ 372](https://bacdive.dsmz.de/strain/5889) | [GCA_000337615.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337615.1/) |
 | *Saccharomyces cerevisiae* | DSM 4266 | [DSMZ 186 at pH 5](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4266) | Unresolved |
@@ -148,6 +151,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 - [DSM 11906](https://www.dsmz.de/collection/catalogue/details/culture/DSM-11906) has no assigned assembly because the taxon query for 71280 returned an empty object. For [DSM 10152](https://www.dsmz.de/collection/catalogue/details/culture/DSM-10152), [GCA_900012635.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900012635.1/) identifies isolate 1. I could not establish that this was GC 74. Both pairs qualify by strain.
 - The [DSM 28542 catalogue](https://www.dsmz.de/collection/catalogue/details/culture/DSM-28542) ties *Spiribacter curvatus* to UAH-SP71. For *Lactiplantibacillus plantarum* subsp. *plantarum*, I checked each DSM number separately. The assembly for [DSM 20205](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20205) names ATCC 8014. The other two assemblies name their DSM strains directly.
 - For medium 186, the verified assembly aliases are NRRL Y-8279 for [DSM 4394](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4394), NRRL Y-1140 for [DSM 70799](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70799) and CBS 1171 for [DSM 70449](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70449). [DSM 4266](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4266) is limited to its documented pH variant. I did not transfer the parental S288C genome to this descendant.
+- For CCAP 251/1B, [Table 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11833223/) identify the primary assembly GCA_963854735.1 and sequencing sample SAMEA12753646. [BioSamples](https://www.ebi.ac.uk/biosamples/samples/SAMEA12753646) identifies that sample as derived from [SAMEA12753552](https://www.ebi.ac.uk/biosamples/samples/SAMEA12753552), the voucher in the [assembly report](https://api.ncbi.nlm.nih.gov/datasets/v2/genome/accession/GCA_963854735.1/dataset_report). Both list CCAP251/1B and specimen Ox800021. I counted the strain once and omitted the alternate haplotype.
 - For the PPY strains, NCBI Datasets returned only SB210 or SB210-E for *Tetrahymena thermophila* and no assembly reports for *T. pyriformis* or *T. vorax*. I could not verify an exact genome match for any of these strains.
 
 ## REVIEW and rejections
@@ -165,6 +169,8 @@ The 7 PubMed proposals contain 0 REVIEW candidates. I held 18 other strain–med
 
 ### Other rejected leads
 
+- [Algal Cultures, p. 941](https://www.arrogantgenome.com/wp-content/uploads/2013/12/Polytoma_ptDNA.pdf#page=10) places *Chlamydomonas leiostraca* SAG 11-49 in Volvox medium. The cited method does not distinguish the [SAG](data/normalized_yaml/algae/volvox.yaml) and [UTEX](data/normalized_yaml/algae/Volvox_Medium.yaml) records. The [SAG strain catalogue](https://sagdb.uni-goettingen.de/detailedList.php?str_number=11-49) lists ESP Ag, a separate maintenance condition. I excluded both Volvox assignments.
+- The same methods section puts *Polytoma uvella* UTEX 964 in Polytomella medium. It gives percentages without specifying their basis or the hydration state of sodium acetate. I could not confirm equivalence with the [UTEX formulation](data/normalized_yaml/algae/Polytomella_Medium.yaml). The strain accession alone cannot resolve the formulation.
 - [MediaDB 399](data/normalized_yaml/fungal/yeast_mineral_medium_25_g_l_glucose.yaml) and [400](data/normalized_yaml/fungal/yeast_mineral_medium_7_9_g_l_ethanol.yaml) cite the same [1996 yeast study](https://repository.tudelft.nl/file/File_980a303e-e5c4-40e9-ae2c-d1efee438339?preview=1). Table 1 identifies T2-3D as a derivative of CBS 8066 and the GG strains as derivatives of T2-3D. I could not establish a collection accession or genome for the experimental strains. Using CBS 8066 would misattribute the observations to their ancestor.
 - [CCAP 211/79](https://www.ccap.ac.uk/catalogue/strain-211-79) and [211/141](https://www.ccap.ac.uk/catalogue/strain-211-141) name 3N-BBM+V. The [local record](data/normalized_yaml/algae/3n_bbm_v.yaml) lists only the trace-element stock at its stock concentrations. The [CCAP recipe](https://www.ccap.ac.uk/wp-content/uploads/MR_3N_BBM_V.pdf) uses that stock as one of several components. I excluded this parent from curation.
 - [CCAP 1224/5Y](https://www.ccap.ac.uk/catalogue/strain-1224-5y) lists EG. The [local formulation](data/normalized_yaml/algae/eg.yaml) omits the calcium chloride stock included in the [CCAP recipe](https://www.ccap.ac.uk/wp-content/uploads/MR_EG.pdf). I also excluded EG:JM entries from the EG review because those refer to a different medium.
@@ -182,6 +188,7 @@ Each command below passed schema, term and reference validation.
 | `just validate data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml` | 1 |
 | `just validate data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml` | 6 |
 | `just validate data/normalized_yaml/bacterial/mrs_medium.yaml` | 13 |
+| `just validate data/normalized_yaml/algae/eg_jm.yaml` | 2 |
 | `just validate data/normalized_yaml/algae/ppy.yaml` | 7 |
 | `just validate data/normalized_yaml/bacterial/ym_agar.yaml` | 43 |
 | `just validate data/normalized_yaml/bacterial/potato_dextrose_agar.yaml` | 37 |
@@ -196,15 +203,18 @@ Each command below passed schema, term and reference validation.
 | Including the bacterial record | 1,242 | 311 | 870 | 61 |
 | Including CCAP PPY and after the 760 scope correction | 1,249 | 311 | 877 | 61 |
 | JCM yeast observations and DSM 70478 on 186 | 1,324 | 311 | 952 | 61 |
+| CCAP 251/1B on EG:JM | 1,325 | 311 | 953 | 61 |
 
-**The 132 new MISSING_REFERENCE rows are all catalogue URLs.** The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
+**The 133 new MISSING_REFERENCE rows are all catalogue URLs.** They comprise 74 MediaDive, 32 BacDive, 19 DSMZ catalogue and 8 CCAP excerpts. The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
 
-- `.venv/bin/python .temp/audit_all.py` independently compared the edited records with the base revision and inventory. It verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 132 excerpts matched literally in the content of 86 identifier-specific cache files. The longest combined quotation was 18 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification script and caches are private worktree artifacts.
-- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 108 parent edges and suppressed all 10 variant-scoped edges.
-- `.venv/bin/python .temp/audit_report.py` matched the 72 strain rows to all 118 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
-- `just validate-strict --workers 3 --quiet --out .temp/verify/strict-jcm.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the final run with the JCM edits. Generated products are excluded from this branch.
+- `.venv/bin/python .temp/audit_all.py` independently compared the edited records with the base revision and inventory. It verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 133 excerpts matched literally in the content of 87 identifier-specific cache files. The longest combined quotation was 18 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification script and caches are private worktree artifacts.
+- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 109 parent edges and suppressed all 10 variant-scoped edges.
+- `.venv/bin/python .temp/audit_report.py` matched the 73 strain rows to all 119 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
+- `just validate-strict --workers 3 --quiet --out .temp/verify/strict-marv.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed on the EG:JM run. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the run with EG:JM. Generated products are excluded from this branch.
 - Both merge checks exited 1. `just verify-merges` found 1,246 name conflicts and 3,286 fingerprint issues in the unchanged merge files. `just audit-merge-freshness --list` compared 6,325 tracked records with 10,786 freshly derived records. Of 15,062 differences, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. Both totals matched the earlier checks before the PPY and JCM additions. I left tracked merge files untouched.
 - `git diff --check 3d84470ad9` passed. Shared-library lookups did not yield a verified copy. I retained public source captures in the worktree without publishing a separate library copy.
+
+The two merge checks are being repeated for EG:JM.
 
 ## Open decisions
 
