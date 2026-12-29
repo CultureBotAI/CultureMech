@@ -289,10 +289,13 @@ def test_applied_batch_has_exact_hashes_and_independent_semantic_inversion():
     folder = ROOT / "reports/ingredient_concentration_curation/20261007-medium-stock-boundaries"
     plan = json.loads((folder / "plan.json").read_text())
     audit = audit_module()
+    from audit_variant_ingredient_successor import restore_before
+
     assert [r["medium_id"] for r in plan["records"]] == list(repair.CHAINS)
     for item in plan["records"]:
         before = repair.load_yaml(item["before_text"])
-        raw = (ROOT / item["path"]).read_bytes()
+        # Accept only audited, registered successors of this batch's exact result.
+        raw = restore_before((ROOT / item["path"]).read_bytes(), item["path"])
         assert repair.sha(raw) == item["after_sha256"]
         assert repair.sha(item["before_text"].encode()) == item["before_sha256"]
         after = repair.load_yaml(raw)

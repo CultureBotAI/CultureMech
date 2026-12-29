@@ -165,7 +165,9 @@ def restore_registered_before(raw, path):
 
 
 def restore_before(raw, path):
-    """Audit the current completeness layer, then this earlier registered layer."""
+    """Audit the growth example layer, then completeness, then this earlier layer."""
+    from audit_growth_example_successor import restore_before as restore_growth
     from audit_variant_completeness_successor import restore_before as restore_completeness
 
-    return restore_registered_before(restore_completeness(raw, path), path)
+    raw = restore_completeness(restore_growth(raw, path), path)
+    return restore_registered_before(raw, path)
