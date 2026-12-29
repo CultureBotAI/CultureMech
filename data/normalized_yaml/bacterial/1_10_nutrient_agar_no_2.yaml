@@ -139,6 +139,19 @@ preparation_steps:
   description: Adjust pH to 7.0-7.2.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Bradyrhizobium oligotrophicum
+  strain: DSM 12412
+  term:
+    id: NCBITaxon:1245469
+    label: Bradyrhizobium oligotrophicum S58
+  genome_assembly_id:
+  - GCF_000344805.1
+  evidence:
+  - reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-12412
+    supports: SUPPORT
+    snippet: Medium 952, 28°C
+    explanation: DSMZ lists 952 as one of two alternative media for DSM 12412 (S58).
 curation_history:
 - timestamp: '2026-01-26T17:53:12.884504Z'
   curator: mediadive-import
@@ -181,6 +194,13 @@ curation_history:
     ingredients[2].concentration: {"unit": "G_PER_L", "value": "0.5"} -> {"unit":
     "G_PER_L", "value": "0.5"} (evidence_only); ingredients[3].concentration: {"unit":
     "G_PER_L", "value": "20"} -> {"unit": "G_PER_L", "value": "20"} (evidence_only)'
+- timestamp: '2026-12-29T02:09:56.608764+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 12412 with catalogue evidence for medium 952. Matched the assembly by
+    strain designation S58. Corrected the existing reference title to match the verified
+    MediaDive response.
+  source: DSMZ strain catalogue and NCBI Datasets
 kg_microbe_match: mediadive.medium:101
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_952_1_10_NUTRIENT_AGAR_NO.2.yaml
@@ -191,9 +211,11 @@ variant_children:
     matching DSMZ medium source.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/952
-  title: 'MediaDive medium 952: 1/10 NUTRIENT AGAR NO.2'
+  title: '1/10 NUTRIENT AGAR NO.2'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=e9d798f2eb4826d29434f9c4e2555cfc14fd70feb20d4b1cb2a51fbec803480e;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium952.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_000344805.1/
+  notes: NCBI Datasets lists S58 for GCF_000344805.1. DSMZ identifies S58 as DSM 12412.
