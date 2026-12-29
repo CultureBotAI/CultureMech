@@ -1,8 +1,8 @@
 # Slice C growth evidence
 
-The collection review added **43 supported strain–medium pairs across 7 normalized records** on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The pairs cover **36 distinct strains** from DSMZ (29) and CCAP (7). NCBI Datasets confirmed 25 distinct assemblies for 31 pairs. All 43 have scientific names and collection numbers. Ten observations apply only to one of 8 named variants. The other 33 support the parent medium.
+**118 verified strain–medium pairs across 9 normalized records.** These cover 72 strain designations (35 JCM, 30 DSM and 7 CCAP) after consolidating documented aliases. All 118 have scientific names and collection numbers. I verified 25 distinct assemblies for 33 pairs. Ten observations are restricted to eight named variants. The other 108 support the parent medium.
 
-The PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 11 collection leads in REVIEW below are excluded from the count. This is a partial search of slice C.
+This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 18 leads in REVIEW are excluded from the counts.
 
 ## Coverage
 
@@ -19,6 +19,10 @@ I used the proposal script’s sorted paths and zero-based offsets, then classif
 
 The bacterial directory contained 14,333 paths. Offset 14333 is the exclusive end. Offsets 9600–10075 are all standalone solutions. A solution identifier cannot establish use of a complete medium.
 
+### Local citation screen
+
+I re-read the 6,315 files in 66 windows of up to 100 paths, checking each offset, ID and record kind against the initial inventory. At commit `11c6029fea`, 217 media had a structured PMID or DOI outside curation history. Of those, 175 lacked a target organism. These comprised 155 bacterial, 8 specialized, 7 algal and 5 fungal records. They cited 48 distinct PMID strings and 35 distinct DOI strings. An article can have both identifiers. This is a source index only. I inspected the 1992 yeast study below, and the other citations still need individual assessment.
+
 ## PubMed stop and validation
 
 - Ran `just propose-growth --category bacterial --offset 9600 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty` once with a local response monitor. Stopped on repeated empty result lists after 30 parsed ESearch replies with zero hits. These were valid zero-count results. PubMed returned no HTTP 429 during this run. Seven empty proposals were written for offsets 9600–9606. Offset 9607 was interrupted (exit 130). The batch is incomplete and the shared endpoint remains stopped.
@@ -30,67 +34,112 @@ The bacterial directory contained 14,333 paths. Offset 14333 is the exclusive en
 
 | Normalized record | Medium | Category and offset | Pairs |
 | --- | --- | --- | ---: |
-| [CultureMech:002162](data/normalized_yaml/archaea/halobacterium_medium.yaml) | [DSMZ 97](https://mediadive.dsmz.de/strains/medium/97) | archaea 425 | 7 |
-| [CultureMech:001474](data/normalized_yaml/archaea/halobacteria_medium.yaml) | [DSMZ 372](https://mediadive.dsmz.de/strains/medium/372) | archaea 419 | 14 |
-| [CultureMech:015367](data/normalized_yaml/specialized/marine_thermococcus_medium.yaml) | [DSMZ 760](https://mediadive.dsmz.de/strains/medium/760) | specialized 152 | 7 |
-| [CultureMech:015342](data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml) | [DSMZ 1537](https://mediadive.dsmz.de/strains/medium/1537) | specialized 368 | 1 |
-| [CultureMech:010463](data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml) | [DSMZ 186](https://mediadive.dsmz.de/medium/186) | fungal 95 | 4 |
 | [CultureMech:000647](data/normalized_yaml/bacterial/mrs_medium.yaml) | [DSMZ 11](https://mediadive.dsmz.de/medium/11) | bacterial 12347 | 3 |
+| [CultureMech:002667](data/normalized_yaml/bacterial/potato_dextrose_agar.yaml) | [JCM 30](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=30) | bacterial 12756 | 37 |
+| [CultureMech:002617](data/normalized_yaml/bacterial/ym_agar.yaml) | [JCM 25](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=25) | bacterial 14265 | 37 |
+| [CultureMech:001474](data/normalized_yaml/archaea/halobacteria_medium.yaml) | [DSMZ 372](https://mediadive.dsmz.de/medium/372) | archaea 419 | 14 |
+| [CultureMech:002162](data/normalized_yaml/archaea/halobacterium_medium.yaml) | [DSMZ 97](https://mediadive.dsmz.de/medium/97) | archaea 425 | 7 |
+| [CultureMech:015367](data/normalized_yaml/specialized/marine_thermococcus_medium.yaml) | [DSMZ 760](https://mediadive.dsmz.de/medium/760) | specialized 152 | 7 |
+| [CultureMech:015342](data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml) | [DSMZ 1537](https://mediadive.dsmz.de/medium/1537) | specialized 368 | 1 |
 | [CultureMech:000117](data/normalized_yaml/algae/ppy.yaml) | [CCAP PPY](https://www.ccap.ac.uk/wp-content/uploads/MR_PPY.pdf) | algae 207 | 7 |
+| [CultureMech:010463](data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml) | [DSMZ 186](https://mediadive.dsmz.de/medium/186) | fungal 95 | 5 |
 
-For the 36 DSM pairs I verified the medium number in each strain’s own DSMZ catalogue entry. For 32 pairs I also checked that the BacDive table showed an explicit positive growth result in the exact medium row. The excerpt names the medium and number. The adjacent Growth cell encodes Yes in the icon’s title and alt text. The explanation gives the row’s source number. For the 4 yeast pairs, the evidence is DSMZ’s stated cultivation conditions. These resources share DSMZ provenance and do not represent independent experiments. No growth rates or negative results were inferred.
+### How the evidence was checked
 
-The 7 CCAP entries identify axenic strains maintained by serial subculture. I checked each page’s collection number and scientific name, then verified the maintenance statement and PPY link in the same conditions entry. Both ingredient amounts match the linked CCAP recipe. PPY is filed in the algae directory at offset 207. The targets are freshwater ciliates.
+- **JCM 25 and 30, 74 pairs.** I checked the [J25 strain table](https://mediadive.dsmz.de/strains/medium/J25?search=Saccharomyces%20cerevisiae&limit=100) and [J30 strain table](https://mediadive.dsmz.de/strains/medium/J30?search=Saccharomyces%20cerevisiae&limit=100), then each accepted strain’s own MediaDive page. Each numbered medium links back to that exact accession and has a positive “Growth observed” check in the same entry. I checked for modifications on both views. The quoted excerpt is the exact medium label. The collection number identifies the strain and NCBITaxon:4932 identifies the species. I left culture purity unset. JCM 666 was listed as rehydration fluid and was excluded.
+- **DSMZ 11, 97, 372, 760 and 1537, 32 pairs.** Each strain’s own DSMZ catalogue entry lists the medium. BacDive shows a positive growth result on the exact medium row. The excerpt names the medium and number. The adjacent Growth cell encodes Yes in the icon’s title and alt text. The explanation gives the row’s source number.
+- **DSMZ 186, 5 pairs.** The evidence is DSMZ’s stated cultivation conditions for the exact yeast accessions.
+- **CCAP PPY, 7 pairs.** I checked each collection number, scientific name, axenic status and serial maintenance statement. Each maintenance entry links to the recipe matching both local ingredient amounts. PPY is filed in the algae directory. The targets are freshwater ciliates.
 
-I checked the six DSMZ formulations against the numbered MediaDive records. I corrected the prefixed medium reference titles for 11, 97 and 372 after the original files failed title validation. The changes preserve all original ingredients, evidence and history. I used the validated recipe writer with a round-trip comparison for the URL-backed entries. The PubMed apply script attaches evidence to metrics and cannot represent these qualitative observations.
+The tables and strain pages share catalogue provenance. They do not represent independent experiments. No growth rates or negative results were inferred. The bacterial directory includes the two JCM agar records used for yeast. The category and the medium names supplied no growth evidence.
+
+I compared the numbered recipes with MediaDive and the JCM recipes with the accessible RIKEN recipe pages. Direct RIKEN requests timed out and its alternate host returned HTTP 503. The 74 JCM observations cite retrievable MediaDive strain pages cached by the repository validator. I corrected the prefixed reference titles for 11, 97, 372 and J25 after the original files failed title validation. All original ingredients, evidence and history are preserved. I used the validated recipe writer and a round-trip comparison. The PubMed apply script attaches evidence to metrics and cannot represent these qualitative catalogue observations.
 
 <details>
-<summary>View all 36 strains, their supporting catalogue entries and the 43 medium matches</summary>
+<summary>View the 72 strain designations, primary catalogue links and 118 medium matches</summary>
 
-Each collection number links to the source for that strain. Where the assembly is unresolved, the scientific name and collection number identify the strain.
+Each medium links to the specific catalogue entry for its strain. Where the assembly is unresolved, the scientific name and collection number identify the strain.
 
-| Scientific name | Collection entry | Supported medium or variant | Verified assembly |
+| Scientific name | Strain | Supported medium or variant | Verified assembly |
 | --- | --- | --- | --- |
-| *Haloarcula argentinensis* | [DSM 12282](https://bacdive.dsmz.de/strain/5906) | DSMZ 372 | [GCA_000336895.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000336895.1/) |
-| *Haloarcula hispanica* | [DSM 4426](https://bacdive.dsmz.de/strain/5900) | DSMZ 372 | [GCA_000223905.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000223905.1/) |
-| *Haloarcula japonica* | [DSM 6131](https://bacdive.dsmz.de/strain/5905) | DSMZ 372 | [GCA_000336635.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000336635.1/) |
-| *Haloarcula marismortui* | [DSM 3752](https://bacdive.dsmz.de/strain/5904) | DSMZ 97, DSMZ 372 | [GCA_000011085.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000011085.1/) |
-| *Haloarcula quadrata* | [DSM 11927](https://bacdive.dsmz.de/strain/5907) | DSMZ 372, static | [GCA_003634715.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003634715.1/) |
-| *Haloarcula vallismortis* | [DSM 3756](https://bacdive.dsmz.de/strain/5903) | DSMZ 97, DSMZ 372 | [GCA_000337775.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337775.1/) |
-| *Halobacterium noricense* | [DSM 15987](https://bacdive.dsmz.de/strain/5915) | DSMZ 372, liquid and static | [GCA_021233435.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_021233435.1/) |
-| *Halobacterium salinarum* | [DSM 3754](https://bacdive.dsmz.de/strain/5912) | DSMZ 372 | [GCA_008124605.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_008124605.1/) |
-| *Halococcus morrhuae* | [DSM 1308](https://bacdive.dsmz.de/strain/5917) | DSMZ 97, DSMZ 372 | Unresolved |
-| *Haloferax mediterranei* | [DSM 1411](https://bacdive.dsmz.de/strain/5932) | DSMZ 372 | [GCA_005406325.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_005406325.1/) |
-| *Haloferax volcanii* | [DSM 3757](https://bacdive.dsmz.de/strain/5933) | DSMZ 97, DSMZ 372 | [GCA_000025685.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000025685.1/) |
-| *Halorubrum saccharovorum* | [DSM 1137](https://bacdive.dsmz.de/strain/5938) | DSMZ 97, DSMZ 372 | [GCA_000337915.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337915.1/) |
-| *Kluyveromyces lactis* | [DSM 4394](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4394) | DSMZ 186 | [GCA_030564225.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_030564225.1/) |
-| *Kluyveromyces lactis var. lactis* | [DSM 70799](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70799) | DSMZ 186 | [GCA_000002515.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000002515.1/) |
-| *Lactiplantibacillus plantarum subsp. plantarum* | [DSM 20174](https://bacdive.dsmz.de/strain/6629) | DSMZ 11 | [GCA_014131735.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_014131735.1/) |
-| *Lactiplantibacillus plantarum subsp. plantarum* | [DSM 20205](https://bacdive.dsmz.de/strain/6499) | DSMZ 11 | [GCA_002749655.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002749655.1/) |
-| *Lactiplantibacillus plantarum subsp. plantarum* | [DSM 2601](https://bacdive.dsmz.de/strain/6493) | DSMZ 11 | [GCA_001888655.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001888655.1/) |
-| *Natrialba aegyptia* | [DSM 13077](https://bacdive.dsmz.de/strain/5963) | DSMZ 97, DSMZ 372 | [GCA_000337535.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337535.1/) |
-| *Natrinema pallidum* | [DSM 3751](https://bacdive.dsmz.de/strain/5889) | DSMZ 97, DSMZ 372 | [GCA_000337615.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337615.1/) |
-| *Saccharomyces cerevisiae* | [DSM 4266](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4266) | DSMZ 186 at pH 5 | Unresolved |
-| *Saccharomyces cerevisiae* | [DSM 70449](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70449) | DSMZ 186 | [GCA_900178425.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900178425.1/) |
-| *Spiribacter curvatus* | [DSM 28542](https://bacdive.dsmz.de/strain/131405) | DSMZ 1537 | [GCA_000485905.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000485905.1/) |
-| *Tetrahymena pyriformis* | [CCAP 1630/1W](https://www.ccap.ac.uk/catalogue/strain-1630-1w) | CCAP PPY | Unresolved |
-| *Tetrahymena thermophila* | [CCAP 1630/1M](https://www.ccap.ac.uk/catalogue/strain-1630-1M) | CCAP PPY | Unresolved |
-| *Tetrahymena thermophila* | [CCAP 1630/1P](https://www.ccap.ac.uk/catalogue/strain-1630-1p) | CCAP PPY | Unresolved |
-| *Tetrahymena thermophila* | [CCAP 1630/1Q](https://www.ccap.ac.uk/catalogue/strain-1630-1Q) | CCAP PPY | Unresolved |
-| *Tetrahymena thermophila* | [CCAP 1630/1U](https://www.ccap.ac.uk/catalogue/strain-1630-1u) | CCAP PPY | Unresolved |
-| *Tetrahymena thermophila* | [CCAP 1630/4A](https://www.ccap.ac.uk/catalogue/strain-1630-4a) | CCAP PPY | Unresolved |
-| *Tetrahymena vorax* | [CCAP 1630/3C](https://www.ccap.ac.uk/catalogue/strain-1630-3C) | CCAP PPY | Unresolved |
-| *Thermococcus acidaminovorans* | [DSM 11906](https://bacdive.dsmz.de/strain/16870) | DSMZ 760 at pH 7.5 | Unresolved |
-| *Thermococcus alcaliphilus* | [DSM 10322](https://bacdive.dsmz.de/strain/16867) | DSMZ 760 at pH 7.0–7.5 | [GCA_024054535.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_024054535.1/) |
-| *Thermococcus bergensis* | [DSM 27149](https://bacdive.dsmz.de/strain/169463) | DSMZ 760 at pH 7.0 | [GCA_020386975.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_020386975.1/) |
-| *Thermococcus chitonophagus* | [DSM 10152](https://bacdive.dsmz.de/strain/16866) | DSMZ 760 at pH 6.5–6.7 | Unresolved |
-| *Thermococcus coalescens* | [DSM 16538](https://bacdive.dsmz.de/strain/16886) | DSMZ 760 at pH 6.5 | [GCA_055392585.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055392585.1/) |
-| *Thermococcus gammatolerans* | [DSM 15229](https://bacdive.dsmz.de/strain/16885) | DSMZ 760 at pH 6.5 | [GCA_000022365.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000022365.1/) |
-| *Thermococcus gorgonarius* | [DSM 10395](https://bacdive.dsmz.de/strain/16872) | DSMZ 760 at pH 6.5 | [GCA_002214385.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002214385.1/) |
+| *Haloarcula argentinensis* | DSM 12282 | [DSMZ 372](https://bacdive.dsmz.de/strain/5906) | [GCA_000336895.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000336895.1/) |
+| *Haloarcula hispanica* | DSM 4426 | [DSMZ 372](https://bacdive.dsmz.de/strain/5900) | [GCA_000223905.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000223905.1/) |
+| *Haloarcula japonica* | DSM 6131 | [DSMZ 372](https://bacdive.dsmz.de/strain/5905) | [GCA_000336635.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000336635.1/) |
+| *Haloarcula marismortui* | DSM 3752 | [DSMZ 97](https://bacdive.dsmz.de/strain/5904), [DSMZ 372](https://bacdive.dsmz.de/strain/5904) | [GCA_000011085.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000011085.1/) |
+| *Haloarcula quadrata* | DSM 11927 | [DSMZ 372, static](https://bacdive.dsmz.de/strain/5907) | [GCA_003634715.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003634715.1/) |
+| *Haloarcula vallismortis* | DSM 3756 | [DSMZ 97](https://bacdive.dsmz.de/strain/5903), [DSMZ 372](https://bacdive.dsmz.de/strain/5903) | [GCA_000337775.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337775.1/) |
+| *Halobacterium noricense* | DSM 15987 | [DSMZ 372, liquid and static](https://bacdive.dsmz.de/strain/5915) | [GCA_021233435.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_021233435.1/) |
+| *Halobacterium salinarum* | DSM 3754 | [DSMZ 372](https://bacdive.dsmz.de/strain/5912) | [GCA_008124605.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_008124605.1/) |
+| *Halococcus morrhuae* | DSM 1308 | [DSMZ 97](https://bacdive.dsmz.de/strain/5917), [DSMZ 372](https://bacdive.dsmz.de/strain/5917) | Unresolved |
+| *Haloferax mediterranei* | DSM 1411 | [DSMZ 372](https://bacdive.dsmz.de/strain/5932) | [GCA_005406325.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_005406325.1/) |
+| *Haloferax volcanii* | DSM 3757 | [DSMZ 97](https://bacdive.dsmz.de/strain/5933), [DSMZ 372](https://bacdive.dsmz.de/strain/5933) | [GCA_000025685.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000025685.1/) |
+| *Halorubrum saccharovorum* | DSM 1137 | [DSMZ 97](https://bacdive.dsmz.de/strain/5938), [DSMZ 372](https://bacdive.dsmz.de/strain/5938) | [GCA_000337915.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337915.1/) |
+| *Kluyveromyces lactis* | DSM 4394 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4394) | [GCA_030564225.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_030564225.1/) |
+| *Kluyveromyces lactis var. lactis* | DSM 70799 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70799) | [GCA_000002515.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000002515.1/) |
+| *Lactiplantibacillus plantarum subsp. plantarum* | DSM 2601 | [DSMZ 11](https://bacdive.dsmz.de/strain/6493) | [GCA_001888655.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001888655.1/) |
+| *Lactiplantibacillus plantarum subsp. plantarum* | DSM 20174 | [DSMZ 11](https://bacdive.dsmz.de/strain/6629) | [GCA_014131735.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_014131735.1/) |
+| *Lactiplantibacillus plantarum subsp. plantarum* | DSM 20205 | [DSMZ 11](https://bacdive.dsmz.de/strain/6499) | [GCA_002749655.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002749655.1/) |
+| *Natrialba aegyptia* | DSM 13077 | [DSMZ 97](https://bacdive.dsmz.de/strain/5963), [DSMZ 372](https://bacdive.dsmz.de/strain/5963) | [GCA_000337535.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337535.1/) |
+| *Natrinema pallidum* | DSM 3751 | [DSMZ 97](https://bacdive.dsmz.de/strain/5889), [DSMZ 372](https://bacdive.dsmz.de/strain/5889) | [GCA_000337615.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000337615.1/) |
+| *Saccharomyces cerevisiae* | DSM 4266 | [DSMZ 186 at pH 5](https://www.dsmz.de/collection/catalogue/details/culture/DSM-4266) | Unresolved |
+| *Saccharomyces cerevisiae* | DSM 70449 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70449), [JCM 25](https://mediadive.dsmz.de/strains/view/DSM%2070449), [JCM 30](https://mediadive.dsmz.de/strains/view/DSM%2070449) | [GCA_900178425.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900178425.1/) |
+| *Saccharomyces cerevisiae* | DSM 70478 | [DSMZ 186](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70478), [JCM 25](https://mediadive.dsmz.de/strains/view/DSM%2070478), [JCM 30](https://mediadive.dsmz.de/strains/view/DSM%2070478) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 1499 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%201499), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%201499) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 1817 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%201817), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%201817) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 1818 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%201818), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%201818) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 1819 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%201819), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%201819) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2214 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202214), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202214) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2215 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202215), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202215) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2216 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202216), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202216) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2217 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202217), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202217) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2219 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202219), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202219) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2222 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202222), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202222) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2327 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202327), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202327) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2328 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202328), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202328) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2329 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202329), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202329) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2330 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202330), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202330) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2331 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202331), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202331) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 2985 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%202985), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%202985) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3529 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203529), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203529) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3530 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203530), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203530) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3532 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203532), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203532) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3533 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203533), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203533) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3548 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203548), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203548) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3559 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203559), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203559) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3563 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203563), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203563) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 3582 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%203582), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%203582) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 5710 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%205710), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%205710) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 5917 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%205917), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%205917) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 5918 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%205918), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%205918) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 17248 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2017248), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2017248) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 17249 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2017249), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2017249) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 21857 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2021857), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2021857) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 21972 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2021972), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2021972) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 21974 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2021974), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2021974) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 21984 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2021984), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2021984) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 21985 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2021985), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2021985) | Unresolved |
+| *Saccharomyces cerevisiae* | JCM 21998 | [JCM 25](https://mediadive.dsmz.de/strains/view/JCM%2021998), [JCM 30](https://mediadive.dsmz.de/strains/view/JCM%2021998) | Unresolved |
+| *Spiribacter curvatus* | DSM 28542 | [DSMZ 1537](https://bacdive.dsmz.de/strain/131405) | [GCA_000485905.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000485905.1/) |
+| *Tetrahymena pyriformis* | CCAP 1630/1W | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-1w) | Unresolved |
+| *Tetrahymena thermophila* | CCAP 1630/1M | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-1M) | Unresolved |
+| *Tetrahymena thermophila* | CCAP 1630/1P | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-1p) | Unresolved |
+| *Tetrahymena thermophila* | CCAP 1630/1Q | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-1Q) | Unresolved |
+| *Tetrahymena thermophila* | CCAP 1630/1U | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-1u) | Unresolved |
+| *Tetrahymena thermophila* | CCAP 1630/4A | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-4a) | Unresolved |
+| *Tetrahymena vorax* | CCAP 1630/3C | [CCAP PPY](https://www.ccap.ac.uk/catalogue/strain-1630-3C) | Unresolved |
+| *Thermococcus acidaminovorans* | DSM 11906 | [DSMZ 760 at pH 7.5](https://bacdive.dsmz.de/strain/16870) | Unresolved |
+| *Thermococcus alcaliphilus* | DSM 10322 | [DSMZ 760 at pH 7.0–7.5](https://bacdive.dsmz.de/strain/16867) | [GCA_024054535.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_024054535.1/) |
+| *Thermococcus bergensis* | DSM 27149 | [DSMZ 760 at pH 7.0](https://bacdive.dsmz.de/strain/169463) | [GCA_020386975.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_020386975.1/) |
+| *Thermococcus chitonophagus* | DSM 10152 | [DSMZ 760 at pH 6.5–6.7](https://bacdive.dsmz.de/strain/16866) | Unresolved |
+| *Thermococcus coalescens* | DSM 16538 | [DSMZ 760 at pH 6.5](https://bacdive.dsmz.de/strain/16886) | [GCA_055392585.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055392585.1/) |
+| *Thermococcus gammatolerans* | DSM 15229 | [DSMZ 760 at pH 6.5](https://bacdive.dsmz.de/strain/16885) | [GCA_000022365.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000022365.1/) |
+| *Thermococcus gorgonarius* | DSM 10395 | [DSMZ 760 at pH 6.5](https://bacdive.dsmz.de/strain/16872) | [GCA_002214385.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002214385.1/) |
 
 </details>
 
 ### Strain and variant decisions
+
+- The two JCM tables each list 38 *Saccharomyces cerevisiae* accessions. I accepted 35 JCM numbers and two DSM records with documented JCM aliases. [DSM 70449](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70449) is JCM 7255 and CBS 1171. [DSM 70478](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70478) is JCM 2220 and CBS 400. I retained each DSM number across all three media. The aliases are not counted again. The CBS 1171 assembly names that strain directly. My NCBI Datasets queries did not establish another exact assembly for these observations. The 72 identifiers count documented strain designations, without assuming that all deposits are genetically distinct.
 
 - [DSM 15987](https://www.dsmz.de/collection/catalogue/details/culture/DSM-15987) is limited to a liquid, static variant of 372. [DSM 11927](https://www.dsmz.de/collection/catalogue/details/culture/DSM-11927) is limited to a static variant. Each target links to its variant. Neither adds a positive assertion on the unrestricted parent.
 - The entries preserve poor growth on agar for DSM 3752 and the supplier qualifications for DSM 3754, DSM 1411 and DSM 11927.
@@ -103,12 +152,16 @@ Each collection number links to the source for that strain. Where the assembly i
 
 ## REVIEW and rejections
 
-The 7 PubMed proposals contain 0 REVIEW candidates. Four DSMZ leads, four UTEX leads and three CCAP leads remain in REVIEW.
+The 7 PubMed proposals contain 0 REVIEW candidates. I held 18 other strain–medium leads for review. These include 7 DSMZ, 4 UTEX, 3 CCAP, 2 JCM and 2 paper-based matches.
 
 - DSMZ 97 with DSM 1411, DSM 11927 or DSM 3754 remains in REVIEW. MediaDive lists these strains, but their current DSMZ catalogue entries list only 372. BacDive also omits 97 for DSM 1411. An omitted listing does not establish failure to grow.
 - DSM 1308 on DSMZ 146 remains in REVIEW. The catalogue supports the numbered medium. The local [record](data/normalized_yaml/archaea/halococcus_medium.yaml) carries component stock amounts as if they were final, whereas the [source](https://mediadive.dsmz.de/rest/medium/146) separates three stocks. I left this discrepancy for formulation review.
 - UTEX returned HTTP 429 on the strain and medium pages. I stopped retrieval. The indexed leads for *Chlamydomonas reinhardtii* were [LB 2607](https://utex.org/products/utex-lb-2607) and [LB 2608](https://utex.org/products/utex-lb-2608) on [Modified Bold 3N](data/normalized_yaml/algae/Modified_Bolds_3N_Medium.yaml), plus [2247](https://utex.org/products/utex-2247) and [B 2246](https://utex.org/products/utex-b-2246) on [P49](data/normalized_yaml/algae/P49_Medium.yaml). No verified source cache was obtained for these claims. The P49 leads also describe agar slants, requiring a variant of the liquid parent if confirmed.
 - CCAP [1630/1C](https://www.ccap.ac.uk/catalogue/strain-1630-1c), [1630/1S](https://www.ccap.ac.uk/catalogue/strain-1630-1s) and [1630/2](https://www.ccap.ac.uk/catalogue/strain-1630-2) list PPY but point to the legacy `/media/documents/PPY.pdf` path. The HTTPS check returned 404. I left these out because I could not confirm the linked version.
+- [DSM 11906](https://bacdive.dsmz.de/strain/16870) and [DSM 10322](https://bacdive.dsmz.de/strain/16867) on [DSMZ 926](data/normalized_yaml/archaea/alkaliphilic_thermococcus_medium.yaml) are BacDive positives. Their current DSMZ entries specify 760, with 514 listed only as a component. I did not resolve this difference.
+- [DSM 10152](https://bacdive.dsmz.de/strain/16866) has support for 766. In the [local record](data/normalized_yaml/archaea/thermococcus_chitinophagus_medium.yaml), 19 ingredients unique to two constituent stocks match their stock amounts instead of their contributions to the final medium. The [source](https://mediadive.dsmz.de/rest/medium/766) separates those stocks from the main recipe. The formulation needs review. I did not count the constituent media as growth observations.
+- DSM 70424 appears on the two JCM medium tables. I could not corroborate a JCM accession in its [DSMZ alias list](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70424). I held both leads to avoid a possible duplicate.
+- *Saccharomyces cerevisiae* CBS 8066 has explicit glucose and ethanol control observations in [Verduyn et al. (1992)](https://doi.org/10.1002/yea.320080703). I inspected the [TU Delft copy](https://repository.tudelft.nl/file/File_025a63db-3c03-4a9d-b18c-d37a795e6cad), printed p. 502 and Table 3 on p. 510. The printed molybdate formula and the database dose remain unreconciled in [MediaDB 397](data/normalized_yaml/fungal/yeast_mineral_medium_10_g_l_glucose.yaml) and [398](data/normalized_yaml/fungal/yeast_mineral_medium_7_5_g_l_ethanol.yaml). I left both matches in review and did not transfer the benzoate treatments to the basal recipes.
 
 ### Other rejected leads
 
@@ -126,9 +179,11 @@ Each command below passed schema, term and reference validation.
 | `just validate data/normalized_yaml/archaea/halobacteria_medium.yaml` | 29 |
 | `just validate data/normalized_yaml/specialized/marine_thermococcus_medium.yaml` | 14 |
 | `just validate data/normalized_yaml/specialized/spiribacter_medium_830_12_marine_salts.yaml` | 1 |
-| `just validate data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml` | 5 |
+| `just validate data/normalized_yaml/fungal/universal_medium_for_yeasts_ym.yaml` | 6 |
 | `just validate data/normalized_yaml/bacterial/mrs_medium.yaml` | 13 |
 | `just validate data/normalized_yaml/algae/ppy.yaml` | 7 |
+| `just validate data/normalized_yaml/bacterial/ym_agar.yaml` | 43 |
+| `just validate data/normalized_yaml/bacterial/potato_dextrose_agar.yaml` | 37 |
 
 `just validate-growth` exited 0 at each checkpoint.
 
@@ -139,13 +194,14 @@ Each command below passed schema, term and reference validation.
 | Specialized and yeast records | 1,239 | 311 | 867 | 61 |
 | Including the bacterial record | 1,242 | 311 | 870 | 61 |
 | Including CCAP PPY and after the 760 scope correction | 1,249 | 311 | 877 | 61 |
+| JCM yeast observations and DSM 70478 on 186 | 1,324 | 311 | 952 | 61 |
 
-**The 57 new MISSING_REFERENCE rows are all catalogue URLs.** The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
+**The 132 new MISSING_REFERENCE rows are all catalogue URLs.** The [growth validator](scripts/validate_evidence_references.py) recognizes PMID and DOI syntax only. Its exit status cannot certify these URL snippets. I left the validator and baseline intact.
 
-- `.venv/bin/python .temp/audit_all.py` independently compared the edited records with the base revision and inventory. It verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 57 excerpts matched literally in the content of 48 identifier-specific cache files. The longest combined quotation was 18 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification script and caches are private worktree artifacts.
-- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 33 parent edges and suppressed all 10 variant-scoped edges.
-- `just validate-strict --workers 3 --quiet --out .temp/verify/strict-scoped.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the run with PPY. The subsequent 760 scope correction left all identifiers and labels unchanged. Generated products are excluded from this branch.
-- `just verify-merges` failed on the unchanged derived layer with 1,246 name conflicts and 3,286 fingerprint issues. Before the PPY addition, both runs of `just audit-merge-freshness --list` detected 15,062 differences. Of these, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. I left tracked merge files untouched.
+- `.venv/bin/python .temp/audit_all.py` independently compared the edited records with the base revision and inventory. It verified the source medium numbers, collection designations, NCBI labels, assembly aliases, evidence and variant links. All 132 excerpts matched literally in the content of 86 identifier-specific cache files. The longest combined quotation was 18 words per URL. The TSV comparison preserved all 1,192 baseline rows and matched the new rows one-for-one by path, excerpt and URL. The verification script and caches are private worktree artifacts.
+- `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 108 parent edges and suppressed all 10 variant-scoped edges.
+- `just validate-strict --workers 3 --quiet --out .temp/verify/strict-jcm.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the run with PPY. A further product check is running for the JCM edits. Generated products are excluded from this branch.
+- `just verify-merges` failed on the unchanged derived layer with 1,246 name conflicts and 3,286 fingerprint issues. Before the PPY addition, two runs of `just audit-merge-freshness --list` detected 15,062 differences. Of these, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. I left tracked merge files untouched. Both merge checks are being repeated after the JCM edits.
 - `git diff --check 3d84470ad9` passed. Shared-library lookups did not yield a verified copy. I retained public source captures in the worktree without publishing a separate library copy.
 
 ## Open decisions
