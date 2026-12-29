@@ -42,11 +42,11 @@ an assembly link, covering 11 distinct assemblies. One pair comes from
 a PubMed abstract and 13 from collection or database records. No new
 growth measurements were assigned.
 
-Through offset 4928 the second batch has 29 proposal files and 20
-candidates, all `REVIEW`. Eight independently verified catalogue observations
-have been added to six more records. The cumulative total is **22 pairs
-on 18 records**, 19 assembly-linked pairs, 17 distinct assemblies and
-one variant.
+Through offset 4938 the second batch has 39 proposal files and 24
+candidates, all `REVIEW`. Fourteen independently verified catalogue
+observations have been added to 12 more records. The cumulative total
+is **28 pairs on 24 records**, 23 assembly-linked pairs, 20 distinct
+assemblies and one variant.
 
 ## Accepted observations
 
@@ -74,6 +74,12 @@ one variant.
 | 4910 · `CultureMech:000638` | *Kushneria aurantia* A10, DSM 21353 | [MediaDive 1195](https://mediadive.dsmz.de/rest/medium-strains/1195) and [DSM 21353](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21353) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000382245.1/) identifies the deposit directly. |
 | 4925 · `CultureMech:000713` | *Lactobacillus kefiranofaciens* subsp. *kefiranofaciens* WT-2B, DSM 5016 | [MediaDive 1253](https://mediadive.dsmz.de/rest/medium-strains/1253) row 3115 is positive for [DSM 5016](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5016). [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001435275.1/) identifies that deposit directly. |
 | 4925 · `CultureMech:000713` | *L. kefiranofaciens* subsp. *kefiranofaciens* WT-8, DSM 5017 | [MediaDive 1253](https://mediadive.dsmz.de/rest/medium-strains/1253) row 3116 and [DSM 5017](https://www.dsmz.de/collection/catalogue/details/culture/DSM-5017) identify the second strain. No assembly was verified for WT-8. Its term is the subspecies. |
+| 4927 · `CultureMech:002115` | *Lactobacillus acetotolerans* S-34, DSM 20351 | [MediaDive 93](https://mediadive.dsmz.de/rest/medium-strains/93) and [DSM 20351](https://www.dsmz.de/collection/catalogue/details/culture/DSM-20351) agree. The species term is verified. No exact assembly match was established. |
+| 4928 · `CultureMech:001771` | *Limosilactobacillus pontis* LTH 2587, DSM 8475 | [MediaDive 638](https://mediadive.dsmz.de/rest/medium-strains/638) and [DSM 8475](https://www.dsmz.de/collection/catalogue/details/culture/DSM-8475) identify this pair. The duplicate KOMODO source was left untouched. |
+| 4930 · `CultureMech:002650` | *L. pontis* LTH 2587, DSM 8475, JCM 11051 | [JCM 11051](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=11051) explicitly names 292 and the DSM alias. [MediaDive J292](https://mediadive.dsmz.de/rest/medium-strains/J292) records growth. |
+| 4931 · `CultureMech:002571` | *L. acetotolerans* S-34, DSM 20351, JCM 7524 | [JCM 7524](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=7524) lists medium 20 and the DSM alias. [MediaDive J20](https://mediadive.dsmz.de/rest/medium-strains/J20) reports positive growth. The assembly remains unresolved. |
+| 4932 · `CultureMech:000849` | *Lamprobacter modestohalophilus* Sivash, DSM 25653 | [MediaDive 1389](https://mediadive.dsmz.de/rest/medium-strains/1389) records growth. [DSMZ](https://www.dsmz.de/collection/catalogue/details/culture/DSM-25653) lists both Sivash and Syvash. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_016583905.1/) identifies DSM 25653. |
+| 4934 · `CultureMech:000784` | *Larkinella arboricola* Z-0532, DSM 21851 | [MediaDive 1327](https://mediadive.dsmz.de/rest/medium-strains/1327) and [DSM 21851](https://www.dsmz.de/collection/catalogue/details/culture/DSM-21851) agree. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_003259745.1/) identifies the deposit. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -127,6 +133,8 @@ accepted examples and the PubMed proposal counts.
 | 4924 | 11908648 | Supplemented broth. No unambiguous match to the specified product or a deposited strain in the abstract. |
 | 4924 | 15365855 | *Bifidobacterium longum* CCRC 14634 is pinned. The abstract does not establish the BD product in TOGO M2435. |
 | 4925 | 34683479, 40680682 | A review and a community study did not establish growth by either deposit on DSMZ 1253. The two accepted observations come from the collection records. |
+| 4935 | 39670468, 39385243, 34521079 | The acronym matched oncology and materials-science papers. |
+| 4935 | 2648393 | The abstract does not identify the local LB formulation, a deposited strain or a genome. No transfer from another LB recipe. |
 
 [MediaDive 284](https://mediadive.dsmz.de/rest/medium-strains/284) also lists
 DSM 40814. Its [DSMZ entry](https://www.dsmz.de/collection/catalogue/details/culture/DSM-40814)
@@ -258,6 +266,26 @@ corroboration. Omission from the DSMZ list is not evidence of non-growth.
   mode and with `--apply` on a private copy. Both source excerpts passed
   `just validate data/normalized_yaml/bacterial/lactobacillus_kefiranofaciens.yaml`.
   Independent cache comparisons matched all 23 added excerpts literally.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/pontis` as a preview
+  and with `--apply` on six private copies. All of the following passed.
+  The first two required correcting existing citation titles to match the
+  official MediaDive responses for 93 and 638.
+
+  ```sh
+  just validate data/normalized_yaml/bacterial/lactobacillus_medium_ii.yaml
+  just validate data/normalized_yaml/bacterial/lactobacillus_medium_iii.yaml
+  just validate data/normalized_yaml/bacterial/lactobacillus_pontis_medium.yaml
+  just validate data/normalized_yaml/bacterial/lactobacillus_sakei_medium.yaml
+  just validate data/normalized_yaml/bacterial/lamprobacter_medium.yaml
+  just validate data/normalized_yaml/bacterial/larkinella_arboricola_medium.yaml
+  ```
+
+- The next `just validate-growth` exited 0 with 1,221 items, 309
+  `MISSING_CACHE`, 848 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`, three `OK`
+  and zero mismatches. Comparing path, container, identifier and excerpt
+  preserved every baseline item. All 29 new excerpts matched the caches
+  literally, including 28 URLs.
 
 ## Source access
 
