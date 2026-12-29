@@ -8,11 +8,11 @@ and the last is `mediadive_6154_Mail_sol_C30.yaml`.
 
 ## Progress
 
-Batch 4800–4899 is in progress. Through offset 4846, 47 proposal files
+Batch 4800–4899 is in progress. Through offset 4855, 56 proposal files
 contain 12 PubMed candidates across six files. One was marked `SUPPORT`
-and 11 remain `REVIEW`. The other 41 files have zero candidates.
-Seven distinct observations have been added to six normalized records.
-Six observations have an assembly link, covering five distinct assemblies.
+and 11 remain `REVIEW`. The other 50 files have zero candidates.
+Eight distinct observations have been added to seven normalized records.
+Seven observations have an assembly link, covering six distinct assemblies.
 One observation is variant-specific.
 
 ## Accepted observations
@@ -21,6 +21,7 @@ One observation is variant-specific.
 | --- | --- | --- |
 | 4800 · `CultureMech:007721` | *Maridesulfovibrio salinus* P1BSR, JCM 31065, DSM 101510 | [MediaDive J1117](https://mediadive.dsmz.de/rest/medium-strains/J1117) records positive growth. [JCM 31065](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=31065) confirms the deposit and medium. The TOGO record specifies JCM 1117 as its source. |
 | 4801 · `CultureMech:002210` | *Balneicella halophila* KHALBd91, JCM 19909, DSM 28579 | [MediaDive J1026](https://mediadive.dsmz.de/rest/medium-strains/J1026) and [JCM 19909](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19909) agree. The deposit identifies the organism despite the different genus in the medium name. |
+| 4802 · `CultureMech:000834` | *Thermanaerothrix daxensis* GNS-1, DSM 23592 | [DSMZ 23592](https://www.dsmz.de/collection/catalogue/details/culture/DSM-23592) lists medium 1373 for this deposit. [NCBI](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001306145.1/) names strain GNS-1. |
 | 4803 · `CultureMech:003273` | *Mesotoga infera* VNs100, JCM 18154, DSM 25546 | [MediaDive J926](https://mediadive.dsmz.de/rest/medium-strains/J926) and [JCM 18154](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=18154) support this record only. The linked parent was left untouched. |
 | 4804 · `CultureMech:002218` | *Desulfogranum aggregans* SM40, JCM 19994, DSM 28693 | [MediaDive J1034](https://mediadive.dsmz.de/rest/medium-strains/J1034) records growth and [JCM 19994](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19994) confirms the deposit, alias and medium. |
 | 4809 · `CultureMech:006956` | *Streptomyces zagrosensis* HM 1154, DSM 42018 | [BacDive 16018](https://bacdive.dsmz.de/strain/16018), reference 21422, records growth and colony morphology on ISP 2 formulation 5265. The agar concentration differs from the parent. The claim is scoped to the new variant. The record at 4812 already links to 4809 as a source duplicate. |
@@ -43,7 +44,7 @@ All three hits below matched the words “isolation medium” for
 | [16346171](https://pubmed.ncbi.nlm.nih.gov/16346171/) | The abstract leaves the isolate unnamed and attributes the doubling time to supplemented media. Neither side can be pinned to this record. |
 | [35103809](https://pubmed.ncbi.nlm.nih.gov/35103809/) | The study pools sponge isolates across seven agars. The abstract does not link a specified strain to this medium. |
 
-The remaining eight `REVIEW` candidates through offset 4846 are accounted for below.
+The remaining eight `REVIEW` candidates through offset 4855 are accounted for below.
 
 | Offset | PMID | Decision |
 | --- | --- | --- |
@@ -103,6 +104,14 @@ The remaining eight `REVIEW` candidates through offset 4846 are accounted for be
   the baseline retained every original row. The seven additional
   `MISSING_REFERENCE` rows are catalogue URLs. All eight new excerpts
   match the cached files literally, including the MediaDive growth flags.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/dsm-ird` in preview
+  mode and with `--apply` on a private copy for offset 4802. The first
+  `just validate data/normalized_yaml/bacterial/ird_medium.yaml` returned
+  HTTP 503 during DSMZ retrieval. The same command passed on retry.
+  `just validate-growth` checked 1,201 items with 311 `MISSING_CACHE`,
+  828 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`, one `OK` and zero mismatches.
+  The additional URL excerpt matched the cached DSMZ page literally.
 
 ## Source access
 
