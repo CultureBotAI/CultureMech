@@ -195,6 +195,23 @@ preparation_steps:
   description: Adjust pH to 8.0.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Lentibacillus amyloliquefaciens
+  term:
+    id: NCBITaxon:1472767
+    label: Lentibacillus amyloliquefaciens
+  genome_assembly_id:
+  - GCA_001307805.2
+  strain: LAM0015 (JCM 19838)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J1022
+    supports: SUPPORT
+    snippet: |-
+      "species": "Lentibacillus amyloliquefaciens",
+                  "ccno": "JCM 19838",
+                  "growth": 1
+    explanation: MediaDive row 37665 (BacDive 162624) explicitly records growth of JCM
+      19838 on JCM medium 1022. The strain alias links this deposit to its assembly.
 curation_history:
 - timestamp: '2026-01-26T17:53:18.349394Z'
   curator: mediadive-import
@@ -244,12 +261,28 @@ curation_history:
     "value": "20"} (evidence_only); ingredients[6].concentration: {"unit": "G_PER_L",
     "value": "100"} -> {"unit": "G_PER_L", "value": "100"} (evidence_only); ingredients[7].concentration:
     {"unit": "G_PER_L", "value": "18"} -> {"unit": "G_PER_L", "value": "18"} (evidence_only)'
+- timestamp: '2026-12-29T02:00:48.653428+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added JCM 19838 on JCM medium 1022 from the positive MediaDive growth flag.
+    Verified the assembly by strain designation LAM0015. Corrected the existing
+    MediaDive citation title to match the provider's medium name.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J1022
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/J1022
-  title: 'MediaDive medium J1022: JCM MEDIUM No. 1022'
+  title: JCM MEDIUM No. 1022
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=18360455953813ea3618b12ef443bab5586aa0d21975ed73e636908313f628f7;
     original_recipe=https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=1022; individual
     authors and publication year not supplied. Provider-declared main-recipe amounts
     only. Original recipe collection=JCM; GRMD accession=1022; DSMZ is the MediaDive
     dataset provider, not the original recipe collection.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J1022
+  notes: MediaDive strain records for JCM medium 1022. Only individually verified
+    deposits with a positive growth flag are included.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19838
+  notes: The catalogue identifies JCM 19838 as strain LAM0015 of Lentibacillus
+    amyloliquefaciens.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001307805.2/
+  notes: NCBI Datasets confirms strain LAM0015 and NCBITaxon:1472767. The assembly
+    supports identity only.

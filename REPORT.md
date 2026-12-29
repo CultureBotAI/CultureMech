@@ -6,13 +6,36 @@ The assigned interval is bacterial offsets 4800–9599, inclusive, at
 in 48 batches of 100. The first file is `ird_marine_desulfovibrio_medium_3.yaml`
 and the last is `mediadive_6154_Mail_sol_C30.yaml`.
 
+## Which records can support growth claims
+
+I loaded all 4,800 files in proposal order with PyYAML and applied
+`scripts.record_kinds.is_solution_record` and `has_solution_shape` to the
+actual mappings. This was a structural inventory, separate from literature review.
+
+| Offsets | Media | Solutions |
+| --- | ---: | ---: |
+| 4800–4899 | 99 | 1 |
+| 4900–4999 | 99 | 1 |
+| 5000–5099 | 99 | 1 |
+| 5100–5199 | 100 | 0 |
+| 5200–5299 | 98 | 2 |
+| 5300–5399 | 3 | 97 |
+| 5400–9599 | 0 | 4,200 |
+| Total | 498 | 4,302 |
+
+Offsets 4808, 4921, 5011, 5249 and 5256 explicitly carry
+`record_kind: SOLUTION`. All 4,297 files at 5303–9599 have solution
+structure. A solution ID does not identify a complete growth medium.
+The original offsets are preserved. The inventory does not count as a
+PubMed search or a scientific assessment.
+
 ## Progress
 
-Batch 4800–4899 is in progress. Through offset 4855, 56 proposal files
+Batch 4800–4899 is in progress. Through offset 4869, 70 proposal files
 contain 12 PubMed candidates across six files. One was marked `SUPPORT`
-and 11 remain `REVIEW`. The other 50 files have zero candidates.
-Eight distinct observations have been added to seven normalized records.
-Seven observations have an assembly link, covering six distinct assemblies.
+and 11 remain `REVIEW`. The other 64 files have zero candidates.
+Eleven distinct observations have been added to nine normalized records.
+Ten observations have an assembly link, covering nine distinct assemblies.
 One observation is variant-specific.
 
 ## Accepted observations
@@ -27,6 +50,9 @@ One observation is variant-specific.
 | 4809 · `CultureMech:006956` | *Streptomyces zagrosensis* HM 1154, DSM 42018 | [BacDive 16018](https://bacdive.dsmz.de/strain/16018), reference 21422, records growth and colony morphology on ISP 2 formulation 5265. The agar concentration differs from the parent. The claim is scoped to the new variant. The record at 4812 already links to 4809 as a source duplicate. |
 | 4819 · `CultureMech:001681` | *S. zagrosensis* HM 1154, DSM 42018 | The same [BacDive record](https://bacdive.dsmz.de/strain/16018) marks growth on ISP 4, explicitly identified as DSM 547. Its strain aliases include CECT 8305, the strain named by [GCA_014203645.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_014203645.1/). |
 | 4819 · `CultureMech:001681` | *Streptomyces polymachus* T258, KACC 18247, NBRC 110905 | [PMID 25899502](https://pubmed.ncbi.nlm.nih.gov/25899502/) reports growth on numbered ISP 4 and separately describes aerial spores there. [DSMZ](https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium547.pdf) identifies ISP 4 as medium 547. The abstract does not verify the normalized concentrations. [Taxon 1550619](https://ddbj.nig.ac.jp/tx_search/1550619?view=info) confirms the type deposits. The NCBI genome lookup returned an empty object, so the assembly remains unresolved. |
+| 4825 · `CultureMech:002206` | *Lentibacillus amyloliquefaciens* LAM0015, JCM 19838 | [MediaDive J1022](https://mediadive.dsmz.de/rest/medium-strains/J1022) reports growth of [JCM 19838](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19838). The current [GenBank assembly](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001307805.2/) is version 2. |
+| 4826 · `CultureMech:002230` | *Alkalicoccus urumqiensis* BZ-SZ-XJ18, DSM 29145 | [MediaDive J1046](https://mediadive.dsmz.de/rest/medium-strains/J1046) row 16106 reports positive growth. [JCM 30195](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30195) confirms the alias. |
+| 4826 · `CultureMech:002230` | *Alkalicoccus halolimnae* BZ-SZ-XJ29, DSM 29191 | [MediaDive J1046](https://mediadive.dsmz.de/rest/medium-strains/J1046) row 16122 reports positive growth. [BacDive 140264](https://bacdive.dsmz.de/strain/140264) confirms the strain designation and deposit. |
 
 Only the ISP 4 observation for T258 is counted from that paper. Other
 ISP numbers in the abstract have unresolved formulation matches or fall
@@ -44,16 +70,21 @@ All three hits below matched the words “isolation medium” for
 | [16346171](https://pubmed.ncbi.nlm.nih.gov/16346171/) | The abstract leaves the isolate unnamed and attributes the doubling time to supplemented media. Neither side can be pinned to this record. |
 | [35103809](https://pubmed.ncbi.nlm.nih.gov/35103809/) | The study pools sponge isolates across seven agars. The abstract does not link a specified strain to this medium. |
 
-The remaining eight `REVIEW` candidates through offset 4855 are accounted for below.
+The remaining eight `REVIEW` candidates through offset 4869 are accounted for below.
 
 | Offset | PMID | Decision |
 | --- | --- | --- |
-| 4808 and 4822 | 7153333, 20005265, 35261128 | Excluded pathogen-related leads from further cultivation work. No claims were applied. |
+| 4808 and 4822 | 7153333, 20005265, 35261128 | Excluded pathogen-related leads from further cultivation work. Offset 4808 is also explicitly classified as a solution. No claims were applied. |
 | 4809 | 25030519 | The paper verifies the type-strain aliases and reports ISP2 morphology. Its abstract does not distinguish the parent from formulation 5265. Retained for identity only. |
 | 4809 | 41125992 | CLV91 is described as sequenced. The abstract does not supply an assembly or collection number or pin the local agar formulation. |
 | 4812 | 31692847 | The collection numbers belong to the assay panel. The ISP-2 purification statement concerns the unnamed isolates. |
 | 4812 | 40098520 | Genus-level isolate numbers and a fermentation medium do not establish a named deposited strain on the local agar. |
 | 4812 | 35715695 | PSAA01 has an MTCC deposit, but the species is unresolved and the production experiment cannot be assigned to the local solid formulation. |
+
+A separate catalogue lead, [JCM 30194](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30194),
+has a positive growth flag for JCM 1046. The entry identifies only the
+genus and provides no verified genome link. It is excluded from both the
+accepted examples and the PubMed proposal counts.
 
 ## Commands and validation
 
@@ -112,6 +143,20 @@ The remaining eight `REVIEW` candidates through offset 4855 are accounted for be
   `just validate-growth` checked 1,201 items with 311 `MISSING_CACHE`,
   828 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`, one `OK` and zero mismatches.
   The additional URL excerpt matched the cached DSMZ page literally.
+
+- Ran `just apply-growth --proposal-dir .temp/growth-b/saline` as a preview
+  and again with `--apply` on copies. The two commands
+  `just validate data/normalized_yaml/bacterial/jcm_medium_no_1022.yaml` and
+  `just validate data/normalized_yaml/bacterial/jcm_medium_no_1046.yaml`
+  passed after correcting the J1022 citation title to the literal name
+  in its cached MediaDive record. `just validate-growth` exited 0 with
+  1,204 items, 311 `MISSING_CACHE`, 831 `MISSING_REFERENCE`, 61 `NO_EVIDENCE`,
+  one `OK` and no mismatches. All 12 new excerpts matched the validator
+  caches verbatim, including the 11 catalogue excerpts.
+- `just assign-ids-check` passed. The first `just validate-products` exited
+  2 because the required ignored mapping file was missing. A worktree-wide
+  `find` including ignored paths confirmed the missing input. Started
+  `just generate-sssom` to build it locally.
 
 ## Source access
 
