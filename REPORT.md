@@ -29,29 +29,50 @@ structure. A solution ID does not identify a complete growth medium.
 The original offsets are preserved. The inventory does not count as a
 PubMed search or a scientific assessment.
 
+### Excluded batches
+
+The owner excluded the 42 batches containing only solutions from
+PubMed searches. Rechecking all normalized files in proposal order
+confirmed that the following inclusive ranges cover 4,200 solutions
+and zero media. The six retained batches contain 498 media and 102
+solutions. No growth claim is assigned to a stock solution.
+
+| Excluded offsets | Excluded offsets | Excluded offsets |
+| --- | --- | --- |
+| 5400–5499 | 5500–5599 | 5600–5699 |
+| 5700–5799 | 5800–5899 | 5900–5999 |
+| 6000–6099 | 6100–6199 | 6200–6299 |
+| 6300–6399 | 6400–6499 | 6500–6599 |
+| 6600–6699 | 6700–6799 | 6800–6899 |
+| 6900–6999 | 7000–7099 | 7100–7199 |
+| 7200–7299 | 7300–7399 | 7400–7499 |
+| 7500–7599 | 7600–7699 | 7700–7799 |
+| 7800–7899 | 7900–7999 | 8000–8099 |
+| 8100–8199 | 8200–8299 | 8300–8399 |
+| 8400–8499 | 8500–8599 | 8600–8699 |
+| 8700–8799 | 8800–8899 | 8900–8999 |
+| 9000–9099 | 9100–9199 | 9200–9299 |
+| 9300–9399 | 9400–9499 | 9500–9599 |
+
 ## Progress
 
-**33 distinct strain–medium pairs on 29 normalized records** have been
-added through offset 4999. Of these, 26 have a verified assembly link,
-covering 23 distinct assemblies. One observation is specific to an inline
-variant. One is supported by a PubMed abstract and 32 by collection or
+**46 distinct strain–medium pairs on 40 normalized records** have been
+added through offset 5099. Of these, 38 have a verified assembly link,
+covering 35 distinct assemblies. One observation is specific to an inline
+variant. One is supported by a PubMed abstract and 45 by collection or
 database records. No quantitative growth measurement was added.
 
 | Completed batch | Files | Empty | Candidates | Distinct PMIDs | SUPPORT | REVIEW | Pairs added | Records changed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 4800–4899 | 100 | 88 | 25 | 25 | 1 | 24 | 14 | 12 |
 | 4900–4999 | 100 | 78 | 52 | 49 | 0 | 52 | 19 | 17 |
-| Total | 200 | 166 | 77 | 74 | 1 | 76 | 33 | 29 |
+| 5000–5099 | 100 | 87 | 26 | 26 | 0 | 26 | 13 | 11 |
+| Total | 300 | 253 | 103 | 98 | 1 | 102 | 46 | 40 |
 
 Each proposal was checked against the normalized record path and ID.
 `SUPPORT` and `REVIEW` are the proposal classifications. The pair count
 also includes individually verified catalogue observations. The serial
-batch at offset 5000 is in progress and is excluded from this table.
-
-Through offset 5073 the third batch added 13 pairs on 11 records.
-Twelve PubMed leads remained in review among the first 74 proposals.
-Across all reviewed offsets the working total is **46 pairs on 40
-records** with 38 assembly-linked pairs and 35 distinct assemblies.
+batch at offset 5100 is in progress and is excluded from this table.
 
 ## Accepted observations
 
@@ -187,6 +208,14 @@ corroboration. Omission from the DSMZ list is not evidence of non-growth.
 | 5040, 5041 | 37100568, 16461697, 6270772, 7667643, 2687163 | Excluded pathogen-related and selective-medium searches from further cultivation work. A cached paper validating older evidence elsewhere gives no basis for transferring that evidence. |
 | 5052 | 31752386, 15802220, 25939041 | A pathogen-related article, protein-processing study and mouse study do not warrant a strain-specific assertion on TOGO M2986. |
 | 5053 | 24182923 | The general article does not supply a strain-specific outcome tied to TOGO M3210 in its abstract. |
+| 5078 | 37031251, 18629439 | Sponge cell culture and fungal growth in liquid media do not identify a deposited strain grown on agar M1776. |
+| 5080 | 11888158, 15347761 | Excluded the animal-associated spiroplasma studies from further cultivation work. |
+| 5083 | 30028351, 26535649 | Pharmacokinetics and pepper embryogenesis do not establish a microbial pair on medium 1347. |
+| 5085 | 35559790 | The abstract names a deposited strain and reports growth in M2GSC. [TOGO M2685](https://togomedium.org/sparqlist/api/gmdb_medium_by_gmid?gm_id=M2685) provides no source link or comments bridging the name to the article. A complete formulation match remains unresolved. |
+| 5087 | 36344080, 12721768, 11877747 | Endocrinology and radiation studies are unrelated to JCM medium 995. |
+| 5093 | 35505080, 35264656 | Neonatal supplementation and a consortium study do not pin strain-specific growth on MediaDB 133. |
+| 5093 | 40835707 | Named deposits and M63 are present. The abstract does not identify MediaDB 133 or provide the complete formulation for comparison. |
+| 5098 | 836025 | A pooled isolation study does not identify a deposited isolate on JCM 209 in its abstract. |
 
 For offset 5006 the alternative [GCA_004291335.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_004291335.1/)
 carries an NCBI contamination warning. I excluded it. The separate CS-K2
@@ -405,6 +434,15 @@ points to a 600a record. I left that link unchanged for review. Each of
   just validate data/normalized_yaml/bacterial/m14_pirellula_marina_medium.yaml
   just validate data/normalized_yaml/bacterial/m17_medium_for_filomicrobium_fusiforme.yaml
   ```
+
+- Once the 5000 proposal run finished, `just fetch-pubmed --pmids 35559790 40835707 18629439 --rate 0.5`
+  archived three near misses without errors. `just validate-growth` exited
+  0 with 1,239 items, 309 `MISSING_CACHE`, 866 `MISSING_REFERENCE`,
+  61 `NO_EVIDENCE`, three `OK` and zero mismatches. All 1,192 baseline
+  items were retained, including two resolved cache misses. All 47 new
+  excerpts matched cached files literally, including 46 URL excerpts.
+- Started `just propose-growth --category bacterial --offset 5100 --limit 100 --retmax 1 --rate 0.5 --apply --write-empty`
+  after the archive fetch and whole-corpus check completed.
 
 ## Source access
 
