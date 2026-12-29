@@ -2,7 +2,7 @@
 
 **197 verified strain–medium pairs across 12 normalized records.** These cover 133 strain designations (82 DSM, 43 JCM and 8 CCAP) after consolidating documented aliases. All pairs have scientific names and collection numbers. I verified 38 distinct assemblies for 54 pairs. Fourteen observations are restricted to 11 named variants. The other 183 support the parent medium.
 
-This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 25 leads in REVIEW are excluded from the counts.
+This is a partial search of slice C on `research/growth-examples-c-20261228`, based on `3d84470ad9`. The shared PubMed batch stopped on repeated zero-hit searches. UTEX returned HTTP 429. The 26 leads in REVIEW are excluded from the counts.
 
 ## Coverage
 
@@ -24,6 +24,10 @@ The bacterial directory contained 14,333 paths. Offset 14333 is the exclusive en
 I re-read the 6,315 files in 66 windows of up to 100 paths, checking each offset, ID and record kind against the initial inventory. At commit `11c6029fea`, 217 media had a structured PMID or DOI outside curation history. Of those, 175 lacked a target organism. These comprised 155 bacterial, 8 specialized, 7 algal and 5 fungal records. They cited 48 distinct PMID strings and 35 distinct DOI strings. An article can have both identifiers. I assessed the 1992 and 1996 yeast papers, the 2017 algal study and the 2024 Marvania genome paper below. The remaining citations still need individual assessment.
 
 At `93cb176480`, I repeated the same 66-window screen with `.venv/bin/python .temp/final_inline.py`. It found 174 media with a structured paper citation and no target organism (155 bacterial, 8 specialized, 6 algal, 5 fungal). Only [EG:JM](data/normalized_yaml/algae/eg_jm.yaml) left this set. These counts describe where the YAML contains literature identifiers. They cannot establish whether each article contains usable growth evidence.
+
+I screened the citation fields of those 174 records with `.venv/bin/python .temp/evidence-check/in_notes.py`. A search for common collection numbers and versioned genome assembly accessions flagged 35 records (27 bacterial, 2 specialized and 6 algal). Only 2 of the 35 had a structured paper excerpt. The matched identifiers occurred in titles, notes or explanations. None occurred in the structured excerpts themselves. The screen covers selected identifier formats in the local YAML. A missed match says nothing about the full paper.
+
+I checked five algal strain leads from [Emami et al. (2015)](https://www.nature.com/articles/srep10036) against the CCAP catalogue. One stays in REVIEW and four are excluded below. No new observations are counted from this screen.
 
 ### Yeast catalogue review
 
@@ -257,7 +261,7 @@ Each medium links to the specific catalogue entry for its strain. Where the asse
 
 ## REVIEW and rejections
 
-The 7 PubMed proposals contain 0 REVIEW candidates. I held 25 other strain–medium leads for review. These comprise 12 DSMZ, 4 UTEX, 3 CCAP, 4 JCM and 2 paper-based matches.
+The 7 PubMed proposals contain 0 REVIEW candidates. I held 26 other strain–medium leads for review. These comprise 12 DSMZ, 4 UTEX, 4 CCAP, 4 JCM and 2 paper-based matches.
 
 - [DSM 115343](https://www.dsmz.de/collection/catalogue/details/culture/DSM-115343) redirected to a search page. I held both indexed links, 129 and 186. A missing catalogue entry cannot establish a negative result.
 - The *S. bayanus* listings for [DSM 70411](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70411), [DSM 70508](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70508) and [DSM 70511](https://www.dsmz.de/collection/catalogue/details/culture/DSM-70511) on 186 and [JCM 21976](https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=21976) on 25 and 30 need accession-specific taxonomy review. The NCBI name query failed for the unmarked name. I did not transfer either type-strain identification to these four designations.
@@ -265,6 +269,7 @@ The 7 PubMed proposals contain 0 REVIEW candidates. I held 25 other strain–med
 - DSMZ 97 with DSM 1411, DSM 11927 or DSM 3754 remains in REVIEW. MediaDive lists these strains, but their current DSMZ catalogue entries list only 372. BacDive also omits 97 for DSM 1411. An omitted listing does not establish failure to grow.
 - DSM 1308 on DSMZ 146 remains in REVIEW. The catalogue supports the numbered medium. The local [record](data/normalized_yaml/archaea/halococcus_medium.yaml) carries component stock amounts as if they were final, whereas the [source](https://mediadive.dsmz.de/rest/medium/146) separates three stocks. I left this discrepancy for formulation review.
 - UTEX returned HTTP 429 on the strain and medium pages. I stopped retrieval. The indexed leads for *Chlamydomonas reinhardtii* were [LB 2607](https://utex.org/products/utex-lb-2607) and [LB 2608](https://utex.org/products/utex-lb-2608) on [Modified Bold 3N](data/normalized_yaml/algae/Modified_Bolds_3N_Medium.yaml), plus [2247](https://utex.org/products/utex-2247) and [B 2246](https://utex.org/products/utex-b-2246) on [P49](data/normalized_yaml/algae/P49_Medium.yaml). No verified source cache was obtained for these claims. The P49 leads also describe agar slants, requiring a variant of the liquid parent if confirmed.
+- [*Dunaliella acidophila* CCAP 19/35](https://www.ccap.ac.uk/catalogue/strain-19-35) has a catalogue entry for [AJS](data/normalized_yaml/algae/ajs.yaml). The accession specifies an ammonium requirement and a pH below the value in the [maintenance sheet](https://www.ccap.ac.uk/wp-content/uploads/SM_Dunaliellaacidophila.pdf). The linked [AJS recipe](https://www.ccap.ac.uk/wp-content/uploads/MR_AJS.pdf) includes nitrate stocks. The [paper](https://www.nature.com/articles/srep10036) used the acid substitution already recorded as a variant. I could not establish that the catalogue used that variant or the unchanged parent. I held this as one lead.
 - CCAP [1630/1C](https://www.ccap.ac.uk/catalogue/strain-1630-1c), [1630/1S](https://www.ccap.ac.uk/catalogue/strain-1630-1s) and [1630/2](https://www.ccap.ac.uk/catalogue/strain-1630-2) list PPY but point to the legacy `/media/documents/PPY.pdf` path. The HTTPS check returned 404. I left these out because I could not confirm the linked version.
 - [DSM 11906](https://bacdive.dsmz.de/strain/16870) and [DSM 10322](https://bacdive.dsmz.de/strain/16867) on [DSMZ 926](data/normalized_yaml/archaea/alkaliphilic_thermococcus_medium.yaml) are BacDive positives. Their current DSMZ entries specify 760, with 514 listed only as a component. I did not resolve this difference.
 - [DSM 10152](https://bacdive.dsmz.de/strain/16866) has support for 766. In the [local record](data/normalized_yaml/archaea/thermococcus_chitinophagus_medium.yaml), 19 ingredients unique to two constituent stocks match their stock amounts instead of their contributions to the final medium. The [source](https://mediadive.dsmz.de/rest/medium/766) separates those stocks from the main recipe. The formulation needs review. I did not count the constituent media as growth observations.
@@ -272,6 +277,9 @@ The 7 PubMed proposals contain 0 REVIEW candidates. I held 25 other strain–med
 - *Saccharomyces cerevisiae* CBS 8066 has explicit glucose and ethanol control observations in [Verduyn et al. (1992)](https://doi.org/10.1002/yea.320080703). I inspected the [TU Delft copy](https://repository.tudelft.nl/file/File_025a63db-3c03-4a9d-b18c-d37a795e6cad), printed p. 502 and Table 3 on p. 510. The printed molybdate formula and the database dose remain unreconciled in [MediaDB 397](data/normalized_yaml/fungal/yeast_mineral_medium_10_g_l_glucose.yaml) and [398](data/normalized_yaml/fungal/yeast_mineral_medium_7_5_g_l_ethanol.yaml). I left both matches in review and did not transfer the benzoate treatments to the basal recipes.
 
 ### Other rejected leads
+
+- [Emami et al.](https://www.nature.com/articles/srep10036) report *Chlorella vulgaris* CCAP 211/63 on Jaworski’s medium. The paper does not pin the formulation to [CCAP JM](data/normalized_yaml/algae/jm.yaml) or supply a complete recipe. The [strain catalogue](https://www.ccap.ac.uk/catalogue/strain-211-63) lists EG:JM and cryopreservation. I excluded the JM match.
+- [CCAP 19/27](https://www.ccap.ac.uk/catalogue/strain-19-27), [19/7A](https://www.ccap.ac.uk/catalogue/strain-19-7A) and [19/7C](https://www.ccap.ac.uk/catalogue/strain-19-7c) each list two alternatives, f/2 and f/2 Quad. The [paper’s time course](https://www.nature.com/articles/srep10036) specifically names f/2 for 19/27 and 19/7C, but does not give a source identifier or full concentrations to verify the [local formulation](data/normalized_yaml/algae/f_2.yaml). The paper and catalogue also differ on the species of 19/7C. I excluded all three catalogue matches.
 
 - [Algal Cultures, p. 941](https://www.arrogantgenome.com/wp-content/uploads/2013/12/Polytoma_ptDNA.pdf#page=10) places *Chlamydomonas leiostraca* SAG 11-49 in Volvox medium. The cited method does not distinguish the [SAG](data/normalized_yaml/algae/volvox.yaml) and [UTEX](data/normalized_yaml/algae/Volvox_Medium.yaml) records. The [SAG strain catalogue](https://sagdb.uni-goettingen.de/detailedList.php?str_number=11-49) lists ESP Ag, a separate maintenance condition. I excluded both Volvox assignments.
 - The same methods section puts *Polytoma uvella* UTEX 964 in Polytomella medium. It gives percentages without specifying their basis or the hydration state of sodium acetate. I could not confirm equivalence with the [UTEX formulation](data/normalized_yaml/algae/Polytomella_Medium.yaml). The strain accession alone cannot resolve the formulation.
@@ -319,8 +327,46 @@ Each command below passed schema, term and reference validation.
 - `uv run python -m pytest -o addopts='' tests/test_organism_culture_type.py tests/test_kgx_variant_growth_scope.py -q` passed all 25 tests. The independent audit also called the export function on every added target. It produced 183 parent edges and suppressed all 14 variant-scoped edges. I checked the edge function directly. Koza was unavailable for a full KGX export.
 - `.venv/bin/python .temp/audit_report.py` matched the 133 strain rows to all 197 observations in the YAML, including the supporting links, variant assignments and assemblies. It also checked the local record links and per-record validation totals.
 - `just validate-strict --workers 3 --quiet --out .temp/verify/strict-food-final.tsv` checked 15,915 files with zero schema errors. `just assign-ids-check` and `just check-id-catalog` passed after the DSM 70547 addition. `just validate-products` initially reported a missing SSSOM product. After `just generate-sssom`, it passed with 91 non-blocking warnings, including on the final yeast run. Generated products are excluded from this branch.
-- Both merge checks exited 1. `just verify-merges` found 1,246 name conflicts and 3,286 fingerprint issues in the unchanged merge files. `just audit-merge-freshness --list` compared 6,325 tracked records with 10,786 freshly derived records. Of 15,062 differences, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. These totals recurred on the expanded yeast pass. The two merge checks began before the last addition, DSM 70547. I left tracked merge files untouched. The independent check `.venv/bin/python .temp/food_fingerprints.py` compared all 12 edited records with the base and the revision before the DSM 70547 addition. Ingredients, solutions and formulation fingerprints were identical at each comparison.
-- `git diff --check 3d84470ad9` passed. Shared-library lookups did not yield a verified copy. I retained public source captures in the worktree without publishing a separate library copy.
+- Both merge checks exited 1. `just verify-merges` found 1,246 name conflicts and 3,286 fingerprint issues in the unchanged merge files. `just audit-merge-freshness --list` compared 6,325 tracked records with 10,786 freshly derived records. Of 15,062 differences, 2,049 changed, 4,276 appeared only in tracked output and 8,737 appeared only in regenerated output. I reran both checks at `2267670c86`, which includes DSM 70547. All counts matched the earlier run. I left tracked merge files untouched. The independent check `.venv/bin/python .temp/food_fingerprints.py` compared all 12 edited records with the base and the revision before the DSM 70547 addition. Ingredients, solutions and formulation fingerprints were identical at each comparison.
+- `git diff --check 3d84470ad9` passed. Shared-library lookups did not yield a verified copy. I stopped the pending Emami et al. PDF lookup after five minutes and consulted the publisher’s text and CCAP listings directly. I kept the evidence caches in this worktree and did not publish a separate library copy.
+
+### Rechecking catalogue evidence offline
+
+I ran `.venv/bin/python .temp/evidence-check/sources.py` on the final records. For each unique pair I checked the collection number and medium together on the cited page. This yielded 94 positive MediaDive growth indicators, 32 BacDive rows marked positive, 63 DSMZ cultivation listings and 8 CCAP maintenance statements. The four additional strain excerpts supply supporting detail for pairs already counted. The two yeast naming exceptions are documented above with their type-material links.
+
+The following narrower check can be rerun at the repository root with this branch checked out and the original URL caches present. It reads only local files. It verifies the source identifier and literal wording, leaving interpretation of the catalogue fields to the reviewer. Expected output is 12 records, 201 organism excerpts, 13 variant excerpts, 149 distinct URLs and at most 22 quoted words per URL. The private caches are excluded from Git.
+
+```bash
+.venv/bin/python - <<'PY'
+from collections import Counter
+from pathlib import Path
+from subprocess import check_output
+import yaml
+from linkml_reference_validator.cli.shared import load_validation_config
+from linkml_reference_validator.etl.reference_fetcher import ReferenceFetcher
+
+cache = ReferenceFetcher(load_validation_config(None))
+words, excerpts = Counter(), Counter()
+base = '3d84470ad9'
+files = check_output(['git', 'diff', '--name-only', base, 'HEAD', '--',
+                      'data/normalized_yaml'], text=True).splitlines()
+for path in files:
+    before = yaml.safe_load(check_output(['git', 'show', f'{base}:{path}']))
+    after = yaml.safe_load(Path(path).read_text())
+    for key in ('target_organisms', 'variants'):
+        assert not before.get(key)
+        for row in after.get(key, []):
+            assert row['evidence']
+            for e in row['evidence']:
+                ref, quote = 'url:' + e['reference'], e['snippet']
+                header, body = cache.get_cache_path(ref).read_text().split('## Content\n', 1)
+                assert 'reference_id: ' + ref in header.splitlines()
+                assert e['supports'] == 'SUPPORT' and quote.strip() and quote in body
+                words[ref] += len(quote.split())
+                excerpts[key] += 1
+print(len(files), dict(excerpts), len(words), max(words.values()))
+PY
+```
 
 ## Open decisions
 
