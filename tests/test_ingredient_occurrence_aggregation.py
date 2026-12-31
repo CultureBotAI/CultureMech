@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import json
 import sys
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
+from shutil import copyfile
 from typing import Any
 
 import pytest
@@ -70,8 +72,157 @@ def _mapping(value: Any) -> dict[str, Any]:
     return vars(value)
 
 
+@pytest.mark.parametrize(
+    ("name", "coordinate", "source_id", "parent"),
+    [
+        (
+            "ytbc_medium.yaml",
+            ("CultureMech:000812", "ingredients", 12),
+            "CHEBI:86477",
+            "CHEBI:86477",
+        ),
+        (
+            "virgibacillus_merv_medium.yaml",
+            ("CultureMech:002283", "solutions/0/composition", 1),
+            "CHEBI:53258",
+            "CHEBI:53258",
+        ),
+        (
+            "TOGO_M1181_Virgibacillus_Merv_Medium.yaml",
+            ("CultureMech:007707", "ingredients", 5),
+            "CHEBI:53258",
+            "CHEBI:53258",
+        ),
+        (
+            "TOGO_M1182_Virgibacillus_Merv_Medium.yaml",
+            ("CultureMech:007708", "ingredients", 5),
+            "CHEBI:53258",
+            "CHEBI:53258",
+        ),
+        (
+            "mediadive_2723_Trace_element_solution.yaml",
+            ("CultureMech:012034", "composition", 2),
+            "mediadive.compound:1201",
+            "CHEBI:86477",
+        ),
+        (
+            "mediadive_5193_Main_sol_J1105.yaml",
+            ("CultureMech:014104", "composition", 1),
+            "mediadive.compound:1997",
+            "CHEBI:53258",
+        ),
+    ],
+    ids=["sulfite", "citrate-stock", "citrate-a", "citrate-b", "sulfite-source", "citrate-source"],
+)
+def test_hydrate_parent_hold_keeps_original_source(
+    occurrence_module, tmp_path, name, coordinate, source_id, parent
+):
+    source = REPO_ROOT / "data/normalized_yaml/bacterial" / name
+    record = yaml.safe_load(source.read_text())
+    target = _write(tmp_path, "bacterial/" + name, record)
+    scan = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not scan.errors
+    [held] = [row for row in scan.occurrences if row.key == coordinate]
+    assert held.resolved_identifier == ""
+    assert held.resolution_source == "source_conflict"
+    assert held.local_identifier == parent and parent in held.grounding_reason
+    assert json.loads(held.ingredient_json)["term"]["id"] == source_id
+    assert all(
+        row.resolution_source != "source_conflict"
+        for row in scan.occurrences
+        if row.key != coordinate
+    )
+    # Retiring, moving, or changing a descriptor needs fresh review.
+    container = record
+    for part in coordinate[1].split("/"):
+        container = container[int(part)] if isinstance(container, list) else container[part]
+    container.pop(coordinate[2])
+    target.write_text(yaml.safe_dump(record, sort_keys=False))
+    drift = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not drift.occurrences
+    assert any(error.category == "held_source_changed" for error in drift.errors)
+
+
 def _rows(result: Any) -> list[dict[str, Any]]:
     return [_mapping(row) for row in result.occurrences]
+
+
+def test_jcm1503_source_conflict_stays_unresolved_with_either_lookup(occurrence_module, tmp_path):
+    from dataclasses import replace
+
+    from culturemech.ingredients.mim_label_index import ResolutionSource, resolve_ingredient
+
+    corpus = REPO_ROOT / "data/normalized_yaml/bacterial"
+    target = tmp_path / "bacterial"
+    target.mkdir()
+    for name in ("JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml", "NBRC_904.yaml"):
+        copyfile(corpus / name, target / name)
+    coordinates = ("CultureMech:015920", "solutions/1/composition", 0)
+    control = ("CultureMech:007503", "solutions/0/composition", 2)
+    source_recipe = yaml.safe_load(
+        (target / "JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml").read_text()
+    )
+    source = source_recipe["solutions"][1]["composition"][0]
+
+    def label_match(descriptor):
+        decision = resolve_ingredient(descriptor)
+        if descriptor.get("preferred_term") == "MnSO4·xH2O":
+            return replace(
+                decision, identifier="cas:15244-36-7", resolution_source=ResolutionSource.MIM_EXACT
+            )
+        return decision
+
+    for resolver in (resolve_ingredient, label_match):
+        result = occurrence_module.scan_ingredient_occurrences(tmp_path, resolver)
+        assert result.errors == ()
+        rows = {row.key: row for row in result.occurrences}
+        held = rows[coordinates]
+        assert held.resolved_identifier == ""
+        assert held.resolution_source == "source_conflict"
+        assert "MIM #1241" in held.grounding_reason
+        assert held.local_identifier == "CHEBI:86360"
+        assert json.loads(held.ingredient_json) == source
+        assert (held.concentration_value, held.concentration_unit) == ("33.8", "MG_PER_L")
+        other = rows[control]
+        assert other.preferred_term == held.preferred_term
+        assert other.resolved_identifier == (
+            resolver(json.loads(other.ingredient_json)).identifier or ""
+        )
+        assert (
+            rows[("CultureMech:015920", "solutions/1/composition", 1)].resolved_identifier
+            == "CHEBI:33118"
+        )
+
+    source["preferred_term"] = "MgCl2·6H2O"
+    _write(tmp_path, "bacterial/JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml", source_recipe)
+    changed = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert any("held ingredient descriptor changed" in error.message for error in changed.errors)
+    assert coordinates not in {row.key for row in changed.occurrences}
+
+
+def test_jcm1503_relocation_preserves_prior_cli_outputs(cli_module, tmp_path):
+    source_dir = REPO_ROOT / "data/normalized_yaml/bacterial"
+    corpus = tmp_path / "input"
+    category = corpus / "bacterial"
+    category.mkdir(parents=True)
+    copyfile(source_dir / "NBRC_904.yaml", category / "NBRC_904.yaml")
+    outputs = _output_args(tmp_path, "output")
+    args = ["--input-dir", str(corpus)]
+    for name, path in outputs.items():
+        args.extend(["--" + name.replace("_", "-"), str(path)])
+    assert cli_module.main(args) == 0
+    output_dir = outputs["occurrences_output"].parent
+    products = {p: p.read_bytes() for p in output_dir.iterdir() if p != outputs["errors_output"]}
+    assert products[outputs["occurrences_output"]]
+
+    filename = "JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml"
+    recipe = yaml.safe_load((source_dir / filename).read_text())
+    removed = recipe["solutions"][1].pop("composition")
+    recipe["solutions"][0]["composition"].extend(removed)
+    _write(category, filename, recipe)
+    assert cli_module.main(args) != 0
+    assert "held_source_changed" in outputs["errors_output"].read_text()
+    assert {p: p.read_bytes() for p in products} == products
 
 
 def _coordinate(row: dict[str, Any]) -> tuple[str, str, int]:

@@ -47,7 +47,7 @@
 
 ### N/A (CultureMech:015440)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/Beijerinck_Solution.yaml`
+**File:** `data/normalized_yaml/solutions/Beijerinck_Solution.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -55,7 +55,7 @@
 
 ### N/A (CultureMech:015441)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/Bold_Trace_Stock.yaml`
+**File:** `data/normalized_yaml/solutions/Bold_Trace_Stock.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -63,7 +63,7 @@
 
 ### N/A (CultureMech:015442)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/Boron_Stock.yaml`
+**File:** `data/normalized_yaml/solutions/Boron_Stock.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -71,7 +71,7 @@
 
 ### N/A (CultureMech:015444)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/DAS_Macro_Solution.yaml`
+**File:** `data/normalized_yaml/solutions/DAS_Macro_Solution.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -79,7 +79,7 @@
 
 ### N/A (CultureMech:015445)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/DAS_Vitamin_Cocktail.yaml`
+**File:** `data/normalized_yaml/solutions/DAS_Vitamin_Cocktail.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -87,7 +87,7 @@
 
 ### N/A (CultureMech:015443)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/EDTA_Stock.yaml`
+**File:** `data/normalized_yaml/solutions/EDTA_Stock.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -95,7 +95,7 @@
 
 ### N/A (CultureMech:015446)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/G9_Trace_Metals_for_J_medium.yaml`
+**File:** `data/normalized_yaml/solutions/G9_Trace_Metals_for_J_medium.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -103,7 +103,7 @@
 
 ### N/A (CultureMech:015447)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/Macro_Component_1_for_J_Medium.yaml`
+**File:** `data/normalized_yaml/solutions/Macro_Component_1_for_J_Medium.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -111,7 +111,7 @@
 
 ### N/A (CultureMech:015448)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/Macro_Component_2_for_J_medium.yaml`
+**File:** `data/normalized_yaml/solutions/Macro_Component_2_for_J_medium.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -119,7 +119,7 @@
 
 ### N/A (CultureMech:015449)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/Minor_Nutrients.yaml`
+**File:** `data/normalized_yaml/solutions/Minor_Nutrients.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -127,7 +127,7 @@
 
 ### N/A (CultureMech:010559)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1000_Solution_B.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1000_Solution_B.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -135,7 +135,7 @@
 
 ### N/A (CultureMech:010560)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1001_Solution_C.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1001_Solution_C.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -143,7 +143,7 @@
 
 ### N/A (CultureMech:010561)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1003_Solution_E.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1003_Solution_E.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -151,7 +151,7 @@
 
 ### N/A (CultureMech:010562)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1004_Main_sol_493.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1004_Main_sol_493.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -159,7 +159,7 @@
 
 ### N/A (CultureMech:010563)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1005_Main_sol_494.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1005_Main_sol_494.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -167,7 +167,7 @@
 
 ### N/A (CultureMech:010564)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1007_Solution_A.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1007_Solution_A.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -175,7 +175,7 @@
 
 ### N/A (CultureMech:010565)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1009_Solution_B.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1009_Solution_B.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -183,7 +183,7 @@
 
 ### N/A (CultureMech:010566)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_100_Solution_B.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_100_Solution_B.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -191,7 +191,7 @@
 
 ### N/A (CultureMech:010567)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1010_Solution_C.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1010_Solution_C.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type
@@ -199,7 +199,7 @@
 
 ### N/A (CultureMech:010568)
 
-**File:** `/Users/marcin/Documents/VIMSS/ontology/KG-Hub/KG-Microbe/CultureMech/data/normalized_yaml/solutions/mediadive/mediadive_1013_Solution_E.yaml`
+**File:** `data/normalized_yaml/solutions/mediadive/mediadive_1013_Solution_E.yaml`
 
 - **P1.3:** Missing required field: name
 - **P1.3:** Missing required field: medium_type

@@ -21,6 +21,7 @@ Input errors are collected before any successful artifact is replaced.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import stat
@@ -97,6 +98,36 @@ INGREDIENT_LIST_FIELDS = (
     "recipe_categories",
 )
 LIST_SEPARATOR = " | "
+JCM1503_HOLD = ("CultureMech:015920", "solutions/1/composition", 0)
+# MIM #2029: each native source names a hydrate whose ChEBI parent is inexact.
+# Preserve the original source descriptor and abstain until a coordinate-level
+# review supplies a replacement. Material-level approval alone cannot do that.
+HYDRATE_PARENT_HOLDS = {
+    ("CultureMech:000812", "ingredients", 12): (
+        "595b5d36541f1614df734f3632c79cddb5a097d5f385e80a2905b3166236c77e",
+        "CHEBI:86477",
+    ),
+    ("CultureMech:002283", "solutions/0/composition", 1): (
+        "9a0991c83d561ce560dcb79b508902b47fce90c0c96c60b5c41352152aca80f6",
+        "CHEBI:53258",
+    ),
+    ("CultureMech:007707", "ingredients", 5): (
+        "c94772bd0f090b37f7e5c05955461ad983d08ac6bcb392004ddc04d1371d5d9f",
+        "CHEBI:53258",
+    ),
+    ("CultureMech:007708", "ingredients", 5): (
+        "c94772bd0f090b37f7e5c05955461ad983d08ac6bcb392004ddc04d1371d5d9f",
+        "CHEBI:53258",
+    ),
+    ("CultureMech:012034", "composition", 2): (
+        "f122182de9561b5908d478c29fa5877dd7c879f38bb26e373b26d390a9d4a734",
+        "CHEBI:86477",
+    ),
+    ("CultureMech:014104", "composition", 1): (
+        "499b3f4a6aef9652a9a81749efbab0e0d7868e4b663fe8264d9675a4cd3e18de",
+        "CHEBI:53258",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -327,6 +358,40 @@ def _decision_value(value: str | None) -> str:
     return value or ""
 
 
+def _jcm1503_hold_matches(recipe: Mapping[str, Any]) -> bool:
+    """Bind the MIM #1241 source conflict before emitting any part of JCM1503."""
+    try:
+        descriptor = recipe["solutions"][1]["composition"][0]
+    except (IndexError, KeyError, TypeError):
+        return False
+    return hashlib.sha256(_cell(descriptor).encode()).hexdigest() == (
+        "370bd435a7b15e1b1a4316bf404cb65f5bd591d1dc116375f735838aa6be59cc"
+    )
+
+
+def _hydrate_parent_source_error(recipe: Mapping[str, Any], recipe_id: str, source_path: str):
+    for (owner, field, index), (expected, _) in HYDRATE_PARENT_HOLDS.items():
+        if owner != recipe_id:
+            continue
+        descriptor = recipe
+        try:
+            for part in field.split("/"):
+                descriptor = (
+                    descriptor[int(part)] if isinstance(descriptor, list) else descriptor[part]
+                )
+            actual = hashlib.sha256(_cell(descriptor[index]).encode()).hexdigest()
+        except (IndexError, KeyError, TypeError, ValueError):
+            actual = None
+        if actual != expected:
+            return _error(
+                source_path,
+                "held_source_changed",
+                "Reviewed hydrate descriptor changed or is missing; verify MIM #2029 before grounding",
+                path=f"/{field}/{index}",
+            )
+    return None
+
+
 def _occurrence_from_descriptor(
     *,
     recipe_id: str,
@@ -346,6 +411,25 @@ def _occurrence_from_descriptor(
     concentration = descriptor.get("concentration")
     if not isinstance(concentration, Mapping):
         concentration = {}
+    coordinate = (recipe_id, component_field, component_index)
+    if coordinate == JCM1503_HOLD:
+        decision = replace(
+            decision,
+            identifier=None,
+            resolution_source=ResolutionSource.SOURCE_CONFLICT,
+            reason=(
+                "MIM #1241: normalized JCM1503 names manganese sulfate hydrate; "
+                "original JCM1503 names magnesium chloride hexahydrate"
+            ),
+        )
+    elif coordinate in HYDRATE_PARENT_HOLDS:
+        _, parent = HYDRATE_PARENT_HOLDS[coordinate]
+        decision = replace(
+            decision,
+            identifier=None,
+            resolution_source=ResolutionSource.SOURCE_CONFLICT,
+            reason=f"MIM #2029: {parent} is an inexact parent of the source-stated hydrate",
+        )
     return IngredientOccurrence(
         recipe_id=recipe_id,
         recipe_label=recipe_label,
@@ -369,12 +453,7 @@ def _occurrence_from_descriptor(
         grounding_reason=decision.reason,
         concentration_value=_cell(concentration.get("value")),
         concentration_unit=_cell(concentration.get("unit")),
-        ingredient_json=json.dumps(
-            dict(descriptor),
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        ),
+        ingredient_json=_cell(dict(descriptor)),
     )
 
 
@@ -725,6 +804,20 @@ def scan_ingredient_occurrences(
             )
             continue
         seen_recipe_ids[recipe_id] = source_path
+        parent_error = _hydrate_parent_source_error(instance, recipe_id, source_path)
+        if parent_error is not None:
+            errors.append(parent_error)
+            continue
+        if recipe_id == JCM1503_HOLD[0] and not _jcm1503_hold_matches(instance):
+            errors.append(
+                _error(
+                    source_path,
+                    "held_source_changed",
+                    "JCM1503 held ingredient descriptor changed or is missing; reconcile the source versions (MIM #1241)",
+                    path="/solutions/1/composition/0",
+                )
+            )
+            continue
         recipe_label, recipe_label_source = _recipe_label(instance, record_class)
         if not recipe_label:
             errors.append(

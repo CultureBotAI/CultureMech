@@ -90,7 +90,10 @@ def node(worker, receipt):
 
 
 def test_serial_budget_counts_only_calls_and_keeps_the_threshold(guard, capsys):
-    assert guard.SLOW_TEST_BUDGET_S == 120 and guard.SLOW_TEST_ALLOWLIST == {}
+    assert guard.SLOW_TEST_BUDGET_S == 120
+    assert set(guard.SLOW_TEST_ALLOWLIST) == {
+        "tests/test_record_review_contract.py::test_every_saved_structured_bundle_is_valid"
+    }, "one temporary exemption (culturebotai-claw#1576); a new one needs its own decision"
     for when, seconds in (("setup", 999.0), ("call", 120.0), ("teardown", 999.0)):
         guard.pytest_runtest_logreport(
             SimpleNamespace(when=when, duration=seconds, nodeid="test_a")
