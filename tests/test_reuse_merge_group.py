@@ -248,7 +248,19 @@ def test_review_contract_runs_once_in_the_unfiltered_full_suite():
             assert "test-record-reviews" not in step.get("run", "")
     fast = jobs["fast"]["steps"][-1]
     full = jobs["corpus-and-integration"]["steps"][-1]
-    assert fast["run"] == "just test-fast"
+    assert fast["run"] == "just test-fast 4"
+    for args, workers in [([], "0"), (["4"], "4")]:
+        recipe = subprocess.run(
+            ["just", "--dry-run", "test-fast", *args],
+            cwd=HELPER.parents[1],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert (recipe.stdout + recipe.stderr).strip() == (
+            f'uv run --extra dev pytest tests/ -m fast --no-cov -q -n "{workers}" '
+            "--dist=loadfile --max-worker-restart=0"
+        )
     assert fast["env"] == {"PYTEST_ADDOPTS": "--ignore=tests/test_record_review_contract.py"}
     assert full["run"] == "just test 4" and "env" not in full
     assert (HELPER.parents[1] / "tests/test_record_review_contract.py").is_file()

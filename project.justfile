@@ -1872,9 +1872,10 @@ test workers="2":
     echo "Running test suite..."
     uv run --extra dev pytest tests/ -v -n "{{workers}}" --dist=loadfile --max-worker-restart=0
 
+# Keep local runs serial by default. CI uses four workers and keeps each file together.
 [group('Test')]
-test-fast:
-    uv run --extra dev pytest tests/ -m fast --no-cov -q
+test-fast workers="0":
+    uv run --extra dev pytest tests/ -m fast --no-cov -q -n "{{workers}}" --dist=loadfile --max-worker-restart=0
 
 [group('Test')]
 test-corpus:
