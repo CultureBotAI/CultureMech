@@ -1442,14 +1442,14 @@ quantity: concern. Targets: CultureMech:007588.
     "local_fields": [
       {
         "input": "data/merge_yaml/merged/ACIDITHRIX_FERROOYDANS_MEDIUM.yaml",
-        "field_path": "solutions[3].preparation_notes",
+        "field_path": "solutions[3].preferred_term",
         "stored": "pH 2.0 in preferred_term",
         "decision": "evidence_only"
       },
       {
         "input": "data/normalized_yaml/bacterial/TOGO_M1070_Acidithrix_Ferrooydans_Medium.yaml",
-        "field_path": "solutions[3].preparation_notes",
-        "stored": "pH 2.0 in preferred_term and notes",
+        "field_path": "solutions[3].preferred_term",
+        "stored": "pH 2.0 in preferred_term and solutions[3].notes",
         "decision": "evidence_only"
       }
     ],
@@ -3405,14 +3405,14 @@ assessments:
     \ culture conditions transfer.\"\n  },\n  {\n    \"quantity_id\": \"q38\",\n \
     \   \"ingredient_or_context\": \"Ferrous stock pH\",\n    \"decision\": \"evidence_only\"\
     ,\n    \"local_fields\": [\n      {\n        \"input\": \"data/merge_yaml/merged/ACIDITHRIX_FERROOYDANS_MEDIUM.yaml\"\
-    ,\n        \"field_path\": \"solutions[3].preparation_notes\",\n        \"stored\"\
+    ,\n        \"field_path\": \"solutions[3].preferred_term\",\n        \"stored\"\
     : \"pH 2.0 in preferred_term\",\n        \"decision\": \"evidence_only\"\n   \
     \   },\n      {\n        \"input\": \"data/normalized_yaml/bacterial/TOGO_M1070_Acidithrix_Ferrooydans_Medium.yaml\"\
-    ,\n        \"field_path\": \"solutions[3].preparation_notes\",\n        \"stored\"\
-    : \"pH 2.0 in preferred_term and notes\",\n        \"decision\": \"evidence_only\"\
-    \n      }\n    ],\n    \"proposed_source_scope\": \"1 M FeSO 4 solution (pH 2.0)\
-    \ 5.0 ml\",\n    \"source_snippets\": [\n      {\n        \"source_key\": \"jcm1012\"\
-    ,\n        \"source_url\": \"https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=1012\"\
+    ,\n        \"field_path\": \"solutions[3].preferred_term\",\n        \"stored\"\
+    : \"pH 2.0 in preferred_term and solutions[3].notes\",\n        \"decision\":\
+    \ \"evidence_only\"\n      }\n    ],\n    \"proposed_source_scope\": \"1 M FeSO\
+    \ 4 solution (pH 2.0) 5.0 ml\",\n    \"source_snippets\": [\n      {\n       \
+    \ \"source_key\": \"jcm1012\",\n        \"source_url\": \"https://www.jcm.riken.jp/cgi-bin/jcm/jcm_grmd?GRMD=1012\"\
     ,\n        \"source_locator\": \"JCM 1012 post-cooling row\",\n        \"exact_source_quote\"\
     : \"1 M FeSO 4 solution (pH 2.0) 5.0 ml\",\n        \"snapshot_sha256\": \"130739a6160be3fe84c48c468a5330ae843d02fe12372a1742cec3066192751d\"\
     ,\n        \"parsed_text_sha256\": \"b54c511ca1c65a982a98da666f082d7139c15332e6488842a427363c6e06205e\"\
