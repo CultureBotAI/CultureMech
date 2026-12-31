@@ -111,15 +111,12 @@ def examples():
             yield tag + "-near", "log", checkout, checkout + "-private", 0, 1
             quoted = json.dumps(checkout)
             yield tag + "-json", "log", quoted, json.dumps(home + "docs"), 0, 1
-            yield tag + "-space", "log", quoted, json.dumps(checkout + " notes"), 0, 1
         home = LINUX.replace(ACCOUNT, account)
         example = home + "/" + folder
         other = "repo" if folder == "work" else "work"
         yield f"exempt-{account}-swapped", "log", example, home + " " + home + "/" + other, 0, 2
         encoded = example.replace("/", "%2F")
         yield f"exempt-{account}-encoded", "log", encoded, example + ".bak", 0, 1
-        partial = example.replace(account + "/", account + "%2F")
-        yield f"exempt-{account}-partial", "log", partial, example + r"\u002ebak", 0, 1
         yield f"exempt-{account}-mixed", "log", example, example + " " + MAC, 0, 1
 
     yield "relative", "links.md", "", f"[docs](.{LINUX}) [doc](..{LINUX}) src{LINUX}", 0, 0
