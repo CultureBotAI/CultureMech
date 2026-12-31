@@ -102,6 +102,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 culturemech = [
+    "claw_facets/*",
     "data/community-record-links.json",
     "data/chebi/*.csv",
     "data/chebi/*.json",
@@ -150,6 +151,7 @@ fail_under = 17
 precision = 1
 
 [tool.black]
+force-exclude = '/src/culturemech/claw_facets/facets\.py$'
 line-length = 100
 target-version = ["py310"]
 include = '\.pyi?$'
@@ -170,7 +172,7 @@ exclude = '''
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-extend-exclude = ["src/culturemech/schema/culturemech_dataclasses.py"]
+extend-exclude = ["src/culturemech/schema/culturemech_dataclasses.py", "src/culturemech/claw_facets/facets.py"]
 
 [tool.ruff.lint]
 select = [
@@ -199,6 +201,10 @@ no_implicit_optional = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 strict_equality = true
+
+[[tool.mypy.overrides]]
+module = "culturemech.claw_facets.facets"
+ignore_errors = true
 
 [[tool.mypy.overrides]]
 module = ["yaml", "kg_microbe_browser"]

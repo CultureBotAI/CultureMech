@@ -400,8 +400,13 @@ def write_index(
     index_dir: Path,
     page_dir: Path,
     all_records: list[dict],
+    *,
+    include_content_facets: bool = False,
 ) -> None:
     """Write an autoescaped index with links relative to its actual layout."""
+    from culturemech.record_content import FACETS, content_vector, copy_component
+
+    content_facets = FACETS if include_content_facets else None
     by_cat: dict[str, list[dict[str, str]]] = {}
     for r in all_records:
         cat = r["medium"].get("category") or "uncategorized"
@@ -411,6 +416,7 @@ def write_index(
                 "id": r["medium"].get("id") or "",
                 "name": r["medium"].get("name") or r["medium"].get("preferred_term") or slug,
                 "href": relative_href(index_dir, page_dir / f"{slug}.html"),
+                "content_vector": content_vector(r["medium"]) if content_facets else "",
             }
         )
     groups = [
@@ -420,6 +426,7 @@ def write_index(
     html = env.get_template("index.html.j2").render(
         count=sum(len(items) for _, items in groups),
         groups=groups,
+        content_facets=content_facets,
         composition_graphs_available=COMPOSITION_GRAPHS_AVAILABLE,
         growth_review_href=relative_href(
             index_dir, browser_for_index(index_dir).parent.parent / "pages/media_growth_review.html"
@@ -427,6 +434,8 @@ def write_index(
         browser_href=relative_href(index_dir, browser_for_index(index_dir)),
     )
     index_dir.mkdir(parents=True, exist_ok=True)
+    if content_facets:
+        copy_component(index_dir, ("record-facets.css",))
     (index_dir / "index.html").write_text(html)
 
 
@@ -454,6 +463,7 @@ def render_pages(
     templates_dir: Path = TEMPLATES_DIR,
     limit: int | None = None,
     force: bool = False,
+    include_content_facets: bool = False,
 ) -> int:
     """Render a directory or an explicit set of recipe files.
 
@@ -513,7 +523,7 @@ def render_pages(
     print(f"  skipped:  {skipped}")
     print(f"  errors:   {errors}")
     print("Writing index...")
-    write_index(env, index_dir, out_dir, successful)
+    write_index(env, index_dir, out_dir, successful, include_content_facets=include_content_facets)
     copy_assets(templates_dir, index_dir)
     print(f"  → {index_dir / 'index.html'}")
     return 0 if errors == 0 else 1
@@ -535,6 +545,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--index-dir", type=Path, default=DEFAULT_INDEX_DIR)
+    ap.add_argument(
+        "--content-facets",
+        action="store_true",
+        help="include source-backed record content strips in the normalized browser index",
+    )
     ap.add_argument("--template-dir", type=Path, default=TEMPLATES_DIR)
     ap.add_argument(
         "--limit", type=int, default=None, help="render at most N records (smoke testing)"
@@ -551,6 +566,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         templates_dir=args.template_dir,
         limit=args.limit,
         force=args.force,
+        include_content_facets=args.content_facets,
     )
 
 

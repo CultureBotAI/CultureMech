@@ -46,7 +46,8 @@ def cli():
     help="Render exactly this YAML file; repeat to render multiple files",
 )
 @click.option("--force", is_flag=True, help="Regenerate pages even when fresh")
-def render(input_dir, output_dir, index_dir, template_dir, source_files, force):
+@click.option("--content-facets", is_flag=True, help="Include normalized record content strips")
+def render(input_dir, output_dir, index_dir, template_dir, source_files, force, content_facets):
     """Generate HTML pages from YAML media files."""
     from culturemech.render_media_pages import TEMPLATES_DIR, render_pages
 
@@ -57,6 +58,7 @@ def render(input_dir, output_dir, index_dir, template_dir, source_files, force):
         index_dir=index_dir,
         templates_dir=template_dir or TEMPLATES_DIR,
         force=force,
+        include_content_facets=content_facets,
     )
     if result:
         raise click.ClickException("Rendering failed; see diagnostics above")
