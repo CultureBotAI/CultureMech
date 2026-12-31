@@ -1,4 +1,4 @@
-"""CultureMech #687, 2026-12-31. Compare the packaged and proposed MIM label indexes.
+"""CultureMech #687, #865 and #866, 2026-12-31. Compare packaged and proposed MIM label indexes.
 
 Reads an unsigned CSV and the exact historical MIM mention and case ledgers.
 Outputs private diagnostics only. Never refresh the package or assign graph IDs here.
