@@ -52,12 +52,13 @@ def decode_escape(match):
 
 
 def paths(data):
-    # A Windows separator can also start a JSON escape. Count each path at most
-    # as often as it appears in either reading, including repeated occurrences.
-    plain = matches(data, False)
+    decoded = matches(data, True)
     if b"\\u" not in data and b"%" not in data:
-        return plain
-    return (Counter(plain) | Counter(matches(data, True))).elements()
+        return decoded
+    # Only Windows uses a backslash separator that can start a Unicode escape.
+    # For POSIX, the raw match may be a truncated prefix of the decoded path.
+    native_windows = (item for item in matches(data, False) if item[0] == "Windows")
+    return (Counter(decoded) | Counter(native_windows)).elements()
 
 
 def matches(data, decode):

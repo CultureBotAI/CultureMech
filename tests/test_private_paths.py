@@ -306,6 +306,7 @@ def test_json_unicode_escapes_compare_complete_paths(repo, root, platform, accou
     value = {"where": "/".join(("", root, account, f"report-{leaf}.txt"))}
     path.write_text(json.dumps(value))
     commit(repo)
+    assert check(repo, 1, "HEAD^", "--head", "HEAD") == b'"trace" ' + platform + b"=1\n"
     value["where"] = value["where"].replace(leaf, changed)
     path.write_text(json.dumps(value))
     commit(repo)
@@ -378,7 +379,7 @@ def test_archived_recipe_path_removal_and_reintroduction(repo):
     archive = repo / "reports/archive"
     archive.mkdir(parents=True)
     path = archive / "validation.json"
-    suffix = "data/normalized_yaml/category/recipe.yaml"
+    suffix = "data/normalized_yaml/category/recipé.yaml"
     original = json.dumps([{"path": MAC.decode() + "/project/" + suffix}])
     path.write_text(original)
     commit(repo)
