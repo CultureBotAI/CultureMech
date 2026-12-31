@@ -99,6 +99,29 @@ def examples():
     yield "879-move", "evidence.zip", mixed, pack(**image, renamed=loc), 1, 1
     yield "879-extra", "evidence.zip", mixed, pack(**image, **trace, other=loc), 1, 2
 
+    # Only these two account/first-directory pairs are exempt. Replacing one
+    # with another path for the same account must increase the count.
+    for account, folder in (("runner", "work"), ("username", "repo")):
+        for platform, root in zip(("linux", "mac", "win"), ROOTS, strict=True):
+            sep = "\\" if root == WIN else "/"
+            home = root.replace(ACCOUNT, account) + sep
+            checkout = home + folder
+            tag = f"exempt-{account}-{platform}"
+            yield tag, "log", checkout + sep + "file", home + "notes", 0, 1
+            yield tag + "-near", "log", checkout, checkout + "-private", 0, 1
+            quoted = json.dumps(checkout)
+            yield tag + "-json", "log", quoted, json.dumps(home + "docs"), 0, 1
+            yield tag + "-space", "log", quoted, json.dumps(checkout + " notes"), 0, 1
+        home = LINUX.replace(ACCOUNT, account)
+        example = home + "/" + folder
+        other = "repo" if folder == "work" else "work"
+        yield f"exempt-{account}-swapped", "log", example, home + " " + home + "/" + other, 0, 2
+        encoded = example.replace("/", "%2F")
+        yield f"exempt-{account}-encoded", "log", encoded, example + ".bak", 0, 1
+        partial = example.replace(account + "/", account + "%2F")
+        yield f"exempt-{account}-partial", "log", partial, example + r"\u002ebak", 0, 1
+        yield f"exempt-{account}-mixed", "log", example, example + " " + MAC, 0, 1
+
     yield "relative", "links.md", "", f"[docs](.{LINUX}) [doc](..{LINUX}) src{LINUX}", 0, 0
     yield "remote", "links.md", "", f"https://example.invalid{MAC} -Ihttps://site{LINUX}", 0, 1
     yield "flags", "build.log", "", f"cc prefix-I{LINUX} src/-L{MAC} -Irel{LINUX}", 0, 2
