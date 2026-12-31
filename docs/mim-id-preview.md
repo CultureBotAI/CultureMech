@@ -16,6 +16,11 @@ registry, review of source bindings and a versioned reader contract.
 
 ## Run on the frozen rehearsal only
 
+The preview pins the resolver from [#806](https://github.com/CultureBotAI/CultureMech/pull/806).
+That revision adds the `SOURCE_CONFLICT` result. The occurrence pipeline
+checks source evidence separately. A label comparison here cannot resolve
+the conflicting JCM1503 evidence or authorize a new assignment.
+
 Set `TRIAL` to the unsigned MIM CSV with SHA-256
 `67b00f367594c4ad5c113915ca0148b821740c3bcb61e501614a9a3681f7ab69`.
 It came from the native MIM list exporter at

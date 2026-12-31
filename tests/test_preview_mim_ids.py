@@ -83,6 +83,13 @@ def test_input_changed(tmp_path):
         pinned(link, hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def test_preview_refuses_resolver_drift_before_reading_trial(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "RESOLVER", "0" * 64)
+    monkeypatch.setattr(sys, "argv", ["preview", "--candidate", str(tmp_path / "absent"), "--check"])
+    with pytest.raises(ValueError, match="Changed input: mim_label_index[.]py"):
+        cli.main()
+
+
 @pytest.mark.parametrize("mode", ["--pilot", "--full"])
 def test_cli_requires_replay_paths(tmp_path, monkeypatch, capsys, mode):
     path = tmp_path / "trial.csv"
