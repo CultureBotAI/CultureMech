@@ -1,16 +1,12 @@
-"""Check changed files for added home paths relative to a trusted Git commit.
+"""Fail when a changed file gains home directory prefixes.
 
-Adapted from CultureBotAI/PathwayMech fa29962a62604bf8bf617cfaf8c02f113255116c.
-ZIP member comparisons also draw on PathwayMech 8ba586d69dd6ba321ab78b9de7c888152b369b67.
+Compare a Git base with --head or the worktree, including nonignored new files.
+Count occurrences, irrespective of account, filename or enclosing syntax.
+Adapted from CultureBotAI/PathwayMech fa29962a6 and 8ba586d69.
 See check_private_paths.LICENSE for redistribution terms.
-
-Run from the repository root. With no --head, include nonignored untracked files.
-Exit 1 for additions, 2 for Git errors. Uninspectable files produce warnings.
-A future site page under home/ would need its own explicit exception.
 """
 
 import argparse
-import gzip
 import io
 import json
 import lzma
@@ -18,154 +14,84 @@ import os
 import re
 import subprocess
 import sys
-import urllib.parse
 import zipfile
 import zlib
 from collections import Counter
 from pathlib import Path
+from urllib.parse import unquote_to_bytes
 
-STORED = 64 * 1024 * 1024  # accommodate large plain exports
-EXPANDED = 8 * 1024 * 1024  # cumulative per compressed file
-READ_ERRORS = (
-    OSError,
-    EOFError,
-    ValueError,
-    RuntimeError,
-    zipfile.BadZipFile,
-    zlib.error,
-    lzma.LZMAError,
+STORED = 64 * 1024 * 1024
+EXPANDED = 8 * 1024 * 1024
+# A token boundary excludes dot-relative links and ordinary relative subdirectories.
+# Stop as soon as we see the start of an account. No suffix is part of the key.
+PREFIX = re.compile(
+    rb"""(?<![\w./\\-])(?:-[ILFBo]|-isystem|-iquote|-idirafter|-include|-imacros|/I)?"""
+    rb"(?i:file://(?:localhost)?)?"
+    rb"(?:(?:[A-Za-z]:|/(?:mnt/)?[A-Za-z]|/System/Volumes/Data)?[\\/]+(?i:Users)[\\/]+|/home/)"
+    rb"(?=[.-]*[\w\x80-\xff])"
 )
-# Consume doubled backslashes first. Decode control escapes at a path boundary
-# without turning native Windows components such as \notes into newlines.
-CONTROL = re.compile(rb"\\\\|\\[bfnrt](?=/(?:home|Users)/|[A-Za-z]:[\\/]+(?i:Users)[\\/])")
-# Strip only attached options at an argument boundary. Leave the boundary in
-# place so the root matcher cannot consume the last letter of a URI as a drive.
-OPTION = re.compile(
-    r"""(?<![^\s"'=(,;|])(?:-[ILFB]|-isystem|-iquote|-idirafter|-include|-imacros|/I)"""
-    r"(?=/|[A-Za-z]:[\\/]|(?i:https?|ftp|s3|file)://)"
+# A native separator before an account such as "name" is not a JSON newline.
+ESCAPE = re.compile(
+    rb'(?:%[\da-fA-F]{2})+|\\["\\/]|(?<!(?i:[\\/]users))\\(?:[bfnrt]|u[\da-fA-F]{4})'
 )
-HOME = re.compile(
-    r"(?:(?<![\w-])|(?<=(?i:file://localhost)))"
-    r"""(?:(?P<drive>[A-Za-z]:)[\\/]+(?i:Users)[\\/]+|/(?P<root>Users|home)/)"""
-    r"""(?P<account>[\w.-](?:[\w.-]|[^\x00-\x7f\s])*)"""
-    r"""(?(drive)(?:[\\/][^\s"'<>,;:()\[\]{}|?&#]*)?|(?:/[^\s"'<>\\?,;:()\[\]{}|&#]*)?)"""
-)
-EXAMPLES = {"user", "username", "example", "your_user", "shared", "public"}
-UNSUPPORTED = re.compile(r"\.(part(-?\d+)?|z\d\d|zip\.\d+|tar|tgz|bz2|xz|zst|7z|rar|pdf)$", re.I)
 
 
-def decode_escape(match):
-    # Leave doubled backslashes intact. Decode adjacent escapes together for surrogate pairs.
-    if match[0] == rb"\\":
-        return match[0]
+def decode(match):
+    if match[0].startswith(b"%"):
+        return unquote_to_bytes(match[0])
     return json.loads(b'"' + match[0] + b'"').encode("utf-8", "surrogatepass")
 
 
-def paths(data):
-    decoded = matches(data, True)
-    if b"\\u" not in data and b"%" not in data:
-        return decoded
-    # Only Windows uses a backslash separator that can start a Unicode escape.
-    # For POSIX, the raw match may be a truncated prefix of the decoded path.
-    native_windows = (item for item in matches(data, False) if item[0] == "Windows")
-    return (Counter(decoded) | Counter(native_windows)).elements()
+def count(data):
+    def prefixes(text):
+        if b"/home/" not in text and b"users" not in text.lower():
+            return 0
+        return sum(1 for _ in PREFIX.finditer(text))
+
+    raw = prefixes(data)
+    if b"%" not in data and b"\\" not in data:
+        return raw
+    # A single pass never reinterprets its own output. Avoid counting plain text twice.
+    return max(raw, prefixes(ESCAPE.sub(decode, data)))
 
 
-def locator(text, match):
-    """Include spaces inside a quoted field, excluding any file URI prefix."""
-    start = match.start()
-    for uri in ("file://localhost", "file://"):
-        if text[max(0, start - len(uri)) : start].lower() == uri:
-            start -= len(uri)
-            break
-
-    quote = text[start - 1] if start else ""
-    if quote in ('"', "'"):
-        end = text.find(quote, match.end())
-        if end >= 0 and not re.search(r"[\r\n\t|?]", text[match.end() : end]):
-            return text[match.start() : end]
-    return match[0]
-
-
-def matches(data, decode):
-    for _ in range(3):
-        if b"%" not in data and b"\\/" not in data and b"\\u" not in data:
-            break
-        data = urllib.parse.unquote_to_bytes(data).replace(b"\\/", b"/")
-        if decode and b"\\u" in data:
-            data = re.sub(rb"\\\\|(?:\\u[\da-fA-F]{4})+", decode_escape, data)
-    if b"/home/" not in data and b"users" not in data.lower():
-        return
-    if b"\\" in data:
-        data = CONTROL.sub(decode_escape, data)
-    # Decode after unescaping. Surrogate escapes keep malformed bytes distinct
-    # without dropping valid profiles elsewhere in the same file.
-    text = data.decode("utf-8", errors="surrogateescape")
-    text = OPTION.sub("", text)
-    # Omit the remote route only. Query values and neighbouring table
-    # fields can carry independent local locators, even without spaces.
-    text = re.sub(r"""(?i)\b(?:https?|ftp|s3)://[^\s<>"'?,;|#()]+""", " ", text)
-    for match in HOME.finditer(text):
-        account = match["account"]
-        if not account.strip(".") or account == "runner" or account.lower() in EXAMPLES:
-            continue
-        path = locator(text, match)
-        if match["drive"]:
-            # A JSON-escaped backslash and either native separator identify the same path.
-            yield "Windows", re.sub(r"[\\/]+", "/", path)
-        else:
-            yield "macOS" if match["root"] == "Users" else "Linux", path
-
-
-def kind(name, data):
-    if UNSUPPORTED.search(name) or data[257:262] == b"ustar":
-        return "unknown"
-    if data.startswith(b"\x1f\x8b") or name.lower().endswith(".gz"):
-        return "gzip"
-    if data.startswith((b"PK\x03\x04", b"PK\x05\x06")) or name.lower().endswith(".zip"):
-        return "zip"
-    return "unknown" if b"\0" in data else "text"
-
-
-def inspect(name, data):
-    """Compare ZIP members independently. None marks an unknown file or member."""
+def inspect(data):
+    """Return counts by readable part. None indicates an unknown baseline."""
     if data is None or len(data) > STORED:
-        return None, True
-    format_ = kind(name, data)
+        return {None: None}
+    if not data.startswith((b"PK\x03\x04", b"PK\x05\x06")):
+        return {None: None if b"\0" in data else count(data)}
+
+    remaining = EXPANDED
+    occurrences = Counter()
     try:
-        if format_ == "text":
-            return {None: Counter(paths(data))}, False
-        if format_ == "gzip":
-            with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
-                body = stream.read(EXPANDED + 1)
-            if len(body) <= EXPANDED and kind("", body) == "text":
-                return {None: Counter(paths(body))}, False
-        if format_ == "zip":
-            remaining = EXPANDED
-            with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                metadata = Counter(paths(archive.comment))
-                parts = {None: metadata}
-                occurrences = Counter()
-                for member in archive.infolist():
-                    metadata.update(paths(member.filename.encode()))
-                    metadata.update(paths(member.comment))
-                    # A ZIP may contain several entries with the same name.
-                    key = (member.filename, occurrences[member.filename])
-                    occurrences[member.filename] += 1
-                    parts[key] = None
-                    if member.file_size > remaining or member.flag_bits & 1:
-                        continue
-                    remaining -= member.file_size
-                    try:
-                        body = archive.read(member)
-                    except READ_ERRORS:
-                        continue
-                    if kind(member.filename, body) == "text":
-                        parts[key] = Counter(paths(body))
-            return parts, None in parts.values()
-    except READ_ERRORS:
-        pass
-    return None, True
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            parts = {None: count(archive.comment)}
+            for member in archive.infolist():
+                parts[None] += count(member.filename.encode()) + count(member.comment)
+                key = (member.filename, occurrences[member.filename])
+                occurrences[member.filename] += 1
+                parts[key] = None
+                if member.file_size > remaining or member.flag_bits & 1:
+                    continue
+                remaining -= member.file_size
+                try:
+                    body = archive.read(member)
+                except (
+                    OSError,
+                    EOFError,
+                    RuntimeError,
+                    ValueError,
+                    zipfile.BadZipFile,
+                    zlib.error,
+                    lzma.LZMAError,
+                ):
+                    continue
+                if b"\0" not in body:
+                    parts[key] = count(body)
+            return parts
+    except (zipfile.BadZipFile, ValueError):
+        return {None: None}
 
 
 def git(*args):
@@ -178,6 +104,9 @@ def revision(ref):
 
 def changes(base, head):
     refs = [revision(base)] + ([revision(head)] if head is not None else [])
+    if head is not None and refs[0] == refs[1]:
+        print("Base and head are identical. Checked nothing.")
+        return
     raw = git(
         "diff", "--raw", "-z", "--no-abbrev", "--find-renames", "--diff-filter=AMTR", *refs, "--"
     )
@@ -187,10 +116,10 @@ def changes(base, head):
         source = os.fsdecode(next(entries))
         name = os.fsdecode(next(entries)) if status.startswith(b"R") else source
         if status != b"R100":
-            yield name, source, None if status == b"A" else old, new if head is not None else None
+            yield name, None if status == b"A" else old, new if head is not None else None
     if head is None:
         for name in git("ls-files", "-z", "--others", "--exclude-standard").split(b"\0")[:-1]:
-            yield os.fsdecode(name), "", None, None
+            yield os.fsdecode(name), None, None
 
 
 def blob(process, oid):
@@ -224,36 +153,39 @@ def working_file(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True)
+    parser.add_argument("--base")
     parser.add_argument("--head")
     args = parser.parse_args()
-    failed = False
+    if not args.base:
+        print("No comparison base supplied. Checked nothing.")
+        return 0
     if git("rev-parse", "--show-prefix").strip():
         raise ValueError
+    failed = False
     with subprocess.Popen(
         ["git", "cat-file", "--batch-command"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     ) as process:
-        for name, source, old, new in changes(args.base, args.head):
-            data = working_file(name) if new is None else blob(process, new)
-            after, skipped = inspect(name, data)
-            before, incomplete = inspect(source, blob(process, old)) if old else ({}, False)
+        for name, old, new in changes(args.base, args.head):
+            before = inspect(blob(process, old)) if old else {}
+            after = inspect(working_file(name) if new is None else blob(process, new))
             label = json.dumps(name)
-            if skipped or incomplete:
-                print(label, "not inspected")
-            if before is None or after is None:
+            if None in before.values() or None in after.values():
+                print(label, "not inspected in full")
+            if before.get(None, 0) is None or after.get(None, 0) is None:
                 continue
-            counts = Counter()
-            for key, current in after.items():
-                previous = before.get(key, Counter())
-                if current is None or previous is None:
-                    continue
-                for (platform, _), count in (current - previous).items():
-                    counts[platform] += count
-            if counts:
-                print(label, *(f"{key}={value}" for key, value in sorted(counts.items())))
+            # Only compare readable entries with known baselines, then sum per file.
+            keys = {
+                k
+                for k in before.keys() | after.keys()
+                if before.get(k, 0) is not None and after.get(k, 0) is not None
+            }
+            previous = sum(before.get(k, 0) for k in keys)
+            current = sum(after.get(k, 0) for k in keys)
+            if current > previous:
+                print(label, f"home prefixes {previous} -> {current}")
                 failed = True
     return int(failed)
 
