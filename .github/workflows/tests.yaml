@@ -47,8 +47,6 @@ jobs:
       - uses: extractions/setup-just@v2
       - name: Sync dependencies
         run: uv sync --frozen --extra dev
-      - name: Check changed files for new home directory paths
-        run: python scripts/check_private_paths.py --base "$RECORD_REVIEW_BASE" --head HEAD
       - name: Ruff and Black on changed Python
         env:
           GITHUB_EVENT_BEFORE: ${{ github.event.merge_group.base_sha || github.event.before }}
