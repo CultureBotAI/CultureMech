@@ -168,20 +168,27 @@ def media_records(corpus) -> list[tuple[Path, dict[str, Any]]]:
 # corpus fixture, which is paid once for the whole run and is the fix rather than
 # the problem.
 
-# 120s, and the allowlist is deliberately EMPTY.
+# 120s, and the allowlist holds ONE temporary entry. Empty is the preferred state.
 #
 # The slowest call after this fix is ~66s (the prioritizer-based tests), and CI
 # runs roughly 1.4x slower than local, which puts them near 90s there. So 90 would
 # have needed three exemptions for tests that are not actually a problem — and a
-# standing exemption is precisely what hides the next regression. One number, no
-# entries, still catching the 328s and 421s cases that motivated this by a wide
-# margin.
+# standing exemption is precisely what hides the next regression. One number still
+# catches the 328s and 421s cases that motivated this by a wide margin.
 #
 # If a test genuinely needs more, add it here WITH the reason. An entry should
 # feel like a decision, not a mute button.
 SLOW_TEST_BUDGET_S = 120.0
 
-SLOW_TEST_ALLOWLIST: dict[str, str] = {}
+SLOW_TEST_ALLOWLIST: dict[str, str] = {
+    # The test and the reader it times are shared copies owned by CLAW, so they
+    # cannot be made faster here. Remove this entry when the faster shared
+    # version arrives.
+    "tests/test_record_review_contract.py::test_every_saved_structured_bundle_is_valid": (
+        "Reads every saved review again, so it grows with each merged review: 15s to 120.8s "
+        "in the merge queue on 2026-12-31. Shared CLAW code; CultureBotAI/culturebotai-claw#1576."
+    ),
+}
 
 _call_durations: dict[str, float] = {}
 _expected_workers: set[str] = set()
