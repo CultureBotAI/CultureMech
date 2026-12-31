@@ -41,17 +41,31 @@ not run. This is an explicit runtime patch difference, not a claim of identical
 runtimes. Verification authenticates this preserved source candidate; it does
 not approve scientific mappings or complete the integrated MIM/KGM release.
 
-Two additional executed predecessors are retained exactly as source data:
+## November helper revisions
 
-- `integration_handoff_run.initial.py.txt`: runner used for the initial coverage
-  and MIM runtime/native checks. The current executable differs only by removal
-  of an unused `sys` import. Historical receipt hashes still bind the old bytes.
-- `report_integration_handoff.executed-v1.py.txt`: first accounting report
-  producer. Its successor renames the empty-action bucket from `BASE_DIRECT`
-  to `NO_CHANGE_ACTION` and explicitly records KGM #1879, native
-  `manifest.inputs` binding and the absence of presence/release authorization.
-  Counts and partition logic are unchanged. Both output reports and their
+The [checkpoint](../../reports/integration_handoff_687/checkpoint.md#provenance-and-remaining-work)
+lists the SHA-256 values for the executed copies here and the November
+successors under `scripts/` at `82cd0b6329`.
+
+- `integration_handoff_run.initial.py.txt` ran the initial coverage and MIM
+  runtime/native checks. The runner at `82cd0b6329` removed only the unused
+  `sys` import.
+- `report_integration_handoff.executed-v1.py.txt` produced the first accounting
+  report. The helper at `82cd0b6329` renamed the empty-action bucket from
+  `BASE_DIRECT` to `NO_CHANGE_ACTION` and recorded KGM #1879, native
+  `manifest.inputs` binding and the limits on presence and release approval.
+  The counts and partition logic stayed the same. Both reports and their
   original command receipts remain in ignored durable storage.
+
+## Later checks
+
+At `4f99cd1a24` the accounting helper began requiring all three tables in
+the reviewed manifest. The runner began resolving relative and empty PATH
+entries from the child working directory. At `d0285d77da` it began rejecting
+working directories containing the PATH separator. At `950aa8d952` it began
+launching the selected executable directly so a failed start cannot fall
+through to a later PATH entry. The November receipts still identify the
+versions used for those runs.
 
 These files are historical data, not new operational commands. Do not reformat
 or replay them. Current portable commands live directly under `scripts/`.

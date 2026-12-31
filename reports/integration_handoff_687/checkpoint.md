@@ -89,17 +89,22 @@ No test assertion or validator was waived.
 
 ## Provenance and remaining work
 
-Exact executed predecessors are preserved under
-`scripts/integration_handoff_provenance/` as `.py.txt` data. The initial runner
-SHA `6c091c4a0e0c19b8ca85d1dd30d318117b443dd30cc102f4c1cf1722d5233f74`
-maps to the current `7219693fcb0918d46d4aa640770c80becf7fd8f329c529c0bc7d6dd0ff8faf1c`
-by removal of one unused import. The first accounting helper is SHA
-`d6813a65b1a432233bddb440040055ea7325052f10b8d480849a586d2bd4b3cd`;
-its final SHA `bcbee74fd008cf83f9cb1e3a3800cf046ff0fe64701c1414c3c924f542a985c4`
-adds explicit #1879/non-presence gates and corrects an empty-action summary
-label. Both reports and their byte-bound receipts remain intact. The preflight
-source SHA is `96f09c050aaa83eb39f48b483ee7fe3e633dc25767c9f15e088a8c03ca8589fa`.
-Historical receipt hashes have not been restamped to these successors.
+The November helper checksums below can be verified at `82cd0b6329`.
+Archived files are under `scripts/integration_handoff_provenance/`.
+The two November successor scripts are under `scripts/`.
+
+| Revision at the November checkpoint | File | SHA-256 |
+| --- | --- | --- |
+| Archived preflight | `producer_archive_preflight.py.txt` | `96f09c050aaa83eb39f48b483ee7fe3e633dc25767c9f15e088a8c03ca8589fa` |
+| Archived initial runner | `integration_handoff_run.initial.py.txt` | `6c091c4a0e0c19b8ca85d1dd30d318117b443dd30cc102f4c1cf1722d5233f74` |
+| November runner after removing the unused import | `integration_handoff_run.py` | `7219693fcb0918d46d4aa640770c80becf7fd8f329c529c0bc7d6dd0ff8faf1c` |
+| Archived first accounting helper | `report_integration_handoff.executed-v1.py.txt` | `d6813a65b1a432233bddb440040055ea7325052f10b8d480849a586d2bd4b3cd` |
+| November accounting helper after the empty-action label and #1879 gate changes | `report_integration_handoff.py` | `bcbee74fd008cf83f9cb1e3a3800cf046ff0fe64701c1414c3c924f542a985c4` |
+
+[Later checks](../../scripts/integration_handoff_provenance/README.md#later-checks)
+require the three declared tables and bind execution to the selected program.
+Those revisions postdate the November runs. Both reports and their original
+receipts remain unchanged.
 
 A read-only process observation at 08:56:15 UTC still found PID 47190 running
 the native MIM successor application. Receipt
@@ -126,8 +131,8 @@ inherited broken navigation-link finding; both links now use KGM's verified
 
 The producer replay report retains the provenance README's original SHA256
 `8ffd2496407cc0e2d500bfea3f5679e8cede95405eb2209fad64bf81c2726642`.
-The current README adds the two subsequently archived predecessors. Its exact
-original prefix is preserved at `provenance-readme-before-addendum.md` in the
+The README at `82cd0b6329` adds the two subsequently archived predecessors.
+The original prefix is preserved at `provenance-readme-before-addendum.md` in the
 runtime directory; both independent inspection and SHA256 verify the recovered
 prefix. The sealed replay report remains unchanged and is interpreted through
 this explicit historical-path relocation.
