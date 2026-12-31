@@ -20,7 +20,7 @@ Set `TRIAL` to the unsigned MIM CSV with SHA-256
 `67b00f367594c4ad5c113915ca0148b821740c3bcb61e501614a9a3681f7ab69`.
 It came from the native MIM list exporter at
 `51586049c001bfbe578949523257aed3f2328c00` with the proposed 31 aliases.
-Use the MIM [history and permanent ID procedure](https://github.com/CultureBotAI/MediaIngredientMech/blob/742eab5c4daf5f1f2e2614809fda581be1b36a26/docs/CULTUREMECH_BINDING_HISTORY.md)
+Use the MIM [history and permanent ID procedure](https://github.com/CultureBotAI/MediaIngredientMech/blob/e9aeb3dd09a8de1718c66a9468c1e04101dc6d48/docs/CULTUREMECH_BINDING_HISTORY.md)
 to locate the full `source-mentions.tsv` and `references.tsv` files. These
 private rehearsal inputs are outside this checkout. The preview checks
 their exact digests, the packaged CSV and the resolver source. Select a new
