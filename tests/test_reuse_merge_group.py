@@ -178,6 +178,7 @@ def test_unwritable_output_does_not_claim_reuse(push, monkeypatch, tmp_path):
 
 VALIDATIONS = {
     "changed-python-quality": [
+        "Check changed files for new home directory paths",
         "Ruff and Black on changed Python",
         "Validate Claude skills",
         "Verify generated README statistics",
