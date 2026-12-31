@@ -67,5 +67,16 @@ launching the selected executable directly so a failed start cannot fall
 through to a later PATH entry. The November receipts still identify the
 versions used for those runs.
 
+For new runs the runner keeps valid explicit paths as written and refuses
+directory-only spellings such as `marker/` and `marker/.` before launch.
+The receipt keeps the requested `executable` fingerprint. After the child
+exits, the runner checks the same path again, comparing the directory entry
+and target device and inode, resolved path, byte count and SHA-256. The
+`executable_after` and `executable_identity_after` fields record that check.
+A mismatch or unreadable target sets `verification_error` and fails the run
+even if `child_returncode` was zero. This detects a lasting change. Matching
+snapshots cannot prove the executable stayed unchanged between checks or
+identify what ran if a replacement was restored.
+
 These files are historical data, not new operational commands. Do not reformat
 or replay them. Current portable commands live directly under `scripts/`.

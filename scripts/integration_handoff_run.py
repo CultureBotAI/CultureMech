@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -35,6 +36,22 @@ def fingerprint(path: Path) -> dict:
             digest.update(block)
             size += len(block)
     return {"path": str(path.resolve()), "sha256": digest.hexdigest(), "bytes": size}
+
+
+def executable_snapshot(path: Path | None) -> tuple[dict | None, dict | None]:
+    """Keep the selected directory entry separate from its resolved target."""
+    if path is None:
+        return None, None
+    entry = path.lstat()
+    resolved = path.resolve(strict=True)
+    target = resolved.stat()
+    if not stat.S_ISREG(target.st_mode):
+        raise OSError("executable target is not a regular file")
+    return fingerprint(resolved), {
+        "path": str(path),
+        "entry": [entry.st_dev, entry.st_ino],
+        "target": [target.st_dev, target.st_ino],
+    }
 
 
 def write_json(path: Path, value: dict) -> None:
@@ -77,13 +94,17 @@ def main() -> int:
     run_dir = root / f"{stamp}-{args.label}"
     run_dir.mkdir()  # Exclusive reservation: an existing attempt is never overwritten.
     executable = command[0]
-    if os.sep in executable:
-        executable_path = cwd / executable
+    explicit = os.sep in executable
+    if explicit:
+        # Path would silently discard a trailing slash or dot component.
+        directory_only = os.path.basename(executable) in ("", ".", "..")
+        executable_path = None if directory_only else cwd / executable
     else:
         # Resolve relative and empty entries in the child's working directory.
         search_path = os.pathsep.join(str(cwd / part) for part in os.get_exec_path(environment))
         located = shutil.which(executable, path=search_path)
         executable_path = Path(located) if located else None
+    requested, identity = executable_snapshot(executable_path)
     request = {
         "schema_version": 1,
         "context": "CultureBotAI/CultureMech#687",
@@ -92,7 +113,8 @@ def main() -> int:
         "environment_overrides": overrides,
         "environment_scope": "Only explicit overrides are recorded; inherited values are omitted.",
         "runner": fingerprint(Path(__file__).resolve()),
-        "executable": fingerprint(executable_path) if executable_path else None,
+        "executable": requested,
+        "executable_identity": identity,
         "input_pins_before": pins,
         "prepared_at": utc_now(),
     }
@@ -101,36 +123,52 @@ def main() -> int:
     stderr_path = run_dir / "stderr.log"
     started = utc_now()
     tick = time.monotonic()
+    child_returncode = None
     launch_error = None
     interrupted = False
     with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
         try:
             if executable_path is None:
+                if explicit:
+                    raise NotADirectoryError("directory-only executable spelling")
                 raise FileNotFoundError(f"executable not found on PATH: {executable}")
             # Keep argv and the selected symlink spelling. A second PATH search
             # could skip this file when its interpreter is missing.
             result = subprocess.run(
                 command,
-                executable=executable_path,
+                executable=executable if explicit else executable_path,
                 cwd=cwd,
                 env=environment,
                 stdout=stdout,
                 stderr=stderr,
                 check=False,
             )
-            returncode = result.returncode
+            child_returncode = returncode = result.returncode
         except OSError as exc:
             launch_error = f"{type(exc).__name__}: {exc}"
             returncode = 127
         except KeyboardInterrupt:
             interrupted = True
             returncode = 130
+    after = identity_after = verification_error = None
+    try:
+        after, identity_after = executable_snapshot(executable_path)
+        if (after, identity_after) != (requested, identity):
+            verification_error = "selected executable changed between checks"
+    except (OSError, RuntimeError) as exc:
+        verification_error = f"executable recheck failed: {exc}"
+    if verification_error and returncode == 0:
+        returncode = 1
     receipt = {
         **request,
         "started_at": started,
         "finished_at": utc_now(),
         "elapsed_seconds": time.monotonic() - tick,
         "returncode": returncode,
+        "child_returncode": child_returncode,
+        "executable_after": after,
+        "executable_identity_after": identity_after,
+        "verification_error": verification_error,
         "launch_error": launch_error,
         "interrupted": interrupted,
         "request": fingerprint(run_dir / "request.json"),

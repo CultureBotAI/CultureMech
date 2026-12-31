@@ -245,6 +245,95 @@ def test_unstartable_first_match_never_runs_a_later_program(tmp_path, absolute):
         assert bool(receipt["launch_error"]) == (code == 127)
 
 
+def run_marker(tmp_path, command, update=""):
+    runner = Path(__file__).resolve().parents[1] / "scripts" / "integration_handoff_run.py"
+    # Confine the audit hook to the runner process. Observe the actual launch argument.
+    hook = """
+import os, runpy, sys
+from pathlib import Path
+update, sys.argv = sys.argv[1], sys.argv[2:]
+def on_launch(event, args):
+    if event == "subprocess.Popen":
+        Path("attempt").write_text(os.fsdecode(args[0]))
+        if update == "bytes":
+            Path("A").write_bytes(Path("B").read_bytes())
+        elif update:
+            os.replace("next", update)
+sys.addaudithook(on_launch)
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+    args = [str(runner), "--output-dir", "logs", "--label", "marker", "--cwd", ".", "--", command]
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", hook, update, *args],
+        cwd=tmp_path,
+        capture_output=True,
+    )
+    (run,) = (tmp_path / "logs").iterdir()
+    request = json.loads((run / "request.json").read_text())
+    receipt = json.loads((run / "receipt.json").read_text())
+    assert request["argv"] == receipt["argv"] == [command]
+    assert result.returncode == receipt["returncode"] == json.loads(result.stdout)["returncode"]
+    return request, receipt, (run / "stdout.log").read_bytes()
+
+
+def test_executable_missing_after_success(tmp_path):
+    marker = tmp_path / "marker"
+    marker.write_text("#!/bin/sh\nmv marker moved\n")
+    marker.chmod(0o755)
+    _, receipt, _ = run_marker(tmp_path, "./marker")
+    assert receipt["returncode"] != 0 and receipt["child_returncode"] == 0
+    assert receipt["verification_error"] and receipt["executable_after"] is None
+
+
+@pytest.mark.parametrize("update", ["marker", "relink", "A", "bytes", ""])
+def test_executable_recheck(tmp_path, update):
+    a, b = tmp_path / "A", tmp_path / "B"
+    for program in (a, b):
+        program.write_text(f"#!/bin/sh\necho {program.name}\n")
+        program.chmod(0o755)
+    (tmp_path / "marker").symlink_to("A")
+    if update == "A":  # Replace the target with identical bytes at the same pathname.
+        (tmp_path / "next").write_bytes(a.read_bytes())
+        (tmp_path / "next").chmod(0o755)
+    else:
+        (tmp_path / "next").symlink_to("A" if update == "relink" else "B")
+    expected = {"path": str(a.resolve()), **report.fingerprint(a)}
+    destination = "marker" if update == "relink" else update
+    request, receipt, stdout = run_marker(tmp_path, "./marker", destination)
+    assert stdout == (b"B\n" if update in ("marker", "bytes") else b"A\n")
+    assert request["executable"] == receipt["executable"] == expected
+    assert request["executable_identity"] == receipt["executable_identity"]
+    assert (receipt["executable_identity_after"] != request["executable_identity"]) == (
+        update in ("marker", "relink", "A")
+    )
+    assert bool(receipt["returncode"]) == bool(update)
+    assert receipt["child_returncode"] == 0 and receipt["launch_error"] is None
+    assert bool(receipt["verification_error"]) == bool(update)
+    target = b if update == "marker" else a
+    assert receipt["executable_after"] == {
+        "path": str(target.resolve()),
+        **report.fingerprint(target),
+    }
+
+
+@pytest.mark.parametrize("absolute", [False, True])
+@pytest.mark.parametrize("suffix", ["/", "/.", ""])
+def test_explicit_command_spelling(tmp_path, absolute, suffix):
+    marker = tmp_path / "marker"
+    marker.write_text("#!/bin/sh\necho ran > launched\necho marker\n")
+    marker.chmod(0o755)
+    command = (str(marker) if absolute else "marker" if suffix else "./marker") + suffix
+    _, receipt, stdout = run_marker(tmp_path, command)
+    if suffix:
+        assert not (tmp_path / "launched").exists()
+        assert not (tmp_path / "attempt").exists()
+        assert receipt["returncode"] == 127 and receipt["launch_error"]
+        assert not stdout
+    else:
+        assert (tmp_path / "attempt").read_text() == command
+        assert receipt["returncode"] == 0 and stdout == b"marker\n"
+
+
 def test_modified_supported_product_rejected(handoff):
     bundle, intake, reviewed, pins = handoff
     path = reviewed / "supported-bindings.tsv"
