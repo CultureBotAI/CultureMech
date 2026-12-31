@@ -200,7 +200,7 @@ The four medium layers have no attached formulation evidence despite exact sourc
 | komodo1101 | https://komodo.modelseed.org/komodo/servlet/KomodoTomcatServerSideUtilitiesModelSeed?MediaInfo=1101; Exact currently fetched accession endpoint | unknown | HTTP 403. This attempt cannot authenticate the current KOMODO formulation or cross-source equivalence. Historical mapping rows remain attributed historical evidence. |
 | komodo1101variant | https://komodo.modelseed.org/komodo/servlet/KomodoTomcatServerSideUtilitiesModelSeed?MediaInfo=1101.1; Exact currently fetched accession endpoint | unknown | HTTP 403. This attempt cannot authenticate the current KOMODO formulation or cross-source equivalence. Historical mapping rows remain attributed historical evidence. |
 | komodoList | https://komodo.modelseed.org/servlet/KomodoTomcatServerSideUtilitiesModelSeed?MediaList; Exact currently fetched accession endpoint | unknown | HTTP 403. This attempt cannot authenticate the current KOMODO formulation or cross-source equivalence. Historical mapping rows remain attributed historical evidence. |
-| historical-0 | reports/archive/media_variant_dsmz_komodo_source_duplicate_review.md; Non-table methodology and exact selected medium1101 row; archive-selected-reading.json retains scope | context_only | Archive non-table methodology and exact medium1101 comparison row read; other 652 rows excluded. |
+| historical-0 | reports/archive/media_variant_dsmz_komodo_source_duplicate_review.md; Non-table methodology and exact selected medium1101 row; archive-selected-reading.json retains scope | context_only | Archive non-table methodology and exact medium1101 comparison row read; 651 other rows excluded from the 652 pairs. |
 | historical-1 | reports/ingredient_concentration_curation/20261007-mediadive-media-1000-1500/records/bacterial/desulfonatronospira_medium.yaml.md; Complete report, reconstructed from historical-reading-cells.json | context_only | Full historical per-record report read, including every unique table cell and source claim through a lossless reconstruction. Historical conclusions are reassessed against current bytes; unrelated target verdicts are context only. |
 | historical-2 | reports/ingredient_concentration_curation/20261007-mediadive-solutions-0500-1000/records/bacterial/mediadive_777_Selenite-tungstate_solution.yaml.md; Complete report, reconstructed from historical-reading-cells.json | context_only | Full historical per-record report read, including every unique table cell and source claim through a lossless reconstruction. Historical conclusions are reassessed against current bytes; unrelated target verdicts are context only. |
 | historical-3 | reports/ingredient_concentration_curation/20261007-mediadive-solutions-2000-2500/records/bacterial/mediadive_2762_Trace_elements_solution_Pfennig_1965.yaml.md; Complete report, reconstructed from historical-reading-cells.json | context_only | Full historical per-record report read, including every unique table cell and source claim through a lossless reconstruction. Historical conclusions are reassessed against current bytes; unrelated target verdicts are context only. |
@@ -835,7 +835,7 @@ evidence:
   accessed_at: '2026-10-28T19:51:41.948063Z'
   support: context_only
   summary: Archive non-table methodology and exact medium1101 comparison row read;
-    other 652 rows excluded.
+    651 other rows excluded from the 652 pairs.
   snapshot_sha256: a723d4b7950bf4ac296a8a7fe4890d4d0881199a5d17c12a5fe39c2afbc40a10
 - evidence_id: historical-1
   kind: record_content
