@@ -271,8 +271,8 @@ def _conftest():
 
 
 def test_the_slow_test_budget_is_configured():
-    """The guard against a fifth corpus-rescan regression. Pinned because an
-    empty allowlist and a real threshold are the two things that make it work."""
+    """The guard against a fifth corpus-rescan regression. Pinned because a real
+    threshold and an allowlist without standing entries are what make it work."""
     cft = _conftest()
     assert cft.SLOW_TEST_BUDGET_S >= 60, "budget too tight to be stable in CI"
     assert (
@@ -281,8 +281,8 @@ def test_the_slow_test_budget_is_configured():
 
 
 def test_the_slow_test_allowlist_entries_all_carry_a_reason():
-    """An entry must be a decision, not a mute button. Empty is the current and
-    preferred state."""
+    """An entry must be a decision, not a mute button. Empty is the preferred
+    state; tests/test_slow_test_budget.py pins the entries allowed now."""
     for nodeid, reason in _conftest().SLOW_TEST_ALLOWLIST.items():
         assert reason and len(reason) > 20, f"{nodeid} exempted without a real reason"
 

@@ -173,9 +173,8 @@ def media_records(corpus) -> list[tuple[Path, dict[str, Any]]]:
 # The slowest call after this fix is ~66s (the prioritizer-based tests), and CI
 # runs roughly 1.4x slower than local, which puts them near 90s there. So 90 would
 # have needed three exemptions for tests that are not actually a problem — and a
-# standing exemption is precisely what hides the next regression. One number, no
-# entries, still catching the 328s and 421s cases that motivated this by a wide
-# margin.
+# standing exemption is precisely what hides the next regression. One number still
+# catches the 328s and 421s cases that motivated this by a wide margin.
 #
 # If a test genuinely needs more, add it here WITH the reason. An entry should
 # feel like a decision, not a mute button.
@@ -186,7 +185,7 @@ SLOW_TEST_ALLOWLIST: dict[str, str] = {
     # cannot be made faster here. Remove this entry when the faster shared
     # version arrives.
     "tests/test_record_review_contract.py::test_every_saved_structured_bundle_is_valid": (
-        "Reads every saved review again, so it grows with each merged review: 15s to 120.5s "
+        "Reads every saved review again, so it grows with each merged review: 15s to 120.8s "
         "in the merge queue on 2026-12-31. Shared CLAW code; CultureBotAI/culturebotai-claw#1576."
     ),
 }
