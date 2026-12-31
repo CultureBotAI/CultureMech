@@ -60,6 +60,8 @@ def main() -> int:
     cwd = args.cwd.resolve(strict=True)
     if not cwd.is_dir():
         parser.error("cwd must be a directory")
+    if os.pathsep in str(cwd):
+        parser.error("cwd must not contain the PATH separator")
     overrides = {}
     for item in args.env:
         name, separator, value = item.partition("=")
