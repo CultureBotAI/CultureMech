@@ -26,6 +26,12 @@ Its `local_recovered_source` or `retained_source` pins the original. Recovery
 comparisons and recorded executions below refer to the originals. The other
 29 copies remain byte-identical. **Do not execute, lint or reformat archives.**
 
+A checkout at `159cdcd133` also reproduces the original record07 and record10
+review pairs. For the original record08 pair, its v2 builder, the manifest
+and the four replaced archive files, only Git history retains the exact bytes.
+Use `143e994180` and the [checkpoint's original digests](../../reviews/batch079-recovery-20261115.json)
+to identify those eight versions. The redactions do not remove earlier Git objects.
+
 Three early sources were recovered literally from recorded creation commands.
 Two intermediate runner sources were reconstructed with the recorded Ruff import
 fix and Black settings. Exact successor comparisons reproduce the preserved
@@ -67,7 +73,7 @@ can execute its explicit argument. Archiving code does not authorize rerunning i
 
 The user-requested publication scope includes this provenance and a current
 checkpoint alongside the three reviews. Earlier bundle-only plans remain
-historical. Original review pairs and prior receipts are preserved separately.
+historical. The receipt digests still identify the original runs.
 The checkpoint records prior validation status. Full transcripts, credentials
 and unrelated session context are not published here.
 
@@ -92,9 +98,9 @@ The immutable saved review pair is unchanged; this CLI repair does not authorize
 rerunning its author or restamping the review. The checkpoint records the actual
 failing full-suite run and subsequent targeted/full validation outcomes separately.
 
-## Documentation-only header successors
+## Historical header changes
 
-All nine current executable helpers now have module headers stating purpose,
+At the time of this change, nine helpers received headers stating purpose,
 required inputs, outputs, task date and related issues. These documentation-only
 successors followed the successful full `just test-fast` run (16,111 passed).
 Independent AST comparison found only module-docstring changes; executable
@@ -107,29 +113,21 @@ Pre-header executable copies remain in the ignored
 The 33 historical source-data archives and immutable review pairs were unchanged.
 
 
-## Issue756 review-draft width successors
+## Historical width check at `143e994180` (#756)
 
-PR755's full corpus CI run at commit 61d501fd9eff12a387a2e013a7f983801d9a9809
-reported one failure in the unchanged corpus-writer width guard. Three new builders
-mention normalized inputs but write only review drafts under the ignored run
-directory. Their explicit widths 110/110/100 triggered that guard. The current
-record08, record08_v2 and record10 builders now omit only those width keywords;
-the corpus guard and scientific files remain unchanged. See
-[issue756](https://github.com/CultureBotAI/CultureMech/issues/756).
+The full corpus job at `61d501fd9e` failed the width guard. Three builders
+for record08, record08_v2 and record10 wrote review drafts using explicit
+widths of 110, 110 and 100. The [#756](https://github.com/CultureBotAI/CultureMech/issues/756)
+repair removed those keywords and left the corpus guard unchanged.
 
-The new read-only scripts/batch079_verify_width_compatibility.py compares each
-builder's AST against that exact prior commit after removing the single width
-keyword. It then serializes the corresponding saved review payload with the
-old and default width in memory and verifies equal parsed content. It does not
-execute an authoring helper, rewrite a review or establish a new scientific
-assessment. The native focused record-IO, review-contract and portability tests
-passed 1,032 cases; the saved-review check reports 45 valid reviews in declared
-scopes. Ruff and Black also passed for the five changed Python files.
+At `143e994180`, `scripts/batch079_verify_width_compatibility.py` confirmed
+that the width keywords were the only syntax-tree changes since `61d501fd9e`.
+The saved payloads parsed identically under both settings. The review pairs,
+33 archives and manifest were still unchanged then. The focused tests passed
+1,032 cases, the review check validated 45 reviews in declared scopes, and
+Ruff and Black passed on the five Python files. The checkpoint records these
+receipts separately under `post_ci_review_width_repair`.
 
-The current executable helper inventory now contains 10 files, including the
-verifier. The finalizer binds each new successful command receipt and its exact
-streams in post_ci_review_width_repair, separately from the earlier full fast
-run and failed CI. At the width repair, all 33 source archives, their manifest and
-the saved pairs retained their original bytes. Current-helper hashes
-are refreshed only in the current checkpoint. A new-head full CI run is required;
-no complete local fast or full suite was repeated for this bounded repair.
+The later public rendering in `159cdcd133` added `inspection_display` to
+the record08 v2 builder and changed the displayed command and scope note.
+The width comparison describes the earlier revision only.

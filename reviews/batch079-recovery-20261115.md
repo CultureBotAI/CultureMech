@@ -7,7 +7,7 @@ alongside `original_sha256` for the prior files. Original receipt pins and
 the findings are unchanged. The validation results below describe the original run.
 See [the provenance notes](../scripts/batch079_provenance/README.md).
 
-The completed scientific assessments cover exactly recovered records 07, 08 and 10. All three immutable pairs were independently cleared within their **needs_curation** scopes. The findings remain open; neither native validation nor this publication makes the recipes scientifically acceptable for export or release.
+The completed scientific assessments cover exactly recovered records 07, 08 and 10. All three original review pairs were independently cleared within their **needs_curation** scopes. The findings remain open. Export and release still require scientific review.
 
 | Record | Target | Saved review | Open findings | Follow-up |
 |---|---|---|---|---|
@@ -19,9 +19,13 @@ The recovery source baseline is `dda27db28f1e5f4f05da6d92fbd2cc1bd6e8add3`, incl
 
 ## Current publication policy and issue #752
 
-The owner's later instruction supersedes the earlier bundle-only plan. This PR includes the review-producing and check-capture helpers, superseded source versions, provenance documentation and this checkpoint. The earlier plan remains in immutable record 08 notes and historical authoring-script strings as an accurate record of draft-time intent. Those statements are not current publication policy. This reconciliation addresses [#752](https://github.com/CultureBotAI/CultureMech/issues/752); no prior review is restamped or rewritten.
+The expanded scope in [#752](https://github.com/CultureBotAI/CultureMech/issues/752) includes the helpers, archived sources and checkpoint. The earlier bundle-only plan in record 08 and the authoring scripts describes the original work.
 
-Commit `71d94151e0090b8f99cb828cb94e36ee53ed0156` preserves the eight retained helper files before publication formatting. Earlier executed versions were recovered from literal creation/edit commands in the retained session transcript, with deterministic transformations explicitly distinguished from literal copies. The [provenance manifest and README](../scripts/batch079_provenance/README.md) map exact historical hashes, runtime paths, execution evidence and current versions. Historical source-text archives are immutable data; current executable Python helpers receive the changed-Python Ruff/Black checks. Import ordering, unused-import removal, two equivalent set comprehensions and one owner-variable rename do not change scientific decisions. Original helper bytes remain available in Git history and the source archives. The later top-of-file provenance headers identify purpose, required inputs, outputs, date and issue/task context for all nine current executable helpers. These documentation-only successors passed module-docstring-excluded AST comparison, Ruff and Black after the successful required fast run; the existing portability-guard module also passed all 1,017 cases. No further full fast suite was run. Original execution hashes and saved reviews are not restamped. The pre-header manifest is retained at `.temp/batch079-scientific-20261114/helpers-pre-provenance-headers/manifest.json` (SHA256 `f04d3e02897ba735114ff0237a4acc7a48ba989ef47b25c166e2d73536c10fd5`).
+Commit `159cdcd133` replaced the record 08 YAML and Markdown with public copies that display a relative interpreter and explain the change. It also updated the v2 builder and manifest and replaced a home prefix with `<home>` in three runner archives and one record 10 builder archive. A checkout contains the unchanged 07 and 10 review pairs and 29 of the 33 original archive files byte for byte. The eight replaced files identified by `original_sha256` in the checkpoint are available in their original form only in Git history at `143e994180`. The evidence, receipt digests and findings still refer to the original run.
+
+## Historical helper publication before #861 and #862
+
+Commit `71d94151e0090b8f99cb828cb94e36ee53ed0156` preserves the eight retained helper files before publication formatting. Earlier executed versions were recovered from literal creation/edit commands in the retained session transcript, with deterministic transformations explicitly distinguished from literal copies. The [provenance manifest and README](../scripts/batch079_provenance/README.md) map exact historical hashes, runtime paths, execution evidence and current versions. At that stage the archives retained the source bytes and the executable helpers received the changed-Python Ruff and Black checks. Import ordering, unused-import removal, two equivalent set comprehensions and one owner-variable rename do not change scientific decisions. The later top-of-file provenance headers identify purpose, required inputs, outputs, date and issue/task context for all nine executable helpers at that stage. These documentation-only successors passed module-docstring-excluded AST comparison, Ruff and Black after the successful required fast run. The existing portability-guard module also passed all 1,017 cases. No further full fast suite was run. Original execution hashes and saved reviews were unchanged at that stage. The pre-header manifest is retained at `.temp/batch079-scientific-20261114/helpers-pre-provenance-headers/manifest.json` (SHA256 `f04d3e02897ba735114ff0237a4acc7a48ba989ef47b25c166e2d73536c10fd5`).
 
 These are task-specific provenance artifacts, not reusable scientific-review APIs. They contain frozen decisions, source hashes and run-specific paths. Re-running an authoring helper is not a fresh source assessment. A new independent checkout can inspect the published code, exact historical source text, immutable reports and input hashes. Reproducing authoring also requires the retained raw captures, original streams, peer artifacts and matching environment under ignored `.temp/batch079-scientific-20261114/`. Source captures and complete private session transcripts are not published. The manifest contains only the scoped extracted code and transcript provenance references.
 
@@ -48,7 +52,7 @@ Existing historical 01–06 and09 receipts and all prior committed reviews are p
 PR #692 remains a separate draft: last independently verified head `02e005db42246b8a04ece9df4b5657e036fa5697`, containing684 and nine green checks. Its scientific/source/export/KG-Microbe admission gates were not waived or changed. The historical Documents EPERM is separate from completed authorized SSH technical checks and the usable agent-work checkout. No permissions change, merge, force push, cleanup, paid research, historical batch publication or catalog-loop continuation occurred.
 
 
-## PR755 CI follow-up: issue756
+## Historical width check at `143e994180` (#756)
 
 The full corpus job at 61d501fd9eff12a387a2e013a7f983801d9a9809 failed only
 the existing corpus-writer width guard: 19,732 passed, 25 skipped and one failure.
@@ -58,14 +62,14 @@ their explicit width keywords leaves the broad guard intact. The original
 remains failed; [issue756](https://github.com/CultureBotAI/CultureMech/issues/756)
 records this bounded correction.
 
-The saved read-only verifier confirmed that each builder's only AST change is
-removing its width keyword and that old/default serialization of the saved
-review payload yields equal parsed content. It also verified that saved reviews,
-historical archives and manifest, scientific data and the corpus guard are
-unchanged from the failed candidate. The complete record-IO, review-contract and
-portability modules passed 1,032 tests in 22.89 seconds. Native saved-review
-validation reports 45 valid reviews in declared scopes; Ruff and Black passed.
-The machine-readable checkpoint separately pins all five new check receipts,
-their streams and the 10 current helpers. Historical review assertions are not
-restamped. Full local suites were not repeated; full CI on the new head remains
-required, and no merge is authorized by these checks.
+At `143e994180` the verifier compared the three builders with `61d501fd9e`.
+Only the width keywords changed in their syntax trees. Both serializations had
+equal parsed content. The saved reviews, archives, manifest, scientific data
+and corpus guard were unchanged at that point. The record-IO, review-contract
+and portability tests passed 1,032 cases in 22.89 seconds. The review check
+validated 45 reviews in declared scopes. Ruff and Black passed.
+
+The checkpoint pins the five check receipts, their streams and the helper
+versions. Those checks predate the public rendering in `159cdcd133`. The
+record 08 v2 builder now also uses `inspection_display` and explains the
+change in the scope note. The historical check covers only the width change.
