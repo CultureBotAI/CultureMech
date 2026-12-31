@@ -3,6 +3,9 @@
 import csv
 import hashlib
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 import report_integration_handoff as report
@@ -101,6 +104,61 @@ def test_independent_manifest_pin_required(handoff):
     bundle, intake, reviewed, pins = handoff
     with pytest.raises(report.HandoffError, match="pin mismatch"):
         report.audit(bundle, intake, reviewed, {**pins, "source": "0" * 64})
+
+
+@pytest.mark.parametrize(
+    "name", ["binding-dispositions.tsv", "supported-bindings.tsv", "withheld-bindings.tsv"]
+)
+def test_unlisted_table_rejected_even_with_matching_manifest_pin(handoff, name):
+    bundle, intake, reviewed, pins = handoff
+    path = reviewed / "reviewed-intake.json"
+    data = json.loads(path.read_text())
+    del data["files"][name]
+    pins["reviewed"] = write_json(path, data)
+    with pytest.raises(report.HandoffError, match=name):
+        report.audit(bundle, intake, reviewed, pins)
+
+
+@pytest.mark.parametrize("search_path", ["bin", ""])
+def test_receipt_fingerprints_program_in_child_working_directory(tmp_path, search_path):
+    runner = Path(__file__).resolve().parents[1] / "scripts" / "integration_handoff_run.py"
+    for label in ("parent", "child"):
+        program = tmp_path / label / search_path / "marker"
+        program.parent.mkdir(parents=True)
+        program.write_text(f"#!/bin/sh\necho {label}\n")
+        program.chmod(0o755)
+
+    output = tmp_path / "runs"
+    child = tmp_path / "child"
+    subprocess.run(
+        [
+            sys.executable,
+            str(runner),
+            "--output-dir",
+            str(output),
+            "--label",
+            "relative",
+            "--cwd",
+            str(child),
+            "--env",
+            f"PATH={search_path}",
+            "--",
+            "marker",
+        ],
+        cwd=tmp_path / "parent",
+        check=True,
+        capture_output=True,
+    )
+    (run,) = output.iterdir()
+    assert (run / "stdout.log").read_bytes() == b"child\n"
+    expected = child / search_path / "marker"
+    for name in ("request.json", "receipt.json"):
+        data = json.loads((run / name).read_text())
+        assert data["argv"] == ["marker"]
+        assert data["executable"] == {
+            "path": str(expected.resolve()),
+            **report.fingerprint(expected),
+        }
 
 
 def test_modified_supported_product_rejected(handoff):

@@ -81,7 +81,9 @@ def main() -> int:
             executable_path = cwd / executable_path
         executable_path = executable_path.resolve()
     else:
-        located = shutil.which(executable, path=environment.get("PATH"))
+        # The child searches relative and empty PATH entries after changing directory.
+        search_path = os.pathsep.join(str(cwd / part) for part in os.get_exec_path(environment))
+        located = shutil.which(executable, path=search_path)
         executable_path = Path(located).resolve() if located else None
     request = {
         "schema_version": 1,

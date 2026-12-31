@@ -125,6 +125,8 @@ def audit(bundle: Path, intake: Path, reviewed: Path, pins: dict) -> dict:
     source_products = checked_products(bundle, source["products"])
     reviewed_products = checked_products(reviewed, accepted["files"])
     names = ("binding-dispositions.tsv", "supported-bindings.tsv", "withheld-bindings.tsv")
+    if missing := set(names).difference(reviewed_products):
+        raise HandoffError(f"Missing reviewed products: {', '.join(sorted(missing))}")
     parsed = {name: rows(reviewed / name) for name in names}
     all_cases, supported, withheld = (keyed(parsed[name]) for name in names)
     if set(supported) & set(withheld) or set(all_cases) != set(supported) | set(withheld):
