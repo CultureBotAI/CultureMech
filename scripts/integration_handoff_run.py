@@ -78,15 +78,12 @@ def main() -> int:
     run_dir.mkdir()  # Exclusive reservation: an existing attempt is never overwritten.
     executable = command[0]
     if os.sep in executable:
-        executable_path = Path(executable)
-        if not executable_path.is_absolute():
-            executable_path = cwd / executable_path
-        executable_path = executable_path.resolve()
+        executable_path = cwd / executable
     else:
-        # The child searches relative and empty PATH entries after changing directory.
+        # Resolve relative and empty entries in the child's working directory.
         search_path = os.pathsep.join(str(cwd / part) for part in os.get_exec_path(environment))
         located = shutil.which(executable, path=search_path)
-        executable_path = Path(located).resolve() if located else None
+        executable_path = Path(located) if located else None
     request = {
         "schema_version": 1,
         "context": "CultureBotAI/CultureMech#687",
@@ -108,8 +105,18 @@ def main() -> int:
     interrupted = False
     with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
         try:
+            if executable_path is None:
+                raise FileNotFoundError(f"executable not found on PATH: {executable}")
+            # Keep argv and the selected symlink spelling. A second PATH search
+            # could skip this file when its interpreter is missing.
             result = subprocess.run(
-                command, cwd=cwd, env=environment, stdout=stdout, stderr=stderr, check=False
+                command,
+                executable=executable_path,
+                cwd=cwd,
+                env=environment,
+                stdout=stdout,
+                stderr=stderr,
+                check=False,
             )
             returncode = result.returncode
         except OSError as exc:

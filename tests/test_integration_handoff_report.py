@@ -197,6 +197,54 @@ def test_path_separator_in_working_directory_refused_before_launch(tmp_path, sea
     assert b"PATH separator" in result.stderr
 
 
+@pytest.mark.parametrize("absolute", [False, True], ids=["relative", "absolute"])
+def test_unstartable_first_match_never_runs_a_later_program(tmp_path, absolute):
+    runner = Path(__file__).resolve().parents[1] / "scripts" / "integration_handoff_run.py"
+    first, second = (tmp_path / folder / "marker" for folder in ("first", "second"))
+    for program in (first, second):
+        program.parent.mkdir()
+    first.write_text(f"#!{tmp_path}/absent-interpreter\necho invalid\n")
+    second.write_text("#!/bin/sh\necho ran > launched\necho valid\n")
+    for program in (first, second):
+        program.chmod(0o755)
+
+    for label, order, code in (("broken", (first, second), 127), ("working", (second, first), 0)):
+        output = tmp_path / label
+        search = os.pathsep.join(str(p.parent) if absolute else p.parent.name for p in order)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(runner),
+                "--output-dir",
+                str(output),
+                "--label",
+                label,
+                "--cwd",
+                ".",
+                "--env",
+                f"PATH={search}",
+                "--",
+                "marker",
+            ],
+            cwd=tmp_path,
+            capture_output=True,
+        )
+        (run,) = output.iterdir()
+        assert (tmp_path / "launched").exists() == (code == 0)
+        assert result.returncode == code
+        assert (run / "stdout.log").read_bytes() == (b"valid\n" if code == 0 else b"")
+        for name in ("request.json", "receipt.json"):
+            data = json.loads((run / name).read_text())
+            assert data["argv"] == ["marker"]
+            assert data["executable"] == {
+                "path": str(order[0].resolve()),
+                **report.fingerprint(order[0]),
+            }
+        receipt = json.loads((run / "receipt.json").read_text())
+        assert receipt["returncode"] == code
+        assert bool(receipt["launch_error"]) == (code == 127)
+
+
 def test_modified_supported_product_rejected(handoff):
     bundle, intake, reviewed, pins = handoff
     path = reviewed / "supported-bindings.tsv"
