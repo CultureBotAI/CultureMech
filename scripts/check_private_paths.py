@@ -3,6 +3,7 @@
 Compare a Git base with --head or the worktree, including nonignored new files.
 Ignore only the runner/work and username/repo checkouts under home prefixes.
 Same-count replacements, nested escapes and unreadable content can hide paths.
+So can an exempt checkout with an escaped slash after the account (%2F, \\u002f).
 A dot or two letters before /home also hide it, including multi-letter options.
 Users is case-sensitive and can count inside relative paths or web addresses.
 Adapted from CultureBotAI/PathwayMech fa29962a6 and 8ba586d69.
