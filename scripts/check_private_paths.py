@@ -1,7 +1,9 @@
 """Fail when a changed file gains home directory prefixes.
 
 Compare a Git base with --head or the worktree, including nonignored new files.
-Count occurrences, irrespective of account, filename or enclosing syntax.
+Same-count replacements, nested escapes and unreadable content can hide paths.
+A dot or two letters before /home also hide it, including multi-letter options.
+Users is case-sensitive and can count inside relative paths or web addresses.
 Adapted from CultureBotAI/PathwayMech fa29962a6 and 8ba586d69.
 See check_private_paths.LICENSE for redistribution terms.
 """
@@ -14,26 +16,21 @@ import os
 import re
 import subprocess
 import sys
-import zipfile
 import zlib
 from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote_to_bytes
+from zipfile import BadZipFile, ZipFile
 
 STORED = 64 * 1024 * 1024
 EXPANDED = 8 * 1024 * 1024
-# A token boundary excludes dot-relative links and ordinary relative subdirectories.
-# Stop as soon as we see the start of an account. No suffix is part of the key.
-PREFIX = re.compile(
-    rb"""(?<![\w./\\-])(?:-[ILFBo]|-isystem|-iquote|-idirafter|-include|-imacros|/I)?"""
-    rb"(?i:file://(?:localhost)?)?"
-    rb"(?:(?:[A-Za-z]:|/(?:mnt/)?[A-Za-z]|/System/Volumes/Data)?[\\/]+(?i:Users)[\\/]+|/home/)"
-    rb"(?=[.-]*[\w\x80-\xff])"
-)
-# A native separator before an account such as "name" is not a JSON newline.
-ESCAPE = re.compile(
-    rb'(?:%[\da-fA-F]{2})+|\\["\\/]|(?<!(?i:[\\/]users))\\(?:[bfnrt]|u[\da-fA-F]{4})'
-)
+ZIP_ERRORS = (OSError, EOFError, RuntimeError, ValueError, BadZipFile, zlib.error, lzma.LZMAError)
+ACCOUNT = rb"(?=[.-]*[\w\x80-\xff])"
+USERS = re.compile(rb"[\\/]Users[\\/]+" + ACCOUNT)
+HOME = re.compile(rb"(?<![A-Za-z]{2})(?<!\.)/home/" + ACCOUNT)
+WEB = re.compile(rb"""(?i:https?://)[^\s"'<>?,;|#()]+""")
+# Preserve a native separator before an account starting with a JSON escape letter.
+ESCAPE = re.compile(rb'(?:%[\da-fA-F]{2})+|\\["\\/]|(?<![\\/]Users)\\(?:[bfnrt]|u[\da-fA-F]{4})')
 
 
 def decode(match):
@@ -44,9 +41,10 @@ def decode(match):
 
 def count(data):
     def prefixes(text):
-        if b"/home/" not in text and b"users" not in text.lower():
-            return 0
-        return sum(1 for _ in PREFIX.finditer(text))
+        total = sum(1 for _ in USERS.finditer(text)) if b"Users" in text else 0
+        if b"/home/" in text:
+            total += sum(1 for _ in HOME.finditer(WEB.sub(b" ", text)))
+        return total
 
     raw = prefixes(data)
     if b"%" not in data and b"\\" not in data:
@@ -65,7 +63,7 @@ def inspect(data):
     remaining = EXPANDED
     occurrences = Counter()
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        with ZipFile(io.BytesIO(data)) as archive:
             parts = {None: count(archive.comment)}
             for member in archive.infolist():
                 parts[None] += count(member.filename.encode()) + count(member.comment)
@@ -77,20 +75,12 @@ def inspect(data):
                 remaining -= member.file_size
                 try:
                     body = archive.read(member)
-                except (
-                    OSError,
-                    EOFError,
-                    RuntimeError,
-                    ValueError,
-                    zipfile.BadZipFile,
-                    zlib.error,
-                    lzma.LZMAError,
-                ):
+                except ZIP_ERRORS:
                     continue
                 if b"\0" not in body:
                     parts[key] = count(body)
             return parts
-    except (zipfile.BadZipFile, ValueError):
+    except (BadZipFile, ValueError):
         return {None: None}
 
 
@@ -172,16 +162,12 @@ def main():
             before = inspect(blob(process, old)) if old else {}
             after = inspect(working_file(name) if new is None else blob(process, new))
             label = json.dumps(name)
-            if None in before.values() or None in after.values():
+            skipped = {k for parts in (before, after) for k in parts if parts[k] is None}
+            if skipped:
                 print(label, "not inspected in full")
-            if before.get(None, 0) is None or after.get(None, 0) is None:
+            if None in skipped:  # The entire file is unreadable on one side.
                 continue
-            # Only compare readable entries with known baselines, then sum per file.
-            keys = {
-                k
-                for k in before.keys() | after.keys()
-                if before.get(k, 0) is not None and after.get(k, 0) is not None
-            }
+            keys = (before.keys() | after.keys()) - skipped
             previous = sum(before.get(k, 0) for k in keys)
             current = sum(after.get(k, 0) for k in keys)
             if current > previous:

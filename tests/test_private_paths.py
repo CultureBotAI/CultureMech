@@ -22,12 +22,8 @@ ROOTS = (LINUX, MAC, WIN)
 
 
 def git(repo, *args):
-    subprocess.run(
-        ["git", "-c", "user.name=fixture", "-c", "user.email=", *args],
-        cwd=repo,
-        check=True,
-        capture_output=True,
-    )
+    command = ["git", "-c", "user.name=fixture", "-c", "user.email=", *args]
+    subprocess.run(command, cwd=repo, check=True, capture_output=True)
 
 
 def commit(repo, name, data):
@@ -74,24 +70,22 @@ def examples():
             loc = root + sep + "include"
             joined = "cc " + flag + loc + " -c file.c"
             spaced = joined.replace(flag, flag + " ")
-            yield f"880-{platform}{flag}", "build.log", "cc -c file.c", joined, 0, 1
-            yield f"880-{platform}{flag}-spacing", "build.log", joined, spaced, 1, 1
+            # The Linux word exclusion also covers multi-letter attached options.
+            count = int(root != LINUX or len(flag) == 2)
+            yield f"880-{platform}{flag}", "build.log", "cc -c file.c", joined, 0, count
+            yield f"880-{platform}{flag}-spacing", "build.log", joined, spaced, count, 1
 
     log = json.dumps({"log": "start\n" + LINUX + "/trace"})
     yield "876-newline-encoding", "report.json", log, log.replace(r"\n", r"\u000a"), 1, 1
-    yield "876-literal", "report.json", "{}", log.replace(r"\n", r"\\n"), 0, 0
+    yield "876-literal", "report.json", "{}", log.replace(r"\n", r"\\n"), 0, 1
     record = json.dumps({"path": LINUX + "/My Files/old.txt"})
     yield "877-equivalent", "record.json", record, record.replace("My ", "My%20"), 1, 1
 
     loc = LINUX + "/log"
     table = "|Path|State|\n|---|---|\n|" + loc + "|pending|\n"
     query = "https://example.invalid/?file=" + loc + "&state=pending"
-    for tag, source in (
-        ("cell", table),
-        ("query", query),
-        ("tab", table.replace("|", "\t")),
-        ("space", table.replace("|", " | ")),
-    ):
+    tab, spaced = table.replace("|", "\t"), table.replace("|", " | ")
+    for tag, source in (("cell", table), ("query", query), ("tab", tab), ("space", spaced)):
         yield "878-" + tag, "notes.md", source, source.replace("pending", ""), 1, 1
         yield "878-path-" + tag, "notes.md", source, source.replace("log", "other"), 1, 1
 
@@ -106,9 +100,9 @@ def examples():
     yield "879-extra", "evidence.zip", mixed, pack(**image, **trace, other=loc), 1, 2
 
     yield "relative", "links.md", "", f"[docs](.{LINUX}) [doc](..{LINUX}) src{LINUX}", 0, 0
-    yield "remote", "links.md", "", f"https://example.invalid{MAC} -Ihttps://site{LINUX}", 0, 0
-    yield "flags", "build.log", "", f"cc prefix-I{LINUX} src/-L{MAC} -Irel{LINUX}", 0, 0
-    yield "file-uri", "log", "", "file://" + MAC + " file://localhost" + LINUX, 0, 2
+    yield "remote", "links.md", "", f"https://example.invalid{MAC} -Ihttps://site{LINUX}", 0, 1
+    yield "flags", "build.log", "", f"cc prefix-I{LINUX} src/-L{MAC} -Irel{LINUX}", 0, 2
+    yield "file-uri", "log", "", "file://" + MAC + " file://localhost" + LINUX, 0, 1
     yield "cleanup", "log", loc + " " + MAC, loc + ".new", 2, 1
     yield "account", "log", loc, MAC.replace(ACCOUNT, "other"), 1, 1
     yield "repeat", "log", loc, loc + " " + loc, 1, 2
@@ -135,9 +129,8 @@ def formats(path):
 def review_cases():
     # Round 19, finding 1. Cleaning a log or editing an option can change a suffix.
     first = LINUX + "/run\n"
-    yield "r1-remove", "report.json", json.dumps({"log": first + MAC + "/run\n"}), json.dumps(
-        {"log": first}
-    ), 2, 1
+    both = json.dumps({"log": first + MAC + "/run\n"})
+    yield "r1-remove", "report.json", both, json.dumps({"log": first}), 2, 1
     for platform, root in zip(("linux", "mac", "win"), ROOTS, strict=True):
         log = json.dumps({"log": root + "/run\npending"})
         yield "r1-status-" + platform, "report.json", log, log.replace("pending", "done"), 1, 1
@@ -156,6 +149,27 @@ def review_cases():
     # Finding 4. Neither the markup nor a relative link adds a home prefix.
     yield "r4-code", "notes.md", MAC + "/run", "`" + MAC + "/run`", 1, 1
     yield "r4-link", "notes.md", "", "[docs](." + "/home/" + "docs/guide.md)", 0, 0
+
+    # Round 20. Vary what immediately precedes a prefix.
+    for tag, root in (("linux", LINUX), ("mac", MAC), ("wsl", "/mnt/c" + MAC)):
+        default = "${DATA_DIR:-" + root + "/data}"
+        yield "r20-shell-" + tag, "run.sh", "", 'data="' + default + '"', 0, 1
+        yield "r20-compose-" + tag, "compose.yaml", "", '"' + default + ':/data:ro"', 0, 1
+        plain = root + "/data"
+        yield "r20-italic-" + tag, "notes.md", "", "_" + plain + "_", 0, 1
+        yield "r20-strip-" + tag, "notes.md", "_" + plain + "_", plain, 1, 1
+    for prefix, tail in (
+        ("make -C", "/build all"),
+        ("cmake -S", "/project -Bbuild"),
+        ("pip install -r", "/requirements.txt"),
+    ):
+        joined = prefix + LINUX + tail
+        yield "r20-add-" + prefix[-1], "build.log", "", joined, 0, 1
+        yield "r20-space-" + prefix[-1], "build.log", joined, prefix + " " + LINUX + tail, 1, 1
+    yield "r20-route", "client.py", "", 'client.get("/users/me")', 0, 0
+    yield "r20-backslash", "run.log", "", "prefix" + WIN[2:], 0, 1
+    yield "r20-web", "site.md", "", "https://127.0.0.1" + LINUX, 0, 0
+    yield "r20-word", "log", "", "ab" + LINUX, 0, 0
 
 
 CASES = [*examples(), *review_cases()]
@@ -223,10 +237,8 @@ def test_manual_run_and_workflow(tmp_path):
     assert "github.event.merge_group.base_sha" in base
     assert "github.event.before" in base and "workflow_dispatch" in base
     steps = document["jobs"]["changed-python-quality"]["steps"]
-    assert any(
-        'check_private_paths.py --base "$RECORD_REVIEW_BASE" --head HEAD' in step.get("run", "")
-        for step in steps
-    )
+    command = 'check_private_paths.py --base "$RECORD_REVIEW_BASE" --head HEAD'
+    assert any(command in step.get("run", "") for step in steps)
     git(tmp_path, "init", "-q")
     commit(tmp_path, "receipt", MAC)
     assert b"checked nothing" in check(tmp_path, 0).lower()
