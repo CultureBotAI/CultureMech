@@ -22,9 +22,24 @@ h1 { margin: 0.2em 0; }
 h2 { margin-top: 2em; padding-bottom: 0.3em; border-bottom: 1px solid var(--line); }
 h3 { margin-top: 1.2em; }
 nav.breadcrumb { font-size: 0.9em; color: var(--muted);
-                 margin-bottom: 0.5em; }
-nav.breadcrumb a { color: var(--accent); text-decoration: none; }
+                 margin-bottom: 0.75em; padding: 0.55em 0.85em;
+                 background: var(--bg-soft); border: 1px solid var(--line);
+                 border-radius: 6px; }
+nav.breadcrumb a { color: var(--accent); text-decoration: none; font-weight: 500; }
 nav.breadcrumb a:hover { text-decoration: underline; }
+.header-top { display: flex; flex-wrap: wrap; justify-content: space-between;
+              align-items: flex-start; gap: 1rem; }
+.record-search { display: flex; gap: 0.4rem; align-items: center;
+                 min-width: 280px; max-width: 420px; flex: 1 1 300px; }
+.record-search input[type="search"] {
+  flex: 1; padding: 0.48rem 0.75rem; border: 1px solid var(--line);
+  border-radius: 6px; font-size: 0.92rem; background: inherit; color: var(--fg);
+}
+.record-search button {
+  padding: 0.48rem 0.9rem; border: none; border-radius: 6px;
+  background: var(--accent); color: #fff; font-weight: 600;
+  font-size: 0.9rem; cursor: pointer;
+}
 .muted { color: var(--muted); }
 .build-warning {
   padding: .75rem 1rem;
@@ -65,7 +80,7 @@ ol.prep { padding-left: 1.4em; }
             margin: 1em 0; background: var(--bg-soft); }
 ul.medium-index { padding-left: 1em; columns: 2; column-gap: 2em;
                   font-size: 0.92em; }
-ul.medium-index li { break-inside: avoid; padding: 0.1em 0; }
+ul.medium-index li { break-inside: avoid; padding: 0.1em 0; overflow-wrap: anywhere; min-width: 0; }
 ul.medium-index code { color: var(--muted); font-size: 0.85em; }
 section { margin-bottom: 1.5em; }
 footer { margin-top: 3em; padding-top: 1em;
@@ -114,7 +129,8 @@ a { color: var(--accent); }
    columns of their own: they are properties of the shared ChEBI term, and a
    seven-column ingredients table stops fitting on a laptop. */
 table.ingredients .structure,
-table.ingredients .supplier { margin-top: 0.15em; line-height: 1.35; }
+table.ingredients .supplier,
+table.ingredients .cross-mech { margin-top: 0.15em; line-height: 1.35; }
 table.ingredients .formula {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   letter-spacing: 0.01em;
@@ -126,3 +142,19 @@ table.ingredients .formula + .mass::before { content: " \00B7 "; }
    keep the finished SVG inside the page. */
 pre.mermaid { margin: 1em 0; overflow-x: auto; }
 pre.mermaid svg { max-width: 100%; height: auto; }
+
+/* Keep wide scientific tables scrollable inside a readable mobile viewport. */
+* { box-sizing: border-box; }
+body { overflow-wrap: anywhere; }
+table { display: block; max-width: 100%; overflow-x: auto; }
+dl.kv { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+.skip-link { position: absolute; left: -10000px; }
+.skip-link:focus { left: 1rem; top: 1rem; background: var(--bg-soft); padding: .75rem; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.theme-toggle { position: fixed; bottom: 1rem; right: 1rem; padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg-soft); color: var(--fg); cursor: pointer; }
+@media (max-width: 600px) {
+  body { margin: 1rem auto; padding: 0 1rem; }
+  dl.kv { grid-template-columns: minmax(0, 1fr); }
+  ul.medium-index { columns: 1; }
+}
+.composition-frame { display: block; width: 100%; border: 1px solid var(--line); border-radius: .3rem; }

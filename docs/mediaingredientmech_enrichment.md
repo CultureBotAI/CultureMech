@@ -14,10 +14,9 @@ The packaged files are:
 - `src/culturemech/data/mediaingredientmech/label_index.csv`
 - `src/culturemech/data/mediaingredientmech/label_index.metadata.json`
 
-The current pin is MIM commit
-`9f09e4fb97fb0e6cbbd6f25baca40b36512adb88`: 9,876 data rows, 922,191
-bytes, SHA-256
-`a36cd4683feb89e2fc2a1721dc15008d1e10c12044e89a36c27b6621a8aaf262`.
+The current pin (MIM commit, row count, byte count and SHA-256) is recorded in
+`label_index.metadata.json`, which `scripts/refresh_mim_label_index.py` rewrites
+on every bump; this page does not copy those values, so it cannot go stale (#538).
 Metadata also fixes the repository, source path, seven-column header, row count,
 and consumer-contract version. There is no moving-branch lookup in a normal
 build.
@@ -51,6 +50,17 @@ Resolution order is:
 6. Follow a `REJECTED` merge tombstone only when a live `MAPPED` row holds its
    identifier. `UNMAPPED_NNNN` is the valid invalid-retirement exception; a
    dangling ontology or registry identifier makes the artifact invalid.
+7. Refuse a `REJECTED` redirect whose label states a different explicit
+   hydrate count from its target identity (#579). An identity's count comes
+   from its own `ontology_label` rows when they state one, otherwise from the
+   preferred terms of its `MAPPED` records; MIM preferred terms name curation
+   records and can differ in hydration under one identity, so they rank
+   second, and disagreeing counts give no count. Variable hydrates (`xH2O`,
+   `n H2O`, bare "hydrate") and labels without a hydrate statement are not
+   checked. A local fallback is kept only when its identity states the
+   label's hydrate count; otherwise the label fails closed (#592). `MAPPED`
+   rows, including a `MAPPED` first row ahead of a tombstone in the same
+   label group, are MIM's curated answer and are not checked.
 
 There is no fuzzy matching. In particular, hydrate counts and formula
 punctuation are never discarded: an anhydrous ingredient and its hydrate are
@@ -117,8 +127,13 @@ Occurrence extraction follows the root record's schema shape:
 
 The fields are alternatives, not lists to concatenate. A solution's legacy
 `ingredients: [{preferred_term: See source for composition}]` stub is therefore
-not an occurrence, and nested `solutions[].composition` is not expanded once
-per referencing medium. The pipeline records direct containment only.
+not an occurrence. The `composition` of a stock written inline in a record's
+`solutions[]` counts for that record, under a path-shaped `component_field`
+such as `solutions/0/composition` (#604). A nested solution that references
+another record in the same scan is not expanded once per referencing medium
+(#312). The pipeline records direct containment only. An inline stock row's
+`concentration_value` and `concentration_unit` are relative to that stock, not
+to the final medium (#611).
 
 Every occurrence carries the stable coordinate
 `(recipe_id, component_field, component_index)`, where `recipe_id` is the root

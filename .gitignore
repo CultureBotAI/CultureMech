@@ -60,7 +60,19 @@ pages/single/
 pages/index.html
 pages/style.css
 pages/mermaid-init.js
+pages/record-theme.js
+pages/composition-frame.html
+pages/composition-frame.js
+pages/composition-frame.css
 app/data.js
+app/record-facets.js
+app/record-facets.css
+app/recipes.json
+app/recipes.tsv
+app/tree-groups.json
+app/tree-lookup.json
+app/tree-rows-*.json
+app/map-record-links.json
 
 # Legacy per-category page output (renderer no longer writes here; the
 # active targets are pages/media/ and pages/normalized/). Block re-add
@@ -99,6 +111,7 @@ docs/schema/
 *.tmp
 *.bak
 .cache/
+.temp/
 
 # Runtime CHEBI/term cache (regenerated at runtime, not source)
 cache/
@@ -139,6 +152,7 @@ data/normalized_yaml/**/.DS_Store
 data/processed/
 dismech/
 data/embeddings/*.tsv.gz
+data/embeddings/*.npz
 
 # KG-Microbe data files (too large for GitHub)
 data/kgm/merged-kg_edges.tsv
@@ -169,6 +183,9 @@ reports/chebi_consistency.tsv
 # Written by `just report-label-drift`; the CI workflow uploads it as an
 # artifact and never commits it (#419).
 reports/label_drift.tsv
+
+# Timestamped YAML record and category review reports emitted by the local
+# Claude skills are tracked deliverables.
 
 # Regenerable content-review outputs with no reader; only the .tsv is consumed (#168).
 # Regenerate with `just review-media-content`.
@@ -220,3 +237,7 @@ data/import_tracking/reports/cocktail_research_targets.json
 
 # Cocktail stock identification report: regenerable diagnostic (#150).
 data/import_tracking/reports/cocktail_stock_identification.tsv
+# New structured review bundles are tracked; legacy report rules stay scoped.
+!/reviews/
+!/reviews/structured/
+!/reviews/structured/**

@@ -5,7 +5,7 @@
     <dt>External ontology</dt>
     <dd>
       {% set t = medium.media_term.term %}
-      <a href="{{ curie_to_url(t.id) }}" rel="nofollow noreferrer">{{ t.id }}</a>
+      {{ t.id|identifier_link }}
       &mdash; {{ t.label or '' }}
     </dd>
   {% endif %}
@@ -39,6 +39,11 @@
   {% if medium.notes %}
     <dt>Notes</dt>
     <dd class="prewrap">{{ medium.notes }}</dd>
+  {% endif %}
+  {% set cm_links = cross_mech_medium_links(medium) %}
+  {% if cm_links %}
+    <dt>Cross-Mech</dt>
+    <dd>{{ cm_links }}</dd>
   {% endif %}
 </dl>
 </section>

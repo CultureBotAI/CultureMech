@@ -8,15 +8,17 @@ on:
       - "index.html"
       - "data/normalized_yaml/**.yaml"
       - "data/merge_yaml/merged/**.yaml"
-      - "src/culturemech/export/browser_export.py"
-      - "src/culturemech/templates/**"
-      - "src/culturemech/render_media_pages.py"
-      - "src/culturemech/web_artifacts.py"
+      - "src/culturemech/**"
+      - "pages/**"
+      - "scripts/update_readme_stats.py"
       - "conf/qc_config.yaml"
       - "pyproject.toml"
       - "uv.lock"
       - ".python-version"
       - ".github/workflows/generate-pages.yaml"
+  # Shared browser/QC code comes from claw main; refresh even without local edits.
+  schedule:
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -60,18 +62,25 @@ jobs:
         working-directory: CultureMech
         run: uv sync --frozen
 
+      - name: Verify generated corpus statistics
+        working-directory: CultureMech
+        run: uv run python scripts/update_readme_stats.py --check
+
       - name: Build browser data and normalized pages
         env:
           PYTHONPATH: ${{ github.workspace }}/culturebotai-claw/src
         working-directory: CultureMech
         run: |
+          uv run python scripts/build_map_record_links.py
+          uv run python -m culturemech.schema_page
           uv run python -m culturemech.export.browser_export \
             --input data/normalized_yaml \
             --output app/data.js
           uv run python -m culturemech.render_media_pages \
             --yaml-dir data/normalized_yaml \
             --out-dir pages/normalized \
-            --index-dir pages/normalized
+            --index-dir pages/normalized \
+            --content-facets
 
       - name: Render canonical merged pages
         env:
@@ -89,6 +98,12 @@ jobs:
           echo "::warning::culturebotai-claw unavailable; generated indexes carry a degraded-build notice"
           echo "### Pages build degraded" >> "$GITHUB_STEP_SUMMARY"
           echo "Ingredient composition graphs were omitted because culturebotai-claw was unavailable." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Refresh growth-review population from this corpus
+        working-directory: CultureMech
+        run: |
+          uv run python scripts/build_media_growth_review_manifest.py
+          uv run python scripts/build_media_growth_review_html.py
 
       - name: Verify complete web coverage
         working-directory: CultureMech
@@ -117,6 +132,7 @@ jobs:
           #   /pages/        -> per-record media pages (browser links ../pages/<page>)
           #   /dashboard/    -> QC dashboard
           cp CultureMech/index.html site/index.html
+          cp CultureMech/404.html site/404.html
           cp -r CultureMech/app site/app
           cp -r CultureMech/pages site/pages
           if [ -d CultureMech/dashboard ]; then

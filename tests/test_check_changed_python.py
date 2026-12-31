@@ -47,7 +47,12 @@ def test_changed_paths_disables_rename_detection(monkeypatch) -> None:
 # is a weaker contract than deriving the set from claw's manifest (#437), but it
 # is one that fails when only one side is edited.
 EXPECTED_VENDORED_PYTHON = {
+    "src/culturemech/claw_facets/facets.py",
+    "scripts/record_review.py",
+    "tests/test_record_review_contract.py",
     "scripts/_edison_capture.py",
+    "scripts/auto_merge_ready_prs.py",
+    "scripts/verify_merge_integrity.py",
     "scripts/check_vendored_sync.py",
     "scripts/chem_formula.py",
     "scripts/deep_research_contract.py",

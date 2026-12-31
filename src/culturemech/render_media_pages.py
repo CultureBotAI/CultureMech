@@ -18,23 +18,32 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import sys
 from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
+from urllib.parse import quote
 
 import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
+from culturemech.record_links import normalized_records
+
 # Make the shared kg_microbe_browser package importable. PYTHONPATH may
 # already provide it; sibling-dir fallback covers default `python -m` runs.
 # parents[2] is CultureMech repo root; sibling is culturebotai-claw.
-CLAW_SRC = Path(__file__).resolve().parents[2].parent / "culturebotai-claw" / "src"
-if CLAW_SRC.is_dir():
-    sys.path.insert(0, str(CLAW_SRC))
+for _claw_candidate in (
+    Path(__file__).resolve().parents[2].parent / "culturebotai-claw" / "src",
+    Path(__file__).resolve().parents[4] / "KG-Hub" / "KG-Microbe" / "culturebotai-claw" / "src",
+):
+    if _claw_candidate.is_dir():
+        sys.path.insert(0, str(_claw_candidate))
+        break
 
 try:
     from kg_microbe_browser import build_ingredient_composition_graph
@@ -75,12 +84,101 @@ _CURIE_RESOLVERS = {
 
 def curie_to_url(curie: str | None) -> str:
     if not curie or ":" not in curie:
-        return "#"
+        return ""
     prefix, local = curie.split(":", 1)
     template = _CURIE_RESOLVERS.get(prefix)
     if not template:
-        return "#"
-    return template.format(local)
+        return ""
+    return template.format(quote(local, safe=""))
+
+
+@lru_cache(maxsize=1)
+def community_links() -> dict[str, str]:
+    path = Path(__file__).parent / "data/community-record-links.json"
+    if not path.is_file():
+        return {}
+    return cast(dict[str, str], json.loads(path.read_text())["links"])
+
+
+def reference_url(value: str) -> str:
+    if re.match(r"https?://[^\s<>]+$", value):
+        return value
+    if re.fullmatch(r"CultureMech:\d{6}", value) and value in normalized_records(REPO_ROOT):
+        return (
+            "https://culturebotai.github.io/CultureMech/pages/normalized/"
+            + value.split(":")[1]
+            + ".html"
+        )
+    if re.fullmatch(r"CommunityMech:\d{6}", value):
+        return community_links().get(value, "")
+    if re.fullmatch(r"PMID:\d+", value):
+        return "https://pubmed.ncbi.nlm.nih.gov/" + value.split(":")[1] + "/"
+    if re.match(r"(?i)doi:10\.\d+/\S+$", value):
+        return "https://doi.org/" + quote(value[4:], safe="/:()")
+    return curie_to_url(value)
+
+
+def identifier_link(value: object) -> Markup:
+    text = "" if value is None else str(value)
+    url = reference_url(text)
+    if url:
+        return Markup('<a href="{}" rel="noreferrer">{}</a>').format(url, text)
+    return Markup('{} <span class="muted">(source link unavailable)</span>').format(text)
+
+
+_TEXT_RE = re.compile(
+    r"https?://[^\s<>]+|(?:CommunityMech|CultureMech|PMID):\d+|DOI:10\.\d+/[^\s<>]+", re.I
+)
+
+
+def linked_text(value: object) -> Markup:
+    text = "" if value is None else str(value)
+    parts = []
+    start = 0
+    for match in _TEXT_RE.finditer(text):
+        parts.extend([escape(text[start : match.start()]), identifier_link(match.group())])
+        start = match.end()
+    parts.append(escape(text[start:]))
+    return Markup("").join(parts)
+
+
+def structured(value: object) -> Markup:
+    if isinstance(value, dict):
+        return Markup('<dl class="kv">{}</dl>').format(
+            Markup("").join(
+                Markup("<dt>{}</dt><dd>{}</dd>").format(
+                    str(k).replace("_", " ").capitalize(), structured(v)
+                )
+                for k, v in value.items()
+                if v is not None and v != [] and v != {}
+            )
+        )
+    if isinstance(value, list):
+        return Markup("<ul>{}</ul>").format(
+            Markup("").join(Markup("<li>{}</li>").format(structured(v)) for v in value)
+        )
+    text = "" if value is None else str(value)
+    if reference_url(text):
+        return identifier_link(text)
+    return linked_text(text)
+
+
+@lru_cache(maxsize=1)
+def normalized_source_index() -> dict[str, str]:
+    candidates: dict[str, set[str]] = {}
+    for identifier, path in normalized_records(REPO_ROOT).items():
+        candidates.setdefault(Path(path).stem, set()).add(identifier)
+    return {stem: next(iter(ids)) for stem, ids in candidates.items() if len(ids) == 1}
+
+
+def normalized_source(value: object) -> Markup:
+    text = str(value)
+    identifier = normalized_source_index().get(text)
+    if identifier:
+        return Markup('<a href="{}">{}</a> <span class="muted">({})</span>').format(
+            reference_url(identifier), text, identifier
+        )
+    return Markup('{} <span class="muted">(normalized source unresolved)</span>').format(text)
 
 
 _SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -111,6 +209,59 @@ def safe_mermaid(value: str) -> Markup:
     return Markup('<pre class="mermaid">\n') + escape(s) + Markup("\n</pre>")
 
 
+def cross_mech_ingredient_links(ing: dict | None) -> Markup:
+    """Return cross-Mech links for an ingredient entry."""
+    if not isinstance(ing, dict):
+        return Markup("")
+    name = str(ing.get("preferred_term") or "").strip()
+    term_id = str((ing.get("term") or {}).get("id") or "").strip()
+    if any(c in name for c in "<>\"'") or any(c in term_id for c in "<>\"'"):
+        return Markup("")
+    query_text = name or term_id
+    if not query_text:
+        return Markup("")
+    q = quote(query_text, safe="")
+    mim_url = f"https://culturebotai.github.io/MediaIngredientMech/?q={q}"
+    cmm_url = f"https://culturebotai.github.io/CMMMech/pages/chemicals.html?q={q}"
+    return Markup(
+        '<div class="cross-mech small muted">Cross-Mech: '
+        '<a href="{}" rel="noreferrer">MediaIngredientMech</a> &middot; '
+        '<a href="{}" rel="noreferrer">CMMMech</a></div>'
+    ).format(mim_url, cmm_url)
+
+
+def cross_mech_medium_links(medium: dict | None) -> Markup:
+    """Return cross-Mech suite links for a medium record."""
+    if not isinstance(medium, dict):
+        return Markup("")
+    mname = str(medium.get("name") or medium.get("preferred_term") or "").strip()
+    if not mname or any(c in mname for c in "<>\"'"):
+        return Markup("")
+    orgs = medium.get("target_organisms") or []
+    first_org = ""
+    if isinstance(orgs, list) and orgs and isinstance(orgs[0], dict):
+        cand = str(orgs[0].get("preferred_term") or "").strip()
+        if cand and not any(c in cand for c in "<>\"'"):
+            first_org = cand
+    ings = medium.get("ingredients") or medium.get("composition") or []
+    first_ing = ""
+    if isinstance(ings, list) and ings and isinstance(ings[0], dict):
+        cand = str(ings[0].get("preferred_term") or "").strip()
+        if cand and not any(c in cand for c in "<>\"'"):
+            first_ing = cand
+    q_med = quote(mname, safe="")
+    q_ing = quote(first_ing or mname, safe="")
+    q_org = quote(first_org or mname, safe="")
+    return Markup(
+        '<a href="https://culturebotai.github.io/MediaIngredientMech/?q={}" rel="noreferrer">MediaIngredientMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/CommunityMech/browser.html?q={}" rel="noreferrer">CommunityMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/TaxonMech/#q={}" rel="noreferrer">TaxonMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/TraitMech/?q={}" rel="noreferrer">TraitMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/HabitatMech/?q={}" rel="noreferrer">HabitatMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/CMMMech/pages/chemicals.html?q={}" rel="noreferrer">CMMMech</a>'
+    ).format(q_ing, q_med, q_org, q_org, q_med, q_ing)
+
+
 def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
     env = Environment(
         loader=FileSystemLoader(str(templates_dir)),
@@ -120,7 +271,13 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
     )
     env.globals["curie_to_url"] = curie_to_url
     env.globals["chebi_structure"] = chebi_structure
+    env.globals["cross_mech_ingredient_links"] = cross_mech_ingredient_links
+    env.globals["cross_mech_medium_links"] = cross_mech_medium_links
     env.filters["safe_mermaid"] = safe_mermaid
+    env.filters["identifier_link"] = identifier_link
+    env.filters["linked_text"] = linked_text
+    env.filters["structured"] = structured
+    env.filters["normalized_source"] = normalized_source
     return env
 
 
@@ -157,6 +314,13 @@ def build_signature(templates_dir: Path = TEMPLATES_DIR) -> str:
     for path in sorted(p for p in templates_dir.rglob("*") if p.is_file()):
         h.update(path.relative_to(templates_dir).as_posix().encode())
         h.update(path.read_bytes())
+    for path in (
+        REPO_ROOT / "data/culturemech_id_registry.tsv",
+        Path(__file__).parent / "data/community-record-links.json",
+    ):
+        if path.is_file():
+            h.update(path.read_bytes())
+    h.update(Path(__file__).with_name("record_links.py").read_bytes())
     h.update(Path(__file__).resolve().read_bytes())
     return h.hexdigest()[:12]
 
@@ -164,6 +328,15 @@ def build_signature(templates_dir: Path = TEMPLATES_DIR) -> str:
 def relative_href(from_dir: Path, target: Path) -> str:
     """Return a browser-friendly relative path from a directory to a target."""
     return Path(os.path.relpath(target, start=from_dir)).as_posix()
+
+
+def browser_for_index(index_dir: Path) -> Path:
+    """Locate app/ beside the published pages/ tree, including nested indexes."""
+    pages_root = next(
+        (parent for parent in (index_dir, *index_dir.parents) if parent.name == "pages"),
+        index_dir,
+    )
+    return pages_root.parent / "app" / "browser.html"
 
 
 def render_one(
@@ -211,6 +384,8 @@ def render_one(
         source_path=src_display,
         index_href=relative_href(out_path.parent, index_dir / "index.html"),
         style_href=relative_href(out_path.parent, index_dir / "style.css"),
+        theme_href=relative_href(out_path.parent, index_dir / "record-theme.js"),
+        browser_href=relative_href(out_path.parent, browser_for_index(index_dir)),
         mermaid_init_href=relative_href(out_path.parent, index_dir / "mermaid-init.js"),
     )
     out_path.write_text(html + f"\n{_SIG_MARKER.format(build_sig)}\n")
@@ -225,8 +400,13 @@ def write_index(
     index_dir: Path,
     page_dir: Path,
     all_records: list[dict],
+    *,
+    include_content_facets: bool = False,
 ) -> None:
     """Write an autoescaped index with links relative to its actual layout."""
+    from culturemech.record_content import FACETS, content_vector, copy_component
+
+    content_facets = FACETS if include_content_facets else None
     by_cat: dict[str, list[dict[str, str]]] = {}
     for r in all_records:
         cat = r["medium"].get("category") or "uncategorized"
@@ -234,8 +414,9 @@ def write_index(
         by_cat.setdefault(cat, []).append(
             {
                 "id": r["medium"].get("id") or "",
-                "name": r["medium"].get("name") or slug,
+                "name": r["medium"].get("name") or r["medium"].get("preferred_term") or slug,
                 "href": relative_href(index_dir, page_dir / f"{slug}.html"),
+                "content_vector": content_vector(r["medium"]) if content_facets else "",
             }
         )
     groups = [
@@ -245,15 +426,29 @@ def write_index(
     html = env.get_template("index.html.j2").render(
         count=sum(len(items) for _, items in groups),
         groups=groups,
+        content_facets=content_facets,
         composition_graphs_available=COMPOSITION_GRAPHS_AVAILABLE,
+        growth_review_href=relative_href(
+            index_dir, browser_for_index(index_dir).parent.parent / "pages/media_growth_review.html"
+        ),
+        browser_href=relative_href(index_dir, browser_for_index(index_dir)),
     )
     index_dir.mkdir(parents=True, exist_ok=True)
+    if content_facets:
+        copy_component(index_dir, ("record-facets.css",))
     (index_dir / "index.html").write_text(html)
 
 
 def copy_assets(templates_dir: Path, index_dir: Path) -> None:
     """Copy renderer-owned static assets beside the generated index."""
-    for name in ("style.css", "mermaid-init.js"):
+    for name in (
+        "style.css",
+        "mermaid-init.js",
+        "record-theme.js",
+        "composition-frame.html",
+        "composition-frame.js",
+        "composition-frame.css",
+    ):
         source = templates_dir / name
         if source.is_file():
             (index_dir / name).write_bytes(source.read_bytes())
@@ -268,6 +463,7 @@ def render_pages(
     templates_dir: Path = TEMPLATES_DIR,
     limit: int | None = None,
     force: bool = False,
+    include_content_facets: bool = False,
 ) -> int:
     """Render a directory or an explicit set of recipe files.
 
@@ -298,7 +494,9 @@ def render_pages(
     index_dir.mkdir(parents=True, exist_ok=True)
 
     env = make_env(templates_dir)
-    build_sig = build_signature(templates_dir)
+    build_sig = hashlib.sha256(
+        (build_signature(templates_dir) + relative_href(out_dir, index_dir)).encode()
+    ).hexdigest()[:12]
     print(f"Rendering up to {len(files)} medium pages → {out_dir}")
     if not COMPOSITION_GRAPHS_AVAILABLE:
         print(
@@ -325,7 +523,7 @@ def render_pages(
     print(f"  skipped:  {skipped}")
     print(f"  errors:   {errors}")
     print("Writing index...")
-    write_index(env, index_dir, out_dir, successful)
+    write_index(env, index_dir, out_dir, successful, include_content_facets=include_content_facets)
     copy_assets(templates_dir, index_dir)
     print(f"  → {index_dir / 'index.html'}")
     return 0 if errors == 0 else 1
@@ -347,6 +545,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--index-dir", type=Path, default=DEFAULT_INDEX_DIR)
+    ap.add_argument(
+        "--content-facets",
+        action="store_true",
+        help="include source-backed record content strips in the normalized browser index",
+    )
     ap.add_argument("--template-dir", type=Path, default=TEMPLATES_DIR)
     ap.add_argument(
         "--limit", type=int, default=None, help="render at most N records (smoke testing)"
@@ -363,6 +566,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         templates_dir=args.template_dir,
         limit=args.limit,
         force=args.force,
+        include_content_facets=args.content_facets,
     )
 
 

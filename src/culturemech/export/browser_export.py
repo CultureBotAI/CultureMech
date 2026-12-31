@@ -6,12 +6,17 @@ Extracts searchable fields and facets from YAML recipes.
 """
 
 import argparse
+import csv
 import json
+import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import yaml
 
+from culturemech.export import tree_index
+from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
 from culturemech.render_media_pages import slug_for
 
 
@@ -65,6 +70,7 @@ class BrowserExporter:
 
             item = {
                 "id": recipe.get("id"),
+                "content_vector": content_vector(recipe),
                 "name": recipe.get("name", "Unknown"),
                 "category": category.lower() if category else "unknown",
                 "description": recipe.get("description", "").strip(),
@@ -188,7 +194,48 @@ class BrowserExporter:
         return None
 
     def export(self, output_path: Path) -> None:
-        """Export to JavaScript data file."""
+        """Stage the public browser bundle before replacing a previous release."""
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        if output_path.name != "data.js":
+            count = self._write_data(output_path)
+            print(f"✓ Exported {count} recipes to {output_path}")
+            return
+
+        with TemporaryDirectory(dir=output_path.parent) as scratch:
+            stage = Path(scratch)
+            names = (
+                "record-facets.js",
+                "record-facets.css",
+                "recipes.json",
+                "recipes.tsv",
+                *tree_index.NAMES,
+                "data.js",
+            )
+            copy_component(stage, names[:2])
+            count = self._write_data(stage / "data.js")
+            prior = stage / "prior"
+            prior.mkdir()
+            for name in names:
+                target = output_path.parent / name
+                if target.exists() or target.is_symlink():
+                    shutil.copy2(target, prior / name, follow_symlinks=False)
+            published = []
+            try:
+                for name in names:
+                    (stage / name).replace(output_path.parent / name)
+                    published.append(name)
+            except OSError:
+                for name in reversed(published):
+                    backup, target = prior / name, output_path.parent / name
+                    if backup.exists() or backup.is_symlink():
+                        backup.replace(target)
+                    else:
+                        target.unlink()
+                raise
+
+        print(f"✓ Exported {count} recipes to {output_path}")
+
+    def _write_data(self, output_path: Path) -> int:
         browser_data = self.extract_browser_data()
 
         # Generate JavaScript file
@@ -196,12 +243,67 @@ class BrowserExporter:
         js_content += "// Auto-generated - do not edit manually\n\n"
         js_content += f"window.culturemechData = {json.dumps(browser_data, indent=2)};\n\n"
         js_content += "// Dispatch event to notify that data is ready\n"
+        js_content += f"window.culturemechContentProfile = {json.dumps(PROFILE)};\n"
+        js_content += f"window.culturemechContentStates = {json.dumps(STATE_LABELS)};\n"
         js_content += "dispatchEvent(new CustomEvent('culturemechDataReady'));\n"
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(js_content)
 
-        print(f"✓ Exported {len(browser_data)} recipes to {output_path}")
+        if output_path.name == "data.js":
+            explicit_sources = {
+                recipe["id"]: {
+                    source["database"].strip()
+                    for source in recipe.get("sources") or []
+                    if isinstance(source, dict)
+                    and isinstance(source.get("database"), str)
+                    and source["database"].strip()
+                }
+                for recipe in self.recipes
+            }
+            tree_index.write_tree_index(browser_data, output_path.parent, explicit_sources)
+            json_path = output_path.parent / "recipes.json"
+            json_path.write_text(json.dumps(browser_data, indent=2), encoding="utf-8")
+
+            tsv_path = output_path.parent / "recipes.tsv"
+            columns = [
+                "id",
+                "name",
+                "category",
+                "medium_type",
+                "physical_state",
+                "media_database",
+                "media_database_id",
+                "num_ingredients",
+                "num_solutions",
+                "num_preparation_steps",
+                "ph_value",
+                "ph_range",
+                "high_metal",
+                "high_ree",
+                "sterilization_method",
+                "target_organism_names",
+                "organism_ids",
+                "ingredient_names",
+                "applications",
+                "html_page",
+            ]
+            with open(tsv_path, "w", encoding="utf-8", newline="") as f:
+                writer = csv.writer(f, delimiter="\t")
+                writer.writerow(columns)
+                for row in browser_data:
+                    writer.writerow(
+                        [
+                            (
+                                "; ".join(str(x) for x in row.get(col, []))
+                                if isinstance(row.get(col), list)
+                                else ("" if row.get(col) is None else str(row.get(col)))
+                            )
+                            for col in columns
+                        ]
+                    )
+
+        return len(browser_data)
 
 
 def main() -> None:
