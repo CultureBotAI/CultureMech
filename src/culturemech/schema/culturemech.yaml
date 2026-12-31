@@ -1845,12 +1845,6 @@ classes:
   EvidenceItem:
     description: Evidence supporting a claim about media formulation or performance
     attributes:
-      evidence_source:
-        description: >-
-          Study or data-source type behind the cited evidence, not the curation
-          method or the location of a quote. Omit when unknown; never infer
-          from a PMID, DOI, or whether an LLM assisted curation.
-        range: EvidenceSourceEnum
       reference:
         description: Citation (PMID, DOI, or historical reference)
         range: string
@@ -1881,6 +1875,13 @@ classes:
         description: Why this evidence supports the claim
         range: string
         required: true
+
+      evidence_source:
+        description: >-
+          Study or data-source type behind the cited evidence, not the curation
+          method or the location of a quote. Omit when unknown; never infer
+          from a PMID, DOI, or whether an LLM assisted curation.
+        range: EvidenceSourceEnum
 
   CurationEvent:
     description: Audit trail entry for curation

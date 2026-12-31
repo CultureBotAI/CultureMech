@@ -1,5 +1,5 @@
 # Auto generated from culturemech.yaml by pythongen.py version: 0.0.1
-# Generation date: 2026-09-17T00:38:22
+# Generation date: 2026-12-30T21:46:07
 # Schema: culturemech
 #
 # id: https://w3id.org/culturemech
@@ -1825,8 +1825,8 @@ class EvidenceItem(YAMLRoot):
     reference: Union[str, EvidenceItemReference] = None
     supports: Union[str, "EvidenceItemSupportEnum"] = None
     explanation: str = None
-    evidence_source: Optional[Union[str, "EvidenceSourceEnum"]] = None
     snippet: Optional[str] = None
+    evidence_source: Optional[Union[str, "EvidenceSourceEnum"]] = None
 
     def __post_init__(self, *_: str, **kwargs: Any):
         if self._is_empty(self.reference):
@@ -1844,11 +1844,11 @@ class EvidenceItem(YAMLRoot):
         if not isinstance(self.explanation, str):
             self.explanation = str(self.explanation)
 
-        if self.evidence_source is not None and not isinstance(self.evidence_source, EvidenceSourceEnum):
-            self.evidence_source = EvidenceSourceEnum(self.evidence_source)
-
         if self.snippet is not None and not isinstance(self.snippet, str):
             self.snippet = str(self.snippet)
+
+        if self.evidence_source is not None and not isinstance(self.evidence_source, EvidenceSourceEnum):
+            self.evidence_source = EvidenceSourceEnum(self.evidence_source)
 
         super().__post_init__(**kwargs)
 
@@ -4809,9 +4809,6 @@ slots.publicationReference__year = Slot(uri=CULTUREMECH.year, name="publicationR
 slots.publicationReference__notes = Slot(uri=CULTUREMECH.notes, name="publicationReference__notes", curie=CULTUREMECH.curie('notes'),
                    model_uri=CULTUREMECH.publicationReference__notes, domain=None, range=Optional[str])
 
-slots.evidenceItem__evidence_source = Slot(uri=CULTUREMECH.evidence_source, name="evidenceItem__evidence_source", curie=CULTUREMECH.curie('evidence_source'),
-                   model_uri=CULTUREMECH.evidenceItem__evidence_source, domain=None, range=Optional[Union[str, "EvidenceSourceEnum"]])
-
 slots.evidenceItem__reference = Slot(uri=CULTUREMECH.reference, name="evidenceItem__reference", curie=CULTUREMECH.curie('reference'),
                    model_uri=CULTUREMECH.evidenceItem__reference, domain=None, range=URIRef)
 
@@ -4823,6 +4820,9 @@ slots.evidenceItem__snippet = Slot(uri=CULTUREMECH.snippet, name="evidenceItem__
 
 slots.evidenceItem__explanation = Slot(uri=CULTUREMECH.explanation, name="evidenceItem__explanation", curie=CULTUREMECH.curie('explanation'),
                    model_uri=CULTUREMECH.evidenceItem__explanation, domain=None, range=str)
+
+slots.evidenceItem__evidence_source = Slot(uri=CULTUREMECH.evidence_source, name="evidenceItem__evidence_source", curie=CULTUREMECH.curie('evidence_source'),
+                   model_uri=CULTUREMECH.evidenceItem__evidence_source, domain=None, range=Optional[Union[str, "EvidenceSourceEnum"]])
 
 slots.curationEvent__timestamp = Slot(uri=CULTUREMECH.timestamp, name="curationEvent__timestamp", curie=CULTUREMECH.curie('timestamp'),
                    model_uri=CULTUREMECH.curationEvent__timestamp, domain=None, range=str,

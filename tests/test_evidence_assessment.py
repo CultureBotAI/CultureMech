@@ -126,6 +126,18 @@ def test_shared_reference_location_keeps_its_legacy_meaning(assessment_validator
     assert not list(assessment_validator.iter_results(data, target_class="SupportingReference"))
 
 
+@pytest.mark.parametrize("snippet", ["quoted passage", "REVIEW"])
+def test_fourth_positional_argument_remains_the_snippet(snippet):
+    import sys
+
+    sys.path.insert(0, str(ROOT / "src"))
+    from culturemech.schema.culturemech_dataclasses import EvidenceItem
+
+    item = EvidenceItem("PMID:12345678", "SUPPORT", "explanation", snippet)
+    assert item.snippet == snippet
+    assert item.evidence_source is None
+
+
 @pytest.mark.parametrize("source", sorted(SOURCES))
 def test_generated_dataclass_preserves_assessment(assessment_view, source):
     import json
