@@ -1,5 +1,5 @@
 # Auto generated from culturemech.yaml by pythongen.py version: 0.0.1
-# Generation date: 2026-11-16T15:43:24
+# Generation date: 2026-12-30T22:18:15
 # Schema: culturemech
 #
 # id: https://w3id.org/culturemech
@@ -2075,6 +2075,7 @@ class EvidenceItem(YAMLRoot):
     supports: Union[str, "EvidenceItemSupportEnum"] = None
     explanation: str = None
     snippet: Optional[str] = None
+    evidence_source: Optional[Union[str, "EvidenceSourceEnum"]] = None
 
     def __post_init__(self, *_: str, **kwargs: Any):
         if self._is_empty(self.reference):
@@ -2094,6 +2095,9 @@ class EvidenceItem(YAMLRoot):
 
         if self.snippet is not None and not isinstance(self.snippet, str):
             self.snippet = str(self.snippet)
+
+        if self.evidence_source is not None and not isinstance(self.evidence_source, EvidenceSourceEnum):
+            self.evidence_source = EvidenceSourceEnum(self.evidence_source)
 
         super().__post_init__(**kwargs)
 
@@ -3116,6 +3120,56 @@ class Dataset(YAMLRoot):
 
 
 # Enumerations
+class EvidenceSourceEnum(EnumDefinitionImpl):
+    """
+    Study or data-source type providing a claim's evidence. This is independent of supports, citation identifiers,
+    quotation location, and curation method.
+    """
+    FIELD_STUDY = PermissibleValue(
+        text="FIELD_STUDY",
+        description="Observation or measurement made in a natural system.")
+    MESOCOSM = PermissibleValue(
+        text="MESOCOSM",
+        description="Experiment in a controlled enclosure representing a natural system.")
+    LABORATORY = PermissibleValue(
+        text="LABORATORY",
+        description="Controlled laboratory study; use IN_VITRO or IN_VIVO when that distinction is known.")
+    IN_VITRO = PermissibleValue(
+        text="IN_VITRO",
+        description="Experiment outside an intact organism, such as a culture or biochemical assay.")
+    IN_VIVO = PermissibleValue(
+        text="IN_VIVO",
+        description="Experiment or observation in an intact living organism.")
+    COMPUTATIONAL = PermissibleValue(
+        text="COMPUTATIONAL",
+        description="Model, simulation, prediction, or computational analysis providing the cited evidence.")
+    META_ANALYSIS = PermissibleValue(
+        text="META_ANALYSIS",
+        description="Systematic synthesis or quantitative analysis of results across studies.")
+    REVIEW = PermissibleValue(
+        text="REVIEW",
+        description="Narrative review or expert synthesis of published work.")
+    REMOTE_SENSING = PermissibleValue(
+        text="REMOTE_SENSING",
+        description="Satellite, aerial, or other remotely sensed observations.")
+    LONG_TERM_MONITORING = PermissibleValue(
+        text="LONG_TERM_MONITORING",
+        description="Repeated observations from a long-term monitoring programme.")
+    EXPERT_OPINION = PermissibleValue(
+        text="EXPERT_OPINION",
+        description="Expert judgement or consensus rather than a primary experimental result.")
+    DATABASE = PermissibleValue(
+        text="DATABASE",
+        description="Assertion or observation obtained from a database or curated data resource.")
+    OTHER = PermissibleValue(
+        text="OTHER",
+        description="""A known study or data-source type outside these categories; explain it in notes or explanation.""")
+
+    _defn = EnumDefinition(
+        name="EvidenceSourceEnum",
+        description="""Study or data-source type providing a claim's evidence. This is independent of supports, citation identifiers, quotation location, and curation method.""",
+    )
+
 class RecordKindEnum(EnumDefinitionImpl):
     """
     Whether a normalized_yaml record describes a growth medium or a standalone stock solution. See the `record_kind`
@@ -5548,6 +5602,9 @@ slots.evidenceItem__snippet = Slot(uri=CULTUREMECH.snippet, name="evidenceItem__
 
 slots.evidenceItem__explanation = Slot(uri=CULTUREMECH.explanation, name="evidenceItem__explanation", curie=CULTUREMECH.curie('explanation'),
                    model_uri=CULTUREMECH.evidenceItem__explanation, domain=None, range=str)
+
+slots.evidenceItem__evidence_source = Slot(uri=CULTUREMECH.evidence_source, name="evidenceItem__evidence_source", curie=CULTUREMECH.curie('evidence_source'),
+                   model_uri=CULTUREMECH.evidenceItem__evidence_source, domain=None, range=Optional[Union[str, "EvidenceSourceEnum"]])
 
 slots.curationEvent__timestamp = Slot(uri=CULTUREMECH.timestamp, name="curationEvent__timestamp", curie=CULTUREMECH.curie('timestamp'),
                    model_uri=CULTUREMECH.curationEvent__timestamp, domain=None, range=str,
