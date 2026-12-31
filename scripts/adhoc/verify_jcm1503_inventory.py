@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from ingredient_occurrences import (  # noqa: E402
     HELD_MENTION_FIELDS,
+    HYDRATE_PARENT_HOLDS,
     JCM1503_HOLD,
     OCCURRENCE_FIELDS,
     VARIANT_CONTEXT_FIELDS,
@@ -59,7 +60,7 @@ def verify_file(directory, manifest_pin):
     return path, metadata
 
 
-def verify(input_dir, v1, v3):
+def verify(input_dir, v1, v3, *, include_hydrate_parents=False):
     original, _ = verify_file(v1, MANIFEST_V1)
     prior, prior_products = verify_file(v3, MANIFEST_V3)
     full = input_dir.resolve() == (ROOT / "data/normalized_yaml").resolve()
@@ -74,22 +75,40 @@ def verify(input_dir, v1, v3):
     variant_digest, hold_digest = Digest(), Digest()
     writer = csv.DictWriter(base_digest, fieldnames=fields, delimiter="\t", lineterminator="\n")
     writer.writeheader()
-    base_count = variant_count = all_changes = same_label_controls = 0
+    base_count = variant_count = same_label_controls = 0
+    expected = {JCM1503_HOLD: ("CHEBI:86360", "local_fallback")}
+    if include_hydrate_parents:
+        expected.update(
+            {
+                key: (parent, "mim_exact" if parent == "CHEBI:86477" else "local_fallback")
+                for key, (_, parent) in HYDRATE_PARENT_HOLDS.items()
+            }
+        )
+    seen = set()
     for current, historical in zip(scan.occurrences, old_v3, strict=True):
         native = {key: str(value) for key, value in current.as_dict().items()}
         if native.keys() != historical.keys():
             raise ValueError("Native v3 header differs from the reviewed source")
         differing = {key for key in native if native[key] != historical[key]}
-        if current.key == JCM1503_HOLD:
+        if current.key in expected:
+            old_parent, old_route = expected[current.key]
+            expected_reason = (
+                "MIM #1241: normalized JCM1503 names manganese sulfate hydrate; "
+                "original JCM1503 names magnesium chloride hexahydrate"
+                if current.key == JCM1503_HOLD
+                else f"MIM #2029: {old_parent} is an inexact parent of the source-stated hydrate"
+            )
             if (
                 differing != {"resolved_identifier", "resolution_source", "grounding_reason"}
-                or historical["resolved_identifier"] != "CHEBI:86360"
-                or historical["resolution_source"] != "local_fallback"
+                or historical["resolved_identifier"] != old_parent
+                or historical["resolution_source"] != old_route
                 or native["resolved_identifier"]
                 or native["resolution_source"] != "source_conflict"
+                or native["grounding_reason"] != expected_reason
+                or current.key in seen
             ):
                 raise ValueError("Unexpected change at the reviewed coordinate")
-            all_changes += 1
+            seen.add(current.key)
         elif differing:
             raise ValueError(f"Unreviewed field differences at {current.key}: {sorted(differing)}")
         elif native["preferred_term"] == "MnSO4·xH2O":
@@ -104,7 +123,7 @@ def verify(input_dir, v1, v3):
             raise ValueError(f"Historical v1 and v3 base rows differ at {current.key}")
         writer.writerow({key: native[key] for key in fields})
         base_count += 1
-    if next(old_base, None) is not None or all_changes != 1:
+    if next(old_base, None) is not None or not seen or (full and seen != expected.keys()):
         raise ValueError("Incomplete original corpus or missing reviewed coordinate")
     _write_occurrences_stream(combined_digest, scan.occurrences)
     _write_variant_changes_stream(variant_digest, scan.variant_changes)
@@ -126,7 +145,7 @@ def verify(input_dir, v1, v3):
         "historical_manifest_v1": MANIFEST_V1,
         "historical_manifest_v3": MANIFEST_V3,
         "all_occurrences": len(scan.occurrences),
-        "changed_coordinates": all_changes,
+        "changed_coordinates": len(seen),
         "other_same_label_occurrences_unchanged": same_label_controls,
         "unchanged_positive_variant_rows": variant_count,
         "base_occurrences": base_count,
@@ -142,5 +161,20 @@ if __name__ == "__main__":
     parser.add_argument("--input-dir", type=Path, default=ROOT / "data/normalized_yaml")
     parser.add_argument("--v1", required=True, type=Path)
     parser.add_argument("--v3", required=True, type=Path)
+    parser.add_argument(
+        "--include-hydrate-parents",
+        action="store_true",
+        help="Check the separate MIM #2029 successor on the same original inventory.",
+    )
     arguments = parser.parse_args()
-    print(json.dumps(verify(arguments.input_dir, arguments.v1, arguments.v3), indent=2))
+    print(
+        json.dumps(
+            verify(
+                arguments.input_dir,
+                arguments.v1,
+                arguments.v3,
+                include_hydrate_parents=arguments.include_hydrate_parents,
+            ),
+            indent=2,
+        )
+    )
