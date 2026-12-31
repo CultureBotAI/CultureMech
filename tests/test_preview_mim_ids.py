@@ -85,7 +85,9 @@ def test_input_changed(tmp_path):
 
 def test_preview_refuses_resolver_drift_before_reading_trial(tmp_path, monkeypatch):
     monkeypatch.setattr(cli, "RESOLVER", "0" * 64)
-    monkeypatch.setattr(sys, "argv", ["preview", "--candidate", str(tmp_path / "absent"), "--check"])
+    monkeypatch.setattr(
+        sys, "argv", ["preview", "--candidate", str(tmp_path / "absent"), "--check"]
+    )
     with pytest.raises(ValueError, match="Changed input: mim_label_index[.]py"):
         cli.main()
 
