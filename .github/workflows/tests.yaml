@@ -110,12 +110,13 @@ jobs:
       - uses: extractions/setup-just@v2
       - name: Sync dependencies
         run: uv sync --frozen --extra dev
-      - name: Validate structured record reviews
-        if: steps.reuse.outcome != 'success' || steps.reuse.outputs.reused != 'true'
-        run: just test-record-reviews
 
+      # The full suite runs the review contract with coverage and the event base.
+      # Exclude only its duplicate in this step. Local test-fast stays complete.
       - name: Run fast tier
         if: steps.reuse.outcome != 'success' || steps.reuse.outputs.reused != 'true'
+        env:
+          PYTEST_ADDOPTS: --ignore=tests/test_record_review_contract.py
         run: just test-fast
 
   corpus-and-integration:

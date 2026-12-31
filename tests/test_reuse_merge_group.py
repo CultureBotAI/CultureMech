@@ -185,7 +185,7 @@ VALIDATIONS = {
         "Build and install wheel",
         "Smoke test installed CLI and renderer",
     ],
-    "fast": ["Validate structured record reviews", "Run fast tier"],
+    "fast": ["Run fast tier"],
     "corpus-and-integration": [
         "Verify recipe ID lifecycle catalog",
         "Run full suite with coverage floor",
@@ -231,3 +231,24 @@ def test_only_confirmed_main_repeat_skips_validation(job_id):
             step["if"] == "steps.reuse.outcome != 'success' || steps.reuse.outputs.reused != 'true'"
         )
         assert not step.get("continue-on-error")
+
+
+def test_review_contract_runs_once_in_the_unfiltered_full_suite():
+    workflow = yaml.safe_load((HELPER.parents[1] / RUN["path"]).read_text())
+    assert workflow["env"]["RECORD_REVIEW_BASE"] == (
+        "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || "
+        "github.event.before || (github.event_name == 'workflow_dispatch' && 'HEAD') || "
+        "'INVALID-REVIEW-BASE' }}"
+    )
+    assert "PYTEST_ADDOPTS" not in workflow["env"]
+    jobs = workflow["jobs"]
+    for job in jobs.values():
+        assert not {"RECORD_REVIEW_BASE", "PYTEST_ADDOPTS"}.intersection(job.get("env", {}))
+        for step in job["steps"]:
+            assert "test-record-reviews" not in step.get("run", "")
+    fast = jobs["fast"]["steps"][-1]
+    full = jobs["corpus-and-integration"]["steps"][-1]
+    assert fast["run"] == "just test-fast"
+    assert fast["env"] == {"PYTEST_ADDOPTS": "--ignore=tests/test_record_review_contract.py"}
+    assert full["run"] == "just test 4" and "env" not in full
+    assert (HELPER.parents[1] / "tests/test_record_review_contract.py").is_file()
