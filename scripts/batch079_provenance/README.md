@@ -5,20 +5,26 @@ reviews prepared on 2026-11-15, tracked in [issue752](https://github.com/Culture
 They describe review assembly and checking, not recipe repairs or whole-batch
 completion.
 
-[manifest.json](manifest.json) identifies each version's exact SHA-256, original
+[manifest.json](manifest.json) identifies each published file's SHA-256, original
 runtime path, recovery method, purpose, input/output scope and available execution
 evidence. The `argv_display` fields normalize the historical executable and
 checkout to `$UV` and `$CHECKOUT`; the separately pinned original receipts retain
 the exact raw argv. Metadata paths are repository-relative. Paths under `.temp/` identify
 ignored local evidence, which is not shipped with a clean checkout.
 
-## Exact historical source data
+## Public copies and original evidence (#861, #862)
 
-The `history/*.py.txt` files are exact historical bytes, including superseded and
-failed-attempt sources. **Do not execute, lint or reformat these archival copies.**
-Current executable helpers remain separately in `scripts/batch079*.py`; their
-formatting does not rewrite history. The first runner's workstation PATH literal
-is preserved only because it is part of the exact original source.
+Record08 displays the inspection interpreter relative to the checkout. The
+original inspection binding retains the full argv. The evidence and receipt
+digests still identify the original inputs. The recovery checkpoint lists
+both the original and published hashes of the review pair and its builder.
+
+Four of 33 history files replace the personal home directory with `<home>`.
+These are three early runner versions and the record10 builder. Each
+`public_redaction` entry pins the published copy by `sha256` and `bytes`.
+Its `local_recovered_source` or `retained_source` pins the original. Recovery
+comparisons and recorded executions below refer to the originals. The other
+29 copies remain byte-identical. **Do not execute, lint or reformat archives.**
 
 Three early sources were recovered literally from recorded creation commands.
 Two intermediate runner sources were reconstructed with the recorded Ruff import
@@ -60,9 +66,9 @@ insufficient. Builders can write drafts or invoke native inspection, and a runne
 can execute its explicit argument. Archiving code does not authorize rerunning it.
 
 The user-requested publication scope includes this provenance and a current
-checkpoint alongside the three immutable review pairs. Earlier bundle-only plans
-remain historical. Saved review YAML/Markdown and prior receipts are preserved;
-the current checkpoint owns final validation status. Full transcripts, credentials
+checkpoint alongside the three reviews. Earlier bundle-only plans remain
+historical. Original review pairs and prior receipts are preserved separately.
+The checkpoint records prior validation status. Full transcripts, credentials
 and unrelated session context are not published here.
 
 ## Current record10 portability successor
@@ -75,9 +81,10 @@ It is a **functional CLI repair**, separate from publication formatting. Callers
 must provide the exact retained evidence directory; there is no implicit
 workstation-path fallback, and existing input-hash checks still apply.
 
-The original executed builder remains unchanged in
-[its source-data archive](history/batch079_build_record10_review.retained-pre-format.py.txt)
+The record10 review input pins the original executed builder
 (SHA-256 `508a865dec7a184b0d7ba8facfd1d7b0233e805d40aa29d2ae4f7f1f3b08090e`).
+[Its public copy](history/batch079_build_record10_review.retained-pre-format.py.txt)
+has SHA-256 `e69a5ba4f777791d2c54960d8ea3276065a0166b92042ed75b3e592253c8ea45`.
 The later formatted pre-repair copy is retained locally at
 `.temp/batch079-scientific-20261114/helpers-pre-machine-path-fix-record10.py`
 (SHA-256 `a1d5a2c148f0626c30d009224bb10304043528dbb9ecaf3deedf8a860ba00728`).
@@ -122,7 +129,7 @@ scopes. Ruff and Black also passed for the five changed Python files.
 The current executable helper inventory now contains 10 files, including the
 verifier. The finalizer binds each new successful command receipt and its exact
 streams in post_ci_review_width_repair, separately from the earlier full fast
-run and failed CI. All 33 historical source archives, their frozen manifest and
-the immutable saved pairs retain their original bytes. Current-helper hashes
+run and failed CI. At the width repair, all 33 source archives, their manifest and
+the saved pairs retained their original bytes. Current-helper hashes
 are refreshed only in the current checkpoint. A new-head full CI run is required;
 no complete local fast or full suite was repeated for this bounded repair.

@@ -37,7 +37,7 @@ def main():
  assert Path.cwd().resolve()==ROOT
  assert a.issue.startswith('https://github.com/CultureBotAI/CultureMech/issues/')
  chem_dir=Path(a.chemical_dir)
- hist=Path('/Users/marcin/agent-work/CultureMech/batch079-native-checks-20261114/record10')
+ hist=Path('<home>/agent-work/CultureMech/batch079-native-checks-20261114/record10')
  original=json.loads((hist/'inspection.json').read_text())
  for item in original['source']['inputs']:assert digest(Path(item['path']))==item['sha256'],item['path']
  assert original['targets'][0]['owner_paths'][0]['path']==O and len(original['targets'][0]['owner_paths'])==1

@@ -1,5 +1,12 @@
 # Bounded batch079 recovery checkpoint
 
+**Public rendering for #861 and #862.** The record 08 inspection command now
+shows a checkout-relative interpreter. Four historical sources use `<home>`.
+The [checkpoint](batch079-recovery-20261115.json) gives the public digests
+alongside `original_sha256` for the prior files. Original receipt pins and
+the findings are unchanged. The validation results below describe the original run.
+See [the provenance notes](../scripts/batch079_provenance/README.md).
+
 The completed scientific assessments cover exactly recovered records 07, 08 and 10. All three immutable pairs were independently cleared within their **needs_curation** scopes. The findings remain open; neither native validation nor this publication makes the recipes scientifically acceptable for export or release.
 
 | Record | Target | Saved review | Open findings | Follow-up |

@@ -836,8 +836,7 @@ checks:
   target_ids:
   - CultureMech:001490
   exit_code: 0
-  command: /Users/marcin/agent-work/CultureMech/batch079-current-20261114/.venv/bin/python
-    -B scripts/record_review.py inspect --targets .temp/batch079-scientific-20261114/record08/targets.yaml
+  command: .venv/bin/python -B scripts/record_review.py inspect --targets .temp/batch079-scientific-20261114/record08/targets.yaml
     --input .claude/skills/curate-yaml-record/references/review-checklist.md --input
     .claude/skills/review-ingredient-concentrations/references/evidence-contract.md
     --input .claude/skills/review-recipes/reference/validation-rules.md --input .claude/skills/review-yaml-record/SKILL.md
@@ -928,7 +927,8 @@ checks:
     --input src/culturemech/merge/formulation.py --input src/culturemech/schema/culturemech.yaml
   summary: All final evidence inputs bound before authoring the draft; exact receipt/argv/stream/input
     hashes retained.
-  scope_note: .temp/batch079-scientific-20261114/record08/inspection-binding.json
+  scope_note: The public display uses a checkout-relative interpreter. The original
+    argv is retained in .temp/batch079-scientific-20261114/record08/inspection-binding.json
   evidence_ids:
   - E-inspect
 - check_id: C-science

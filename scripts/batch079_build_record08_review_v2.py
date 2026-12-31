@@ -3,7 +3,8 @@
 
 Provenance date: 2026-11-15.
 Context: CultureMech #750 (DSM383/383a needs-curation findings) and #752 (publish
-executed provenance helpers). This v2 was executed once; the retained v1 was
+executed provenance helpers). The original v2 ran once. This public successor
+changes only the display of the inspection command (#861). The retained v1 was
 written and statically reviewed without being executed by its author.
 
 Required inputs: --issue with the actual CultureMech issue URL and explicit
@@ -236,6 +237,11 @@ def write(path, value):
 
 def utc(value):
     return value.replace("+00:00", "Z")
+
+
+def inspection_display(command):
+    """Show the interpreter relative to the checkout while retaining the exact receipt argv."""
+    return shlex.join([str(Path(command[0]).relative_to(ROOT)), *command[1:]])
 
 
 def main():
@@ -751,9 +757,12 @@ def main():
             "required": True,
             "target_ids": [TARGET],
             "exit_code": 0,
-            "command": shlex.join(command),
+            "command": inspection_display(command),
             "summary": "All final evidence inputs bound before authoring the draft; exact receipt/argv/stream/input hashes retained.",
-            "scope_note": str(D / "inspection-binding.json"),
+            "scope_note": (
+                "The public display uses a checkout-relative interpreter. "
+                f"The original argv is retained in {D / 'inspection-binding.json'}"
+            ),
             "evidence_ids": ["E-inspect"],
         },
         {
