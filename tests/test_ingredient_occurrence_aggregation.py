@@ -487,6 +487,39 @@ def test_inline_stocks_sort_in_document_order(occurrence_module, tmp_path):
     assert [row["component_field"] for row in unmapped["recipe_occurrences"]] == expected
 
 
+@pytest.mark.parametrize("summary", [True, False])
+def test_blank_placeholders_follow_stock_and_component_order(occurrence_module, tmp_path, summary):
+    _write(
+        tmp_path,
+        "medium.yaml",
+        {
+            "id": "CultureMech:000001",
+            "name": "many_stocks",
+            "ingredients": [],
+            "physical_state": "LIQUID",
+            "solutions": [
+                {
+                    "preferred_term": f"Stock {i}",
+                    "composition": [{"preferred_term": ""} for _ in range(11 if i == 2 else 1)],
+                }
+                for i in range(11)
+            ],
+        },
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors and len(result.occurrences) == 21
+    expected = [
+        f"blank:{row.recipe_id}:{row.component_field}:{row.component_index}"
+        for row in result.occurrences
+    ]
+    if summary:
+        output = occurrence_module.build_unmapped_output(result.occurrences)
+        assert [row["placeholder_id"] for row in output["unmapped_ingredients"]] == expected
+    else:
+        entries = occurrence_module.build_ingredient_list(result.occurrences)
+        assert [row["preferred_term"] for row in entries] == expected
+
+
 def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence_module, tmp_path):
     """Which nested solutions count as references, and what lies below one.
 
@@ -1175,10 +1208,11 @@ def test_imported_category_outputs_validate_against_closed_summary_schemas(
         path = tmp_path / f"summary-{index}.yaml"
         occurrence_module.write_yaml_output(path, output)
         published = yaml.safe_load(path.read_text(encoding="utf-8"))
-        report = Validator(
+        validator = Validator(
             schema=str(schema),
             validation_plugins=[JsonschemaValidationPlugin(closed=True)],
-        ).validate(published, target_class=target_class)
+        )
+        report = validator.validate(published, target_class=target_class)
         assert not [result for result in report.results if result.severity == Severity.ERROR]
         entries = next(value for key, value in published.items() if key.endswith("_ingredients"))
         fields = {
@@ -1187,6 +1221,9 @@ def test_imported_category_outputs_validate_against_closed_summary_schemas(
             for occurrence in entry.get("recipe_occurrences") or []
         }
         assert any(field.startswith("solutions/") for field in fields), target_class
+        entries[0]["recipe_occurrences"][0]["component_field"] += "\n"
+        report = validator.validate(published, target_class=target_class)
+        assert any(issue.severity == Severity.ERROR for issue in report.results), target_class
 
 
 def test_output_paths_must_be_distinct_before_publication(occurrence_module, tmp_path):

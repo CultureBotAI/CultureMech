@@ -507,8 +507,7 @@ def _inline_solution_compositions(
     its own components there: expanding the reference would count them once per
     medium (#312). Content an inline copy carries beyond its referenced record is
     not counted; #607 and #609 track those copies. An inline stock with an empty
-    ``preferred_term`` is still counted, although the KGX export cannot mint a
-    node for it.
+    ``preferred_term`` still contributes its components, as it does in KGX.
     """
     found: list[tuple[str, Any]] = []
     solutions = owner.get("solutions")
@@ -1436,7 +1435,7 @@ def build_unmapped_output(
                 "recipe_occurrences": [_occurrence_dict(row) for row in rows],
                 "concentration_info": _concentration_rows(rows),
                 "mapping_status": _unmapped_status(rows),
-                "_sort_key": key,
+                "_sort_key": first.sort_key if key[0] == "blank" else key,
             }
         )
 
@@ -1444,7 +1443,6 @@ def build_unmapped_output(
         key=lambda entry: (
             -entry["occurrence_count"],
             entry["preferred_term"],
-            entry["placeholder_id"],
             entry["_sort_key"],
         )
     )
@@ -1507,7 +1505,9 @@ def build_ingredient_list(
                 sorted({row.recipe_category or "UNKNOWN" for row in rows})
             ),
         }
-        sort_key = (-entry["distinct_recipe_count"], -entry["occurrence_count"], term, key)
+        # Keep the displayed placeholder intact but compare its coordinates numerically.
+        label_key = ("blank:", first.sort_key) if key[0] == "blank" else (term, key)
+        sort_key = (-entry["distinct_recipe_count"], -entry["occurrence_count"], label_key)
         entries.append((sort_key, entry))
     entries.sort(key=lambda item: item[0])
     return [entry for _, entry in entries]
