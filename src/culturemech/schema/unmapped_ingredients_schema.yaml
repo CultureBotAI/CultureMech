@@ -114,7 +114,8 @@ classes:
       component_field:
         range: string
         required: true
-        pattern: "^(ingredients|composition|(solutions/[0-9]+/)+composition|variants/[0-9]+/ingredient_changes)$"
+        # Require the actual end of input. Python's $ also matches before a final newline.
+        pattern: '^(ingredients|composition|(solutions/[0-9]+/)+composition|variants/[0-9]+/ingredient_changes)(?![\s\S])'
         description: >-
           Root field selected by the record's schema shape (`ingredients` or
           `composition`), or the path of an inline stock's composition such as
