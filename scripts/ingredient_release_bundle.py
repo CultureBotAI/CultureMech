@@ -208,11 +208,14 @@ def environment() -> dict[str, Any]:
 
 
 def _rows(path: Path):
+    return _tsv_rows(path, _TSV_HEADERS.get(path.name))
+
+
+def _tsv_rows(path: Path, expected_header: tuple[str, ...] | None):
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream, delimiter="\t")
-        expected_header = _TSV_HEADERS.get(path.name)
         if expected_header is None or tuple(reader.fieldnames or ()) != expected_header:
-            raise BundleError(f"TSV header differs from the v3 contract: {path.name}")
+            raise BundleError(f"TSV header differs from the expected contract: {path.name}")
         while True:
             # Native ingredient_json includes uncapped schema-valid notes. Lift
             # csv's default 128 KiB cap only while reading a row, restoring the
