@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -43,11 +44,9 @@ def test_changed_paths_disables_rename_detection(monkeypatch) -> None:
 # Restated deliberately, not read from `check_changed_python.VENDORED_FROM_CLAW`.
 # The first version of this test iterated that constant, so deleting an entry
 # shrank both the gate and the assertion and the test passed either way -- the
-# tautology #286 describes, confirmed by mutation. Two literals that must agree
-# is a weaker contract than deriving the set from claw's manifest (#437), but it
-# is one that fails when only one side is edited.
+# tautology #286 describes, confirmed by mutation. This is the offline check.
+# The vendored-sync job also compares against the actual pinned manifest.
 EXPECTED_VENDORED_PYTHON = {
-    "src/culturemech/claw_facets/facets.py",
     "scripts/record_review.py",
     "tests/test_record_review_contract.py",
     "scripts/_edison_capture.py",
@@ -123,3 +122,63 @@ def test_merge_group_base_covers_changes_before_the_last_commit(tmp_path, monkey
         "second.py",
     ]
     assert check_changed_python.changed_paths("HEAD^") == ["second.py"]
+
+
+def test_manifest_exclusions_detect_drift_in_both_directions(monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import check_vendored_sync as sync
+
+    pin = (ROOT / sync.DEFAULT_PIN_PATH).read_text().strip()
+    manifest = {
+        "version": 1,
+        "canonical_repository": sync.CANONICAL_REPOSITORY,
+        "pin_path": sync.DEFAULT_PIN_PATH,
+        "consumers": {
+            "culturemech": {
+                "github": "CultureBotAI/CultureMech",
+                "package_path": "src/culturemech",
+            },
+            "other": {"github": "CultureBotAI/Other", "package_path": "src/other"},
+        },
+        "artifacts": [
+            {
+                "id": f"sample_{i}",
+                "source": f"src/kg_microbe_governance/artifacts/{i}.py",
+                "target": path,
+                "consumers": ["other"] if i == 2 else "all",
+                "mode": "0644",
+                "sha256": "a" * 64,
+            }
+            for i, path in enumerate(["{package_path}/new.py", "notes.md", "other.py"])
+        ],
+    }
+
+    def fetch(url):
+        assert url == sync.raw_url(pin, sync.CANONICAL_MANIFEST_PATH)
+        return json.dumps(manifest).encode()
+
+    monkeypatch.setattr(sync, "fetch_url", fetch)
+    monkeypatch.setattr(check_changed_python, "VENDORED_FROM_CLAW", {"stale.py"})
+    assert check_changed_python.main(["--check-vendored"]) == 1
+    error = capsys.readouterr().err
+    assert "src/culturemech/new.py" in error and "stale.py" in error
+    monkeypatch.setattr(check_changed_python, "VENDORED_FROM_CLAW", {"src/culturemech/new.py"})
+    assert check_changed_python.main(["--check-vendored"]) == 0
+
+
+def test_separately_pinned_facets_viewer_stays_excluded():
+    viewer = "src/culturemech/claw_facets/facets.py"
+    assert (ROOT / viewer).is_file()
+    assert viewer not in check_changed_python.VENDORED_FROM_CLAW
+    assert check_changed_python.select_python_files([viewer]) == []
+
+
+def test_sync_job_checks_exclusions_against_the_pin():
+    import yaml
+
+    workflow = yaml.safe_load((ROOT / ".github/workflows/vendored-sync.yaml").read_text())
+    steps = workflow["jobs"]["vendored-sync"]["steps"]
+    assert any(
+        step.get("run") == "python scripts/check_changed_python.py --check-vendored"
+        for step in steps
+    )

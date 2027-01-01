@@ -74,3 +74,6 @@ jobs:
           done
           echo "::error::governed files drifted from the pinned claw manifest, or claw could not be reached after 3 attempts" >&2
           exit 1
+
+      - name: Compare Python exclusions with the pinned manifest
+        run: python scripts/check_changed_python.py --check-vendored
