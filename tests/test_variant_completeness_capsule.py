@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import audit_growth_example_successor as growth
 import audit_variant_completeness_successor as audit
 import audit_variant_ingredient_successor as earlier
 import pytest
@@ -23,12 +24,14 @@ def test_current_recipes_and_both_registered_layers_survive_single_commit_checko
     """Copy source/proof closure and current recipes, never original Git objects."""
     root = tmp_path / "checkout"
     paths = {
+        "scripts/audit_growth_example_successor.py",
         "scripts/audit_variant_completeness_successor.py",
         "scripts/audit_variant_ingredient_successor.py",
         "scripts/curate_variant_completeness.py",
         "scripts/curate_variant_ingredients.py",
         "scripts/adhoc/audit_variant_coverage_683.py",
         HISTORICAL,
+        growth.PLAN.relative_to(ROOT).as_posix(),
         audit.PLAN.relative_to(ROOT).as_posix(),
         earlier.PLAN.relative_to(ROOT).as_posix(),
     }

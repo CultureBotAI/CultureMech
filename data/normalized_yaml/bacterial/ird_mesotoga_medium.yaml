@@ -285,6 +285,24 @@ preparation_steps:
     ml/L 1.0 M fructose solution (autoclaved and stored under N2).
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Mesotoga infera
+  term:
+    id: NCBITaxon:1236046
+    label: Mesotoga infera
+  genome_assembly_id:
+  - GCA_055390205.1
+  strain: VNs100 (JCM 18154, DSM 25546)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J926
+    supports: SUPPORT
+    snippet: |-
+      "species": "Mesotoga infera",
+                  "ccno": "DSM 25546",
+                  "growth": 1
+    explanation: MediaDive records positive growth of DSM 25546 on JCM 926. JCM 18154
+      lists the same deposit and medium. The observation is specific to JCM 926. It does
+      not establish growth on the linked parent.
 curation_history:
 - timestamp: '2026-06-14T05:58:58.561437+00:00'
   curator: idnf-grounding-fix-v1.0
@@ -327,6 +345,12 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 5 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T01:53:05.704090+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added JCM 18154 on JCM 926 from the positive MediaDive entry for DSM 25546.
+    Verified assembly GCA_055390205.1 against the deposit identifiers.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J926
 data_quality_flags:
 - resolved_reference
 parent_media:
@@ -338,3 +362,13 @@ variant_relationship: SOURCE_DUPLICATE
 variant_modifications:
 - Same ingredient and concentration signature; review as possible duplicate source
   record.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J926
+  notes: MediaDive medium J926, strain row 14379 (BacDive 24816). The growth field is
+    positive.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=18154
+  notes: The JCM catalogue equates VNs100, JCM 18154 and DSM 25546, lists medium 926 and
+    links the genome assembly.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055390205.1/
+  notes: NCBI Datasets identifies Mesotoga infera strain JCM 18154 (NCBITaxon:1236046).
+    The assembly supports identity only.

@@ -348,6 +348,21 @@ preparation_steps:
   description: Store in the dark and cold (5°C).
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Filomicrobium fusiforme
+  term:
+    id: NCBITaxon:66850
+    label: Filomicrobium fusiforme
+  strain: 128 (DSM 5304)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/768
+    supports: SUPPORT
+    snippet: |-
+      "species": "Filomicrobium fusiforme",
+                  "ccno": "DSM 5304",
+                  "growth": 1
+    explanation: MediaDive row 3283 (BacDive 6177) explicitly reports growth of DSM 5304
+      on DSMZ medium 768.
 curation_history:
 - timestamp: '2026-01-26T17:53:12.181026Z'
   curator: mediadive-import
@@ -388,6 +403,12 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 7 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T03:07:53.238541+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 5304 on DSMZ medium 768 from the positive MediaDive growth records.
+    Verified the strain designation against DSMZ. No matching assembly was established.
+  source: https://mediadive.dsmz.de/rest/medium-strains/768
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_768_M17_MEDIUM_FOR_FILOMICROBIUM_FUSIFORME.yaml
   relationship: SOURCE_DUPLICATE
@@ -395,3 +416,12 @@ variant_children:
   name: m17_medium_for_filomicrobium_fusiforme
   notes: Same ingredient and concentration signature; KOMODO record copied from the
     matching DSMZ medium source.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/768
+  notes: MediaDive growth records for DSMZ medium 768. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-5304
+  notes: DSMZ identifies DSM 5304 as Filomicrobium fusiforme strain 128.
+- reference: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=66850
+  notes: NCBI Taxonomy confirms the taxon name. The strain is identified by DSM 5304. No
+    assembly was verified.

@@ -393,6 +393,21 @@ preparation_steps:
   description: Adjust pH to 5.2.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Lactobacillus acetotolerans
+  term:
+    id: NCBITaxon:1600
+    label: Lactobacillus acetotolerans
+  strain: S-34 (DSM 20351)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/93
+    supports: SUPPORT
+    snippet: |-
+      "species": "Lactobacillus acetotolerans",
+                  "ccno": "DSM 20351",
+                  "growth": 1
+    explanation: MediaDive row 11157 (BacDive 6401) explicitly reports growth of DSM
+      20351 on DSMZ medium 93.
 curation_history:
 - timestamp: '2026-01-26T17:53:10.159153Z'
   curator: mediadive-import
@@ -445,6 +460,13 @@ curation_history:
     ingredients[12].concentration: {"unit": "G_PER_L", "value": "0.03"} -> {"unit":
     "G_PER_L", "value": "0.03"} (evidence_only); ingredients[13].concentration: {"unit":
     "G_PER_L", "value": "15"} -> {"unit": "G_PER_L", "value": "15"} (evidence_only)'
+- timestamp: '2026-12-29T02:23:33.743218+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 20351 on DSMZ medium 93 from the positive MediaDive growth records.
+    Verified the strain designation against DSMZ. No matching assembly was established.
+    Corrected the existing recipe citation title to match the MediaDive record.
+  source: https://mediadive.dsmz.de/rest/medium-strains/93
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_93_LACTOBACILLUS_medium_II.yaml
   relationship: SOURCE_DUPLICATE
@@ -454,9 +476,17 @@ variant_children:
     matching DSMZ medium source.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/93
-  title: 'MediaDive medium 93: LACTOBACILLUS MEDIUM II'
+  title: 'LACTOBACILLUS MEDIUM II'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=78dd6c3a48d6daa78d95afe90d414840fcd2bb02f1d463206f5ae877a9747768;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium93.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/93
+  notes: MediaDive growth records for DSMZ medium 93. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-20351
+  notes: DSMZ identifies DSM 20351 as Lactobacillus acetotolerans strain S-34.
+- reference: https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=1600
+  notes: NCBI Taxonomy confirms the taxon name. The strain is identified by DSM 20351.
+    No assembly was verified.

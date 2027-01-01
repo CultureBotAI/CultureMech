@@ -378,6 +378,23 @@ preparation_steps:
     then add minerals. Adjust final to pH 7.0 with KOH.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Kosmotoga arenicorallina
+  term:
+    id: NCBITaxon:1453497
+    label: Kosmotoga arenicorallina S304
+  genome_assembly_id:
+  - GCA_001636545.1
+  strain: S304 (DSM 22549)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/284
+    supports: SUPPORT
+    snippet: |-
+      "species": "Kosmotoga arenicorallina",
+                  "ccno": "DSM 22549",
+                  "growth": 1
+    explanation: MediaDive row 12593 (BacDive 17072) explicitly reports growth of DSM
+      22549 on DSMZ medium 284.
 curation_history:
 - timestamp: '2026-01-26T17:53:10.660994Z'
   curator: mediadive-import
@@ -423,6 +440,12 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 4 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T02:16:00.486076+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 22549 on DSMZ medium 284 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/284
 variant_children:
 - path: data/normalized_yaml/bacterial/syntrophus_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -430,3 +453,12 @@ variant_children:
   name: syntrophus_medium
   notes: Same ingredient and concentration signature; review as possible duplicate
     source record.
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/284
+  notes: MediaDive growth records for DSMZ medium 284. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-22549
+  notes: DSMZ identifies DSM 22549 as Kosmotoga arenicorallina strain S304.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001636545.1/
+  notes: NCBI Datasets identifies S304 and NCBITaxon:1453497. The assembly supports
+    identity only.

@@ -73,6 +73,23 @@ preparation_steps:
   description: After filter-sterilizing, store at 4C.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Limosilactobacillus pontis
+  term:
+    id: NCBITaxon:1423794
+    label: Limosilactobacillus pontis DSM 8475
+  genome_assembly_id:
+  - GCA_001435345.1
+  strain: LTH 2587 (DSM 8475, JCM 11051)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J292
+    supports: SUPPORT
+    snippet: |-
+      "species": "Limosilactobacillus pontis",
+                  "ccno": "DSM 8475",
+                  "growth": 1
+    explanation: MediaDive row 4657 (BacDive 6562) explicitly reports growth of DSM 8475
+      on JCM medium 292.
 curation_history:
 - timestamp: '2026-01-26T17:53:16.200597Z'
   curator: mediadive-import
@@ -97,3 +114,21 @@ curation_history:
   notes: 'Replaced 4 legacy mediaingredientmech_term link(s) with mediaingredientmech_chebi_term
     (id-safe: ingredient''s own CHEBI + label). MIM deprecated the MediaIngredientMech:NNNNNN
     id scheme.'
+- timestamp: '2026-12-29T02:23:33.774884+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 8475 on JCM medium 292 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J292
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J292
+  notes: MediaDive growth records for JCM medium 292. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-8475
+  notes: DSMZ identifies DSM 8475 as Limosilactobacillus pontis strain LTH 2587.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=11051
+  notes: JCM 11051 is the same deposit as DSM 8475. JCM specifies medium 292 for this
+    strain.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_001435345.1/
+  notes: NCBI Datasets identifies DSM 8475 and NCBITaxon:1423794. The assembly supports
+    identity only.

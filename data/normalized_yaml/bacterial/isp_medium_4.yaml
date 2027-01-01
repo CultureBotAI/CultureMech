@@ -95,6 +95,34 @@ preparation_steps:
     amount of cold distilled water and bring to a volume of 500 ml.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Streptomyces zagrosensis
+  term:
+    id: NCBITaxon:1042984
+    label: Streptomyces zagrosensis
+  genome_assembly_id:
+  - GCA_014203645.1
+  strain: HM 1154 (DSM 42018, CECT 8305)
+  evidence:
+  - reference: https://bacdive.dsmz.de/strain/16018
+    supports: SUPPORT
+    snippet: ISP 4; DSM 547
+    explanation: BacDive 16018 explicitly identifies the medium as DSM 547. Reference
+      21422 marks growth as positive and reports colony colour for DSM 42018 on ISP 4.
+      This supports the medium identifier only.
+- preferred_term: Streptomyces polymachus
+  term:
+    id: NCBITaxon:1550619
+    label: Streptomyces polymachus
+  strain: T258 (KACC 18247, NBRC 110905)
+  evidence:
+  - reference: PMID:25899502
+    supports: SUPPORT
+    snippet: Growth occurred on all ISP media tested (2, 3, 4, 5, 6 and 7)
+    explanation: The type description identifies T258 as KACC 18247 and NBRC 110905. It
+      reports growth on numbered ISP medium 4 and specifically describes aerial spores
+      there. DSMZ indexes ISP medium 4 as 547. The abstract does not establish the
+      individual ingredient concentrations.
 curation_history:
 - timestamp: '2026-01-26T17:53:11.585934Z'
   curator: mediadive-import
@@ -129,6 +157,13 @@ curation_history:
     3 -> ''Trace salt solution'' @ 1 ml/l. Each moved component matched the MediaDive
     stock by name AND value; bulk ingredients sharing a name were left in place (#150).'
   changes: Nested 3 ingredient(s) under 1 solution(s); ingredients 10 -> 7
+- timestamp: '2026-12-29T01:46:40.134458+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 42018 and KACC 18247 on ISP medium 4 from separate records. Neither
+    claim verifies the normalized ingredient amounts. Matched GCA_014203645.1 by the
+    strain designation CECT 8305.
+  source: https://bacdive.dsmz.de/strain/16018 and PMID:25899502
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_547_ISP_medium_4.yaml
   relationship: SOURCE_DUPLICATE
@@ -174,3 +209,15 @@ solutions:
     unit: ML_PER_L
   preparation_notes: Stock prepared in 100 ml; added at 1 ml per litre of medium.
     Composition and volume from MediaDive (#150).
+references:
+- reference: https://bacdive.dsmz.de/strain/16018
+  notes: BacDive 16018, strain identifiers and reference 21422 (Wink, Compendium of
+    Actinobacteria). The culture medium and colony morphology rows refer to the same
+    deposit.
+- reference: PMID:25899502
+  notes: Type description of Streptomyces polymachus. The type-strain aliases and
+    species taxon are recorded at https://ddbj.nig.ac.jp/tx_search/1550619?view=info. No
+    assembly assigned.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_014203645.1/
+  notes: NCBI Datasets identifies Streptomyces zagrosensis strain CECT 8305
+    (NCBITaxon:1042984). The assembly supports identity only.

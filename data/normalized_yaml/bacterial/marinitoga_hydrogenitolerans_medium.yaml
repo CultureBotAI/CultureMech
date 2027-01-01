@@ -151,6 +151,23 @@ preparation_steps:
     anoxic stock solutions prepared under 100% N2 gas.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Marinitoga hydrogenitolerans
+  term:
+    id: NCBITaxon:1122195
+    label: Marinitoga hydrogenitolerans DSM 16785
+  genome_assembly_id:
+  - GCA_900129175.1
+  strain: AT1271 (DSM 16785)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/904a
+    supports: SUPPORT
+    snippet: |-
+      "species": "Marinitoga hydrogenitolerans",
+                  "ccno": "DSM 16785",
+                  "growth": 1
+    explanation: MediaDive row 8704 (BacDive 17042) explicitly reports growth of DSM
+      16785 on DSMZ medium 904a.
 curation_history:
 - timestamp: '2026-01-26T17:53:12.703372Z'
   curator: mediadive-import
@@ -188,6 +205,13 @@ curation_history:
     "G_PER_L", "value": "0.5"} -> {"unit": "G_PER_L", "value": "0.5"} (evidence_only);
     ingredients[7].concentration: {"unit": "G_PER_L", "value": "0.5"} -> {"unit":
     "G_PER_L", "value": "0.5"} (evidence_only)'
+- timestamp: '2026-12-29T04:15:38.745615+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 16785 on DSMZ medium 904a from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+    Corrected the existing recipe citation title to match the MediaDive record.
+  source: https://mediadive.dsmz.de/rest/medium-strains/904a
 parent_media:
   path: data/normalized_yaml/bacterial/KOMODO_904_MARINITOGA_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -199,9 +223,18 @@ variant_modifications:
   record.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/904a
-  title: 'MediaDive medium 904a: MARINITOGA HYDROGENITOLERANS MEDIUM'
+  title: 'MARINITOGA HYDROGENITOLERANS MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=3af0056b2ba77dda2cbbd5641e49b89a95b462136aaf547ff10fabdab87dfb06;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium904a.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/904a
+  notes: MediaDive growth records for DSMZ medium 904a. The evidence refers to the
+    numbered medium. The source duplicate link points to KOMODO 904. This observation is
+    restricted to DSMZ 904a.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-16785
+  notes: DSMZ identifies DSM 16785 as Marinitoga hydrogenitolerans strain AT1271.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900129175.1/
+  notes: NCBI Datasets identifies DSM 16785 and NCBITaxon:1122195. The assembly supports
+    identity only.

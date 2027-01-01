@@ -168,6 +168,39 @@ ingredients:
     label: thiamine hydrochloride
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Alkalicoccus urumqiensis
+  term:
+    id: NCBITaxon:1548213
+    label: Alkalicoccus urumqiensis
+  genome_assembly_id:
+  - GCA_002993335.1
+  strain: BZ-SZ-XJ18 (DSM 29145)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J1046
+    supports: SUPPORT
+    snippet: |-
+      "species": "Alkalicoccus urumqiensis",
+                  "ccno": "DSM 29145",
+                  "growth": 1
+    explanation: MediaDive row 16106 (BacDive 132547) explicitly records growth of DSM
+      29145 on JCM medium 1046. The strain alias links this deposit to its assembly.
+- preferred_term: Alkalicoccus halolimnae
+  term:
+    id: NCBITaxon:1667239
+    label: Alkalicoccus halolimnae
+  genome_assembly_id:
+  - GCA_008014775.2
+  strain: BZ-SZ-XJ29 (DSM 29191)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J1046
+    supports: SUPPORT
+    snippet: |-
+      "species": "Alkalicoccus halolimnae",
+                  "ccno": "DSM 29191",
+                  "growth": 1
+    explanation: MediaDive row 16122 (BacDive 140264) explicitly records growth of DSM
+      29191 on JCM medium 1046. The strain alias links this deposit to its assembly.
 curation_history:
 - timestamp: '2026-01-26T17:53:18.435592Z'
   curator: mediadive-import
@@ -203,6 +236,12 @@ curation_history:
     4 -> ''Trace element solution'' @ 1 ml/l. Each moved component matched the MediaDive
     stock by name AND value; bulk ingredients sharing a name were left in place (#150).'
   changes: Nested 4 ingredient(s) under 1 solution(s); ingredients 20 -> 16
+- timestamp: '2026-12-29T02:00:48.664447+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 29145 and DSM 29191 on JCM medium 1046 using the positive MediaDive
+    growth flags. Verified each assembly by its strain designation.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J1046
 solutions:
 - preferred_term: Trace element solution
   composition:
@@ -248,3 +287,19 @@ solutions:
     unit: ML_PER_L
   preparation_notes: Stock prepared in 100 ml; added at 1 ml per litre of medium.
     Composition and volume from MediaDive (#150).
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J1046
+  notes: MediaDive strain records for JCM medium 1046. Only individually verified
+    deposits with a positive growth flag are included.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=30195
+  notes: The catalogue identifies DSM 29145 as strain BZ-SZ-XJ18 of Alkalicoccus
+    urumqiensis.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002993335.1/
+  notes: NCBI Datasets confirms strain BZ-SZ-XJ18 and NCBITaxon:1548213. The assembly
+    supports identity only.
+- reference: https://bacdive.dsmz.de/strain/140264
+  notes: The catalogue identifies DSM 29191 as strain BZ-SZ-XJ29 of Alkalicoccus
+    halolimnae.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_008014775.2/
+  notes: NCBI Datasets confirms strain BZ-SZ-XJ29 and NCBITaxon:1667239. The assembly
+    supports identity only.

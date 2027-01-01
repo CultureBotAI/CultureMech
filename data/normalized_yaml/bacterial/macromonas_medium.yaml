@@ -203,6 +203,23 @@ preparation_steps:
     Finally adjust pH to 6.0 and bring volume to 1000 ml.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Macromonas bipunctata
+  term:
+    id: NCBITaxon:183670
+    label: Macromonas bipunctata
+  genome_assembly_id:
+  - GCA_002837135.1
+  strain: D405 (DSM 12705)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/847
+    supports: SUPPORT
+    snippet: |-
+      "species": "Macromonas bipunctata",
+                  "ccno": "DSM 12705",
+                  "growth": 1
+    explanation: MediaDive row 6631 (BacDive 2976) explicitly reports growth of DSM
+      12705 on DSMZ medium 847.
 curation_history:
 - timestamp: '2026-01-26T17:53:12.491751Z'
   curator: mediadive-import
@@ -243,6 +260,12 @@ curation_history:
     @ 1 ml/l. Each moved component matched the MediaDive stock by name AND value;
     bulk ingredients sharing a name were left in place (#150).'
   changes: Nested 5 ingredient(s) under 2 solution(s); ingredients 23 -> 18
+- timestamp: '2026-12-29T03:49:11.024732+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 12705 on DSMZ medium 847 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/847
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_847_MACROMONAS_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -314,3 +337,12 @@ solutions:
     unit: ML_PER_L
   preparation_notes: Stock prepared in 1000 ml; added at 1 ml per litre of medium.
     Composition and volume from MediaDive (#150).
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/847
+  notes: MediaDive growth records for DSMZ medium 847. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-12705
+  notes: DSMZ identifies DSM 12705 as Macromonas bipunctata strain D405.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_002837135.1/
+  notes: NCBI Datasets identifies DSM 12705 and NCBITaxon:183670. The assembly supports
+    identity only.

@@ -43,6 +43,23 @@ ingredients:
       amount evidence.'
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Leucothrix mucor
+  term:
+    id: NCBITaxon:998674
+    label: Leucothrix mucor DSM 2157
+  genome_assembly_id:
+  - GCA_000419525.1
+  strain: 1, Le m9 (DSM 2157)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/79
+    supports: SUPPORT
+    snippet: |-
+      "species": "Leucothrix mucor",
+                  "ccno": "DSM 2157",
+                  "growth": 1
+    explanation: MediaDive row 1540 (BacDive 17078) explicitly reports growth of DSM
+      2157 on DSMZ medium 79.
 curation_history:
 - timestamp: '2026-01-26T17:53:10.116221Z'
   curator: mediadive-import
@@ -114,6 +131,13 @@ curation_history:
     -> {''value'': ''1'', ''unit'': ''L''} (add); preparation_steps[0:1] -> solutions[0].preparation_notes:
     [{''step_number'': 1, ''action'': ''ADJUST_PH'', ''description'': ''Adjust pH
     to 7.8.''}] -> Adjust pH to 7.8. (correct_stage)'
+- timestamp: '2026-12-29T02:48:01.118995+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 2157 on DSMZ medium 79 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+    Corrected the citation titles against MediaDive and the official DSMZ PDF.
+  source: https://mediadive.dsmz.de/rest/medium-strains/79
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_79_LEUCOTHRIX_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -607,14 +631,22 @@ evidence:
                     ] Source retrieved 2026-10-07T10:41:48.732307+00:00; response SHA256=10494f754fba2abe48672831ce69b45e93c1b2090bfc62932b38c23779dc0263. Original DSMZ PDF recipe chain visually cross-checked: 79. Secondary ontology mappings and parent/variant relationships were preserved, not validated by this amount evidence.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/79
-  title: 'MediaDive medium 79: LEUCOTHRIX MEDIUM'
+  title: 'LEUCOTHRIX MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; response_sha256=10494f754fba2abe48672831ce69b45e93c1b2090bfc62932b38c23779dc0263;
     individual authors and publication year not established. PDF copyright is not
     a publication date.
 - reference: https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium79.pdf
-  title: 'DSMZ medium 79: official recipe'
+  title: '79. LEUCOTHRIX MEDIUM'
   notes: source_type=culture_collection_page; discovery_mode=existing_record_reference;
     source_organization=DSMZ; accessed_on=2026-10-07; response_sha256=fa30638235b7c7bbe3ebf995ae0ad6cff524802e887d2750d5ce520a41f13984;
     individual authors and publication year not established. PDF copyright is not
     a publication date.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/79
+  notes: MediaDive growth records for DSMZ medium 79. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-2157
+  notes: DSMZ identifies DSM 2157 as Leucothrix mucor strain 1, Le m9.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000419525.1/
+  notes: NCBI Datasets identifies DSM 2157 and NCBITaxon:998674. The assembly supports
+    identity only.

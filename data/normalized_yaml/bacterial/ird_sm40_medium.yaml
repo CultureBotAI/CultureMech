@@ -250,6 +250,24 @@ preparation_steps:
   description: Readjust pH to 7.5, if necessary.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Desulfogranum aggregans
+  term:
+    id: NCBITaxon:1825660
+    label: Desulfogranum aggregans
+  genome_assembly_id:
+  - GCA_055398265.1
+  strain: SM40 (JCM 19994, DSM 28693)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/J1034
+    supports: SUPPORT
+    snippet: |-
+      "species": "Desulfogranum aggregans",
+                  "ccno": "DSM 28693",
+                  "growth": 1
+    explanation: MediaDive records positive growth of DSM 28693 on JCM 1034. JCM 19994
+      lists the same deposit and medium. The catalogue identifies SM40 as the deposited
+      strain.
 curation_history:
 - timestamp: '2026-01-26T17:53:18.395086Z'
   curator: mediadive-import
@@ -278,3 +296,19 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 5 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
+- timestamp: '2026-12-29T01:53:05.718704+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added JCM 19994 on JCM 1034 from the positive MediaDive entry for DSM 28693.
+    Verified assembly GCA_055398265.1 against the deposit identifiers.
+  source: https://mediadive.dsmz.de/rest/medium-strains/J1034
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/J1034
+  notes: MediaDive medium J1034, strain row 15912 (BacDive 133051). The growth field is
+    positive.
+- reference: https://www.jcm.riken.jp/cgi-bin/jcm/jcm_number?JCM=19994
+  notes: The JCM catalogue equates SM40, JCM 19994 and DSM 28693, lists medium 1034 and
+    links the genome assembly.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_055398265.1/
+  notes: NCBI Datasets identifies Desulfogranum aggregans strain JCM 19994
+    (NCBITaxon:1825660). The assembly supports identity only.

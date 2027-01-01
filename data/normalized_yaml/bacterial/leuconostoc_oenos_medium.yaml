@@ -192,6 +192,23 @@ preparation_steps:
   description: Adjust pH to 4.8.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Oenococcus oeni
+  term:
+    id: NCBITaxon:1122618
+    label: Oenococcus oeni DSM 20252 = AWRIB129
+  genome_assembly_id:
+  - GCA_000372485.1
+  strain: Baudry 1 (DSM 20252)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/59
+    supports: SUPPORT
+    snippet: |-
+      "species": "Oenococcus oeni",
+                  "ccno": "DSM 20252",
+                  "growth": 1
+    explanation: MediaDive row 11070 (BacDive 6810) explicitly reports growth of DSM
+      20252 on DSMZ medium 59.
 curation_history:
 - timestamp: '2026-01-26T17:53:10.065245Z'
   curator: mediadive-import
@@ -235,6 +252,13 @@ curation_history:
     -> {"unit": "G_PER_L", "value": "0.04995"} (evidence_only); ingredients[6].concentration:
     {"unit": "G_PER_L", "value": "3.4965"} -> {"unit": "G_PER_L", "value": "3.4965"}
     (evidence_only)'
+- timestamp: '2026-12-29T02:48:01.103105+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 20252 on DSMZ medium 59 from the positive MediaDive growth records.
+    Verified the strain designations against DSMZ and NCBI assemblies.
+    Corrected the existing recipe citation title to match the MediaDive record.
+  source: https://mediadive.dsmz.de/rest/medium-strains/59
 variant_children:
 - path: data/normalized_yaml/bacterial/KOMODO_59_LEUCONOSTOC_OENOS_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -244,9 +268,17 @@ variant_children:
     matching DSMZ medium source.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/59
-  title: 'MediaDive medium 59: LEUCONOSTOC OENOS MEDIUM'
+  title: 'LEUCONOSTOC OENOS MEDIUM'
   notes: source_type=dataset; discovery_mode=existing_record_reference; source_organization=DSMZ;
     accessed_on=2026-10-07; locator=$.data.solutions[0]; response_sha256=5abfe4639b07e34fa08237f963c458b5ffad67dc366f7a2db93aced5ddef231a;
     original_recipe=https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium59.pdf;
     individual authors and publication year not supplied. Provider-declared main-recipe
     amounts only.
+- reference: https://mediadive.dsmz.de/rest/medium-strains/59
+  notes: MediaDive growth records for DSMZ medium 59. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-20252
+  notes: DSMZ identifies DSM 20252 as Oenococcus oeni strain Baudry 1.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000372485.1/
+  notes: NCBI Datasets identifies DSM 20252 and NCBITaxon:1122618. The assembly supports
+    identity only.

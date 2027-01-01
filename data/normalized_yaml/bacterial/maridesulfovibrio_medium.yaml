@@ -264,6 +264,39 @@ preparation_steps:
     salts.
 applications:
 - Microbial cultivation
+target_organisms:
+- preferred_term: Maridesulfovibrio ferrireducens
+  term:
+    id: NCBITaxon:246191
+    label: Maridesulfovibrio ferrireducens
+  genome_assembly_id:
+  - GCA_900101105.1
+  strain: 61 (DSM 16995)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1040
+    supports: SUPPORT
+    snippet: |-
+      "species": "Maridesulfovibrio ferrireducens",
+                  "ccno": "DSM 16995",
+                  "growth": 1
+    explanation: MediaDive row 8812 (BacDive 4158) explicitly reports growth of DSM
+      16995 on DSMZ medium 1040.
+- preferred_term: Maridesulfovibrio frigidus
+  term:
+    id: NCBITaxon:1121447
+    label: Maridesulfovibrio frigidus DSM 17176
+  genome_assembly_id:
+  - GCA_000711735.1
+  strain: 18 (DSM 17176)
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium-strains/1040
+    supports: SUPPORT
+    snippet: |-
+      "species": "Maridesulfovibrio frigidus",
+                  "ccno": "DSM 17176",
+                  "growth": 1
+    explanation: MediaDive row 8942 (BacDive 4157) explicitly reports growth of DSM
+      17176 on DSMZ medium 1040.
 curation_history:
 - timestamp: '2026-01-26T17:53:13.178320Z'
   curator: mediadive-import
@@ -313,6 +346,12 @@ curation_history:
     @ 1 ml/l. Each moved component matched the MediaDive stock by name AND value;
     bulk ingredients sharing a name were left in place (#150).'
   changes: Nested 5 ingredient(s) under 2 solution(s); ingredients 30 -> 25
+- timestamp: '2026-12-29T03:57:12.096149+00:00'
+  curator: codex
+  action: ADDED_GROWTH_EVIDENCE
+  notes: Added DSM 16995 and DSM 17176 on DSMZ medium 1040 from the positive MediaDive
+    growth records. Verified the strain designations against DSMZ and NCBI assemblies.
+  source: https://mediadive.dsmz.de/rest/medium-strains/1040
 parent_media:
   path: data/normalized_yaml/bacterial/sylc_medium.yaml
   relationship: SOURCE_DUPLICATE
@@ -387,3 +426,17 @@ solutions:
     unit: ML_PER_L
   preparation_notes: Stock prepared in 1000 ml; added at 1 ml per litre of medium.
     Composition and volume from MediaDive (#150).
+references:
+- reference: https://mediadive.dsmz.de/rest/medium-strains/1040
+  notes: MediaDive growth records for DSMZ medium 1040. The evidence refers to the
+    numbered medium.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-16995
+  notes: DSMZ identifies DSM 16995 as Maridesulfovibrio ferrireducens strain 61.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_900101105.1/
+  notes: NCBI Datasets identifies DSM 16995 and NCBITaxon:246191. The assembly supports
+    identity only.
+- reference: https://www.dsmz.de/collection/catalogue/details/culture/DSM-17176
+  notes: DSMZ identifies DSM 17176 as Maridesulfovibrio frigidus strain 18.
+- reference: https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_000711735.1/
+  notes: NCBI Datasets identifies DSM 17176 and NCBITaxon:1121447. The assembly supports
+    identity only.
