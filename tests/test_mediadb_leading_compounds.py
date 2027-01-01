@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -28,33 +29,33 @@ def migration_module():
     return module
 
 
-def test_importer_restores_corrupt_atp_and_nad_rows(importer_module, tmp_path):
+def test_importer_uses_corrected_export_for_every_row(importer_module, tmp_path):
     data = tmp_path / "raw"
     data.mkdir()
-    (data / "mediadb_media.json").write_text('{"data": []}')
-    (data / "mediadb_compounds.json").write_text(
-        '{"data": ['
-        '{"id": "2", "name": "4-di-O-methyl-alpha-L-fucoside", "chebi_id": ""},'
-        '{"id": "3", "name": "4-dimethoxyphenyl", "chebi_id": ""}'
-        "]}"
-    )
-    (data / "mediadb_organisms.json").write_text('{"data": []}')
+    compounds = [
+        {"id": "1", "name": "Water", "kegg_id": "C00001", "chebi_id": "15377"},
+        {"id": "2", "name": "ATP (source label)", "kegg_id": "C00002", "chebi_id": "15422"},
+        {"id": "3", "name": "NAD+", "kegg_id": "C00003", "chebi_id": "15846"},
+        {"id": "4", "name": "NADH", "kegg_id": "C00004", "chebi_id": "16908"},
+        {"id": "5", "name": "Multiple references", "chebi_id": "16858,4222"},
+        {"id": "6", "name": "No reference", "chebi_id": ""},
+    ]
+    # A corrected name or identifier must survive even on a leading row.
+    compounds[0], compounds[3] = ({**compounds[3], "id": "1"}, {**compounds[0], "id": "4"})
+    (data / "mediadb_compounds.json").write_text(json.dumps({"data": compounds}))
+    for name in ("media", "organisms"):
+        (data / f"mediadb_{name}.json").write_text('{"data": []}')
     importer = importer_module.MediaDBImporter(data, tmp_path / "out")
-
     ingredients = importer._map_ingredients(
-        {
-            "composition": [
-                {"compound_id": "2", "concentration": 1.25, "unit": "mM"},
-                {"compound_id": "3", "concentration": 0.00603, "unit": "mM"},
-            ]
-        }
+        {"composition": [{"compound_id": row["id"]} for row in compounds]}
     )
-
-    assert ingredients[0]["preferred_term"] == "ATP"
-    assert ingredients[0]["term"] == {"id": "CHEBI:15422", "label": "ATP"}
-    assert "KEGG.COMPOUND:C00002" in ingredients[0]["notes"]
-    assert ingredients[1]["preferred_term"] == "NAD+"
-    assert ingredients[1]["term"] == {"id": "CHEBI:15846", "label": "NAD(+)"}
+    assert [item["preferred_term"] for item in ingredients] == [row["name"] for row in compounds]
+    for item, row in zip(ingredients[:4], compounds[:4], strict=True):
+        assert item["term"]["id"] == "CHEBI:" + row["chebi_id"]
+        assert item["notes"] == "Cross-references: KEGG:" + row["kegg_id"]
+    assert "term" not in ingredients[4]
+    assert "16858,4222" in ingredients[4]["notes"]
+    assert "term" not in ingredients[5]
 
 
 def test_migration_is_guarded_and_idempotent(migration_module):
