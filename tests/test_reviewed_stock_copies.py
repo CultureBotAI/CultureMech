@@ -74,3 +74,36 @@ def test_source_copy_occurrences(target, scan):
             assert not row.resolved_identifier
         else:
             assert rows == []
+
+
+@pytest.mark.parametrize("target", PARENTS)
+def test_graph_keeps_only_supported_memberships(target, saved_records, monkeypatch):
+    from culturemech.export import kgx_export as kgx
+
+    monkeypatch.setenv(kgx.RECORDS_DIR_ENV, str(saved_records))
+    shared = read(STOCKS[target])
+
+    def parts(doc):
+        return {
+            (edge["subject"], edge["object"])
+            for edge in kgx.transform(doc)
+            if edge["predicate"] == kgx.HAS_PART
+        }
+
+    shared_parts = parts(shared)
+    if target == "013022":
+        assert (shared["id"], "CultureMech:013023") in shared_parts
+
+    for name in PARENTS[target]:
+        parent = read(name)
+        edges = parts(parent)
+        assert (parent["id"], shared["id"]) in edges
+        assert not any(
+            n["name"].startswith(f"Inline additions to {shared['id']}") for n in kgx.nodes(parent)
+        )
+        if target == "013711":
+            # The only path to this chemical runs through the standalone stock.
+            assert {a for a, b in edges | shared_parts if b == "CHEBI:30729"} == {shared["id"]}
+        elif target == "011213":
+            assert (shared["id"], "CHEBI:75228") in shared_parts
+            assert not any(a == shared["id"] for a, b in edges)

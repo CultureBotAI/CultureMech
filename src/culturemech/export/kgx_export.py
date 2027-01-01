@@ -1408,21 +1408,14 @@ def _record_parts(root: str, target: str):
     if not path:
         return None
     doc = yaml.safe_load(path.read_bytes())
-    keys = set()
-    links = set()
+    members = recipe_ingredients.StockMembers(recipe_ingredients.ingredient_rows(doc))
 
-    def visit(owner):
-        for row in recipe_ingredients.ingredient_rows(owner):
-            keys.update(recipe_ingredients.component_keys(row))
-        for child in owner.get("solutions") or []:
-            link, minted = nested_solution_target(child)
-            if minted:
-                visit(child)
-            elif link:
-                links.add(link)
+    def reference(child):
+        link, minted = nested_solution_target(child)
+        return None if minted else link
 
-    visit(doc)
-    return keys, links
+    members.index_children(doc, reference)
+    return members
 
 
 def _project_stocks(owner, covered=None, ancestors=frozenset()):
@@ -1440,7 +1433,7 @@ def _project_stocks(owner, covered=None, ancestors=frozenset()):
             continue
         parts = covered
         if not minted:
-            if not covered or target not in covered[1]:
+            if not covered or target not in covered.links:
                 yield stock
             root = os.environ.get(RECORDS_DIR_ENV)
             if not root or not (stock.get("composition") or stock.get("solutions")):
@@ -1451,15 +1444,18 @@ def _project_stocks(owner, covered=None, ancestors=frozenset()):
 
         children = list(_project_stocks(stock, parts, ancestors))
         rows = stock.get("composition") or []
-        if parts is not None:
+        if not minted and parts.omits_direct_member(rows):
+            # This copy substitutes components. Keep the reference and its children;
+            # its differing source rows are flagged in the occurrence table.
+            rows = []
+        elif parts is not None:
             rows = [
                 row
                 for row in rows
-                if not recipe_ingredients.is_composition_marker(row)
-                and parts[0].isdisjoint(recipe_ingredients.component_keys(row))
+                if not recipe_ingredients.is_composition_marker(row) and not parts.covers(row)
             ]
-            if not rows and not children:
-                continue
+        if parts is not None and not rows and not children:
+            continue
         # A reference already carries its dose. Do not attach that dose twice.
         local = stock
         if not minted:
