@@ -145,7 +145,7 @@ def stage_recipe_site(tmp_path, recipes):
     app = site / "app"
     app.mkdir(parents=True)
     source = Path(__file__).resolve().parents[1] / "app"
-    for name in ("browser.html", "index.html", "tree.html", "tree.js"):
+    for name in ("browser.html", "index.html", "tree.html", "tree.js", "schema.js"):
         shutil.copyfile(source / name, app / name)
     exporter = BrowserExporter(corpus)
     exporter.load_recipes()
@@ -185,3 +185,52 @@ def test_tree_adapter_with_staged_export(tmp_path):
         cwd=site / "app",
         check=True,
     )
+
+
+def stage_taxon_site(tmp_path):
+    recipes = [
+        {
+            "id": "CultureMech:000001",
+            "name": "Known",
+            "media_term": {"term": {"id": "DSMZ:1"}},
+            "target_organisms": [
+                {"preferred_term": "Known label", "term": {"id": "NCBITaxon:562"}}
+            ],
+        },
+        {
+            "id": "CultureMech:000002",
+            "name": "Search",
+            "target_organisms": [
+                {"preferred_term": "A/B & C+#?", "gtdb_term": {"id": "GTDB:other"}}
+            ],
+        },
+        {
+            "id": "CultureMech:000003",
+            "name": "Mixed",
+            "target_organisms": [
+                {"preferred_term": "Other", "term": {"id": "NCBITaxon:1?x"}},
+                {"term": {"id": "NCBITaxon:123"}},
+            ],
+        },
+        {
+            "id": "CultureMech:000004",
+            "name": "Identifier",
+            "target_organisms": [{"term": {"id": "NCBITaxon:42"}}],
+        },
+        {
+            "id": "CultureMech:000005",
+            "name": "Second",
+            "target_organisms": [
+                {"gtdb_term": {"id": "GTDB:other"}},
+                {"preferred_term": "Label only"},
+            ],
+        },
+    ]
+    base = "https://culturebotai.github.io/TaxonMech/pages/"
+    return stage_recipe_site(tmp_path, recipes), {
+        "000001": base + "taxon.html?id=NCBITaxon%3A562",
+        "000002": base + "browse.html?q=A%2FB%20%26%20C%2B%23%3F",
+        "000003": base + "taxon.html?id=NCBITaxon%3A123",
+        "000004": base + "taxon.html?id=NCBITaxon%3A42",
+        "000005": base + "browse.html?q=Label%20only",
+    }

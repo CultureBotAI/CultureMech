@@ -230,6 +230,22 @@ def cross_mech_ingredient_links(ing: dict | None) -> Markup:
     ).format(mim_url, cmm_url)
 
 
+def _taxon_path(organisms: object, medium_name: str) -> str:
+    """Prefer a record ID to a label search, as in the browser's result cards."""
+    label = ""
+    if isinstance(organisms, list):
+        for org in organisms:
+            if not isinstance(org, dict):
+                continue
+            term = org.get("term")
+            identifier = term.get("id") if isinstance(term, dict) else None
+            if isinstance(identifier, str) and re.fullmatch(r"NCBITaxon:[1-9][0-9]*", identifier):
+                return f"taxon.html?id={quote(identifier, safe='')}"
+            if not label:
+                label = str(org.get("preferred_term") or "").strip()
+    return f"browse.html?q={quote(label or medium_name, safe='')}"
+
+
 def cross_mech_medium_links(medium: dict | None) -> Markup:
     """Return cross-Mech suite links for a medium record."""
     if not isinstance(medium, dict):
@@ -255,11 +271,11 @@ def cross_mech_medium_links(medium: dict | None) -> Markup:
     return Markup(
         '<a href="https://culturebotai.github.io/MediaIngredientMech/?q={}" rel="noreferrer">MediaIngredientMech</a> &middot; '
         '<a href="https://culturebotai.github.io/CommunityMech/browser.html?q={}" rel="noreferrer">CommunityMech</a> &middot; '
-        '<a href="https://culturebotai.github.io/TaxonMech/#q={}" rel="noreferrer">TaxonMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/TaxonMech/pages/{}" rel="noreferrer">TaxonMech</a> &middot; '
         '<a href="https://culturebotai.github.io/TraitMech/?q={}" rel="noreferrer">TraitMech</a> &middot; '
         '<a href="https://culturebotai.github.io/HabitatMech/?q={}" rel="noreferrer">HabitatMech</a> &middot; '
         '<a href="https://culturebotai.github.io/CMMMech/pages/chemicals.html?q={}" rel="noreferrer">CMMMech</a>'
-    ).format(q_ing, q_med, q_org, q_org, q_med, q_ing)
+    ).format(q_ing, q_med, _taxon_path(orgs, mname), q_org, q_med, q_ing)
 
 
 def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:

@@ -248,3 +248,24 @@ def test_growth_coverage_counts_supported_records_separately_from_metrics(tmp_pa
         "direct": (0, 1),
         "metric": (1, 1),
     }
+
+
+def test_browser_taxon_links_use_record_or_encoded_search(tmp_path):
+    import json
+    import shutil
+    import subprocess
+
+    from tests.test_recipe_tree import stage_taxon_site
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to exercise browser result links")
+    site, expected = stage_taxon_site(tmp_path)
+    result = subprocess.run(
+        [node, ROOT / "tests/test_browser_taxon.js"],
+        cwd=site / "app",
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    assert json.loads(result.stdout) == expected

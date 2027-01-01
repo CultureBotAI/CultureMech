@@ -809,14 +809,21 @@
                 ingLink.textContent = `MediaIngredientMech: ${firstIng} ↗`;
                 xLinks.appendChild(ingLink);
             }
-            if (Array.isArray(recipe.target_organism_names) && recipe.target_organism_names.length > 0) {
-                const firstOrg = recipe.target_organism_names[0];
+            const firstOrg = Array.isArray(recipe.target_organism_names) ? recipe.target_organism_names[0] : null;
+            // Names and IDs are exported separately, so their positions need not match.
+            const taxonId = Array.isArray(recipe.organism_ids)
+                ? recipe.organism_ids.find(id => typeof id === 'string' && /^NCBITaxon:[1-9][0-9]*$/.test(id))
+                : null;
+            if (taxonId || firstOrg) {
                 const taxLink = document.createElement('a');
                 taxLink.className = 'cross-mech-chip';
-                taxLink.href = `https://culturebotai.github.io/TaxonMech/browse.html?q=${encodeURIComponent(firstOrg)}`;
-                taxLink.textContent = `TaxonMech: ${firstOrg} ↗`;
+                taxLink.href = taxonId
+                    ? `https://culturebotai.github.io/TaxonMech/pages/taxon.html?id=${encodeURIComponent(taxonId)}`
+                    : `https://culturebotai.github.io/TaxonMech/pages/browse.html?q=${encodeURIComponent(firstOrg)}`;
+                taxLink.textContent = `TaxonMech: ${taxonId || firstOrg} ↗`;
                 xLinks.appendChild(taxLink);
-
+            }
+            if (firstOrg) {
                 const commLink = document.createElement('a');
                 commLink.className = 'cross-mech-chip';
                 commLink.href = `https://culturebotai.github.io/CommunityMech/browse.html?q=${encodeURIComponent(firstOrg)}`;
