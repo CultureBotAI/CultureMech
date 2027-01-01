@@ -191,6 +191,23 @@ def test_skill_handoff_requires_links_even_for_unknown_names(tmp_path, monkeypat
     assert len(errors) == 1 and "retired-skill" in errors[0]
 
 
+def test_skill_handoff_checks_names_written_as_commands(tmp_path, monkeypatch):
+    target = tmp_path / ".claude/skills/other-skill/SKILL.md"
+    target.parent.mkdir(parents=True)
+    target.write_text("---\nname: other-skill\ndescription: x\nversion: 1\n---\n")
+    linked = "Hand off to [`/other-skill`](../other-skill/SKILL.md).\n"
+    assert _skill_referencing(tmp_path, monkeypatch, linked) == []
+    target.unlink()
+    target.parent.rmdir()
+    errors = validate_claude_skills.validate_skills()
+    assert any("mismatched skill link for other-skill" in error for error in errors)
+
+
+def test_skill_handoff_requires_links_for_names_written_as_commands(tmp_path, monkeypatch):
+    errors = _skill_referencing(tmp_path, monkeypatch, "Hand off to `/other-skill`.\n")
+    assert len(errors) == 1 and "link other-skill to its SKILL.md" in errors[0]
+
+
 def test_agent_routing_requires_links(tmp_path, monkeypatch):
     monkeypatch.setattr(validate_claude_skills, "ROOT", tmp_path)
     (tmp_path / "AGENTS.md").write_text("## Skill routing\n- Review with `retired-skill`.\n")

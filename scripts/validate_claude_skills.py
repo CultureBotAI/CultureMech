@@ -155,7 +155,8 @@ def _display(path: Path) -> str:
 HANDOFF_SECTION = re.compile(
     r"^(?:skill routing|related(?: skills)?|cross-references|(?:.*\b)?hand[ -]?offs?)$", re.I
 )
-SKILL_NAME = re.compile(r"`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
+# A skill may be written as a command, `/skill-name`; the slash is not part of its name.
+SKILL_NAME = re.compile(r"`/?([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
 
 
 def handoff_errors(document: Path) -> list[str]:
