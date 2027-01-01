@@ -35,3 +35,15 @@ def export_ingredients(recipe: Mapping[str, Any]) -> Iterator[dict[str, Any]]:
     yield from ingredient_rows(recipe)
     for stock in recipe.get("solutions") or []:
         yield from ingredient_rows(stock)
+
+
+def component_keys(row: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """Compare source rows by explicit term ID or by label, preserving punctuation and digits."""
+    keys = set()
+    label = " ".join(str(row.get("preferred_term") or "").casefold().split())
+    if label:
+        keys.add(("label", label))
+    term = row.get("term")
+    if isinstance(term, Mapping) and term.get("id"):
+        keys.add(("term", term["id"]))
+    return keys
