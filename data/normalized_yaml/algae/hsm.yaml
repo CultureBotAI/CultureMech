@@ -60,6 +60,14 @@ curation_history:
   source: CCAP:HSM; https://www.ccap.ac.uk/wp-content/uploads/MR_HSM.pdf
   notes: Copied the CCAP source identity from references and the original ccap-import
     event into the structured sources slot recognized by review scoring.
+- timestamp: '2027-01-01T13:48:18.742160+00:00'
+  curator: Codex
+  action: RESTORED_MARMITE_STOCK
+  notes: Imported token "Sterile" (1% w/v) came from the heading for stock (3). CCAP
+    HSM p. 1, checked 2027-01-01, PDF SHA256 8160988acfb8d06ce0b7f6c7e930372d4c953b779607bcfdaf8d730b64b9613b.
+  source: https://www.ccap.ac.uk/wp-content/uploads/MR_HSM.pdf
+  changes: Replaced the spurious ingredient with the Marmite stock and its per-tube
+    addition (#676).
 references:
 - reference: CCAP:HSM
 - reference: https://www.ccap.ac.uk/wp-content/uploads/MR_HSM.pdf
@@ -109,15 +117,35 @@ ingredients:
   term:
     id: CHEBI:28017
     label: starch
-- preferred_term: Sterile
-  notes: Ontology mapping not yet available; From CCAP Medium MR_HSM.pdf; Curated
-    from CCAP Medium MR_HSM.pdf specification
-  concentration:
-    value: '1'
-    unit: PERCENT_W_V
-  source: CCAP Medium MR_HSM.pdf
 data_quality_flags:
 - has_ontology_mappings
 - ingredients_curated
 - curation_method:automated_expert_mapping
 original_name: HSM
+solutions:
+- preferred_term: Sterile 1% Marmite solution
+  source: https://www.ccap.ac.uk/wp-content/uploads/MR_HSM.pdf
+  composition:
+  - preferred_term: Marmite
+    concentration:
+      value: '1'
+      unit: PERCENT_W_V
+    evidence:
+    - reference: https://www.ccap.ac.uk/wp-content/uploads/MR_HSM.pdf
+      supports: SUPPORT
+      snippet: '"Marmite" 1.0 g'
+      explanation: CCAP HSM p. 1, stock (3), column heading "per 100 ml". The mass
+        per 100 mL supports 1% w/v in the stock only.
+  preparation_notes: Stock (3) contains 1.0 g Marmite per 100 mL and is sterilised
+    by 0.22 µm filtration.
+  concentration:
+    value: '0.001'
+    unit: L
+  notes: CCAP specifies an aseptic addition of 1.0 mL per tube.
+evidence:
+- reference: https://www.ccap.ac.uk/wp-content/uploads/MR_HSM.pdf
+  supports: SUPPORT
+  snippet: Sterile 1% "Marmite" solution (3) 1.0 ml
+  explanation: CCAP HSM p. 1, "Medium per tube". solutions[0].concentration records
+    the absolute addition of stock (3) to each tube. 1.0 mL equals 0.001 L. Final
+    volume is unspecified.
