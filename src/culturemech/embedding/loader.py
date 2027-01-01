@@ -1,17 +1,40 @@
-"""
-Embedding loader for KG-Microbe embeddings with caching support.
-
-Loads embeddings from TSV.gz file and caches as pickle for fast reloading.
-"""
+"""Load KG-Microbe vectors and verify the local cache against the compressed source."""
 
 import gzip
 import hashlib
+import json
 import pickle
+import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import BinaryIO
 
 import numpy as np
 from tqdm import tqdm
+
+# Change this when parsing, filtering or the on-disk representation changes.
+_POLICY = "gzip-tsv-float32-startswith-v1"
+_DIGEST_SIZE = hashlib.sha256().digest_size
+
+
+def _digest(stream: BinaryIO, binding: bytes = b"") -> bytes:
+    """Hash from the current position without buffering a second copy of the vectors."""
+    digest = hashlib.sha256(binding)
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(block)
+    return digest.digest()
+
+
+class _SourceReader:
+    """Hash exactly the compressed bytes consumed by the gzip parser."""
+
+    def __init__(self, stream: BinaryIO):
+        self.stream = stream
+        self.digest = hashlib.sha256()
+
+    def read(self, size: int = -1) -> bytes:
+        block = self.stream.read(size)
+        self.digest.update(block)
+        return block
 
 
 class EmbeddingLoader:
@@ -20,110 +43,72 @@ class EmbeddingLoader:
     @staticmethod
     def load_embeddings(
         embeddings_path: Path,
-        node_prefixes: Optional[List[str]] = None,
-        cache_dir: Optional[Path] = None,
+        node_prefixes: list[str] | None = None,
+        cache_dir: Path | None = None,
         force_reload: bool = False,
-    ) -> Dict[str, np.ndarray]:
-        """
-        Load embeddings from TSV.gz file with pickle caching.
-
-        Args:
-            embeddings_path: Path to embeddings TSV.gz file
-            node_prefixes: List of node prefixes to load (e.g., ['CHEBI', 'NCBITaxon'])
-                          If None, loads all nodes
-            cache_dir: Directory for pickle cache files
-            force_reload: If True, bypass cache and reload from source
-
-        Returns:
-            Dictionary mapping node IDs to embedding vectors (np.ndarray)
-        """
+    ) -> dict[str, np.ndarray]:
+        """Read the requested node prefixes, bypassing cache reuse on force_reload."""
         if node_prefixes is None:
-            node_prefixes = ["CHEBI", "NCBITaxon", "mediadive.medium", "mediadive.solution", "FOODON", "mediadive.ingredient", "mediadive.compound"]
+            node_prefixes = [
+                "CHEBI",
+                "NCBITaxon",
+                "mediadive.medium",
+                "mediadive.solution",
+                "FOODON",
+                "mediadive.ingredient",
+                "mediadive.compound",
+            ]
 
-        if cache_dir is None:
-            cache_dir = Path(".umap_cache")
+        cache_dir = cache_dir or Path(".umap_cache")
+        policy = json.dumps([_POLICY, sorted(set(node_prefixes))]).encode()
+        # The filename just locates a candidate. Neither it nor file metadata proves identity.
+        tag = hashlib.sha256(policy + embeddings_path.name.encode()).hexdigest()
+        cache_file = cache_dir / f"graph-{tag}.pkl"
+        with embeddings_path.open("rb") as source:
+            if not force_reload and cache_file.is_file():
+                cached = EmbeddingLoader._try_load_from_cache(cache_file, policy, _digest(source))
+                if cached is not None:
+                    print(f"✓ Loaded {len(cached):,} embeddings from cache")
+                    return cached
+                source.seek(0)
 
-        cache_dir.mkdir(exist_ok=True)
+            print(f"Loading embeddings from {embeddings_path}...")
+            reader = _SourceReader(source)
+            embeddings = EmbeddingLoader._load_from_source(reader, node_prefixes)
 
-        # Load from cache if available. Cache filename is keyed on
-        # (embedding source identity, prefix set), so bumping the source
-        # file (e.g. 2026-02-01 → 2026-04-25) automatically misses the
-        # cache without requiring manual `rm -rf .umap_cache/`.
-        cache_file = cache_dir / EmbeddingLoader._cache_key(embeddings_path, node_prefixes)
-        if not force_reload:
-            embeddings = EmbeddingLoader._try_load_from_cache(cache_file)
-            if embeddings is not None:
-                print(f"✓ Loaded {len(embeddings):,} embeddings from cache")
-                return embeddings
-
-        # Load from source file
-        print(f"Loading embeddings from {embeddings_path}...")
-        embeddings = EmbeddingLoader._load_from_source(embeddings_path, node_prefixes)
-
-        # Save to cache
-        EmbeddingLoader._save_to_cache(cache_file, embeddings)
-
+        EmbeddingLoader._save_to_cache(cache_file, policy, reader.digest.digest(), embeddings)
         print(f"✓ Loaded {len(embeddings):,} embeddings")
         return embeddings
 
     @staticmethod
-    def _cache_key(embeddings_path: Path, node_prefixes: List[str]) -> str:
-        """Pickle filename keyed on embedding source identity + prefix set.
-
-        Identity is the basename plus a (size, mtime) fingerprint — cheap and
-        sensitive enough to detect a swap between dated artifacts of the same
-        embedding family.
-        """
+    def _try_load_from_cache(
+        cache_file: Path, policy: bytes, source_digest: bytes
+    ) -> dict[str, np.ndarray] | None:
+        """Verify both digests before unpickling a trusted local cache."""
         try:
-            stat = embeddings_path.stat()
-            fp = f"{stat.st_size}-{int(stat.st_mtime)}"
-        except FileNotFoundError:
-            fp = "missing"
-        prefix_tag = "_".join(sorted(node_prefixes))
-        digest = hashlib.sha1(
-            f"{embeddings_path.name}|{fp}|{prefix_tag}".encode()
-        ).hexdigest()[:12]
-        return f"{prefix_tag}__{digest}_embeddings.pkl"
-
-    @staticmethod
-    def _try_load_from_cache(cache_file: Path) -> Optional[Dict[str, np.ndarray]]:
-        """Try to load embeddings from a pickle cache file."""
-        if not cache_file.exists():
-            return None
-
-        try:
-            with open(cache_file, "rb") as f:
-                embeddings = pickle.load(f)
-            print(f"✓ Loaded from cache: {cache_file}")
-            return embeddings
-        except Exception as e:
-            print(f"⚠ Cache load failed: {e}")
+            with cache_file.open("rb") as stream:
+                if stream.read(_DIGEST_SIZE) != source_digest:
+                    return None
+                expected = stream.read(_DIGEST_SIZE)
+                if expected != _digest(stream, policy + source_digest):
+                    return None
+                stream.seek(2 * _DIGEST_SIZE)
+                return pickle.load(stream)
+        except (OSError, EOFError, pickle.PickleError, ValueError, ImportError) as exc:
+            print(f"⚠ Cache load failed: {exc}")
             return None
 
     @staticmethod
-    def _load_from_source(
-        embeddings_path: Path, node_prefixes: List[str]
-    ) -> Dict[str, np.ndarray]:
-        """Load embeddings from TSV.gz source file."""
-        embeddings: Dict[str, np.ndarray] = {}
-
-        with gzip.open(embeddings_path, "rt") as f:
-            # Count total lines for progress bar
-            print("Counting lines...")
-            total_lines = sum(1 for _ in f) - 1  # Subtract header
-            f.seek(0)
-
-            # Skip header
-            header = next(f)
-
-            # Parse embeddings
-            for line in tqdm(f, total=total_lines, desc="Loading embeddings"):
+    def _load_from_source(source: _SourceReader, node_prefixes: list[str]) -> dict[str, np.ndarray]:
+        """Read the TSV once. A failed parse never reaches the cache writer."""
+        embeddings: dict[str, np.ndarray] = {}
+        prefixes = tuple(node_prefixes)
+        with gzip.open(source, "rt", encoding="utf-8") as stream:
+            next(stream)  # Header
+            for line in tqdm(stream, desc="Loading embeddings"):
                 node_id, embedding = EmbeddingLoader._parse_embedding_line(line)
-
-                # Filter by prefix
-                if any(node_id.startswith(prefix) for prefix in node_prefixes):
+                if node_id.startswith(prefixes):
                     embeddings[node_id] = embedding
-
         return embeddings
 
     @staticmethod
@@ -136,13 +121,24 @@ class EmbeddingLoader:
 
     @staticmethod
     def _save_to_cache(
-        cache_file: Path, embeddings: Dict[str, np.ndarray]
+        cache_file: Path, policy: bytes, source_digest: bytes, embeddings: dict[str, np.ndarray]
     ) -> None:
-        """Save embeddings to pickle cache. Cache filename is provided by
-        the caller (already keyed on source identity + prefix set)."""
+        """Install the source hash, bound payload checksum and pickle as a single file."""
+        temporary = None
         try:
-            with open(cache_file, "wb") as f:
-                pickle.dump(embeddings, f, protocol=pickle.HIGHEST_PROTOCOL)
-            print(f"✓ Saved cache: {cache_file}")
-        except Exception as e:
-            print(f"⚠ Cache save failed: {e}")
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=cache_file.parent, delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(source_digest)
+                stream.write(bytes(_DIGEST_SIZE))
+                pickle.dump(embeddings, stream, protocol=pickle.HIGHEST_PROTOCOL)
+                stream.seek(2 * _DIGEST_SIZE)
+                checksum = _digest(stream, policy + source_digest)
+                stream.seek(_DIGEST_SIZE)
+                stream.write(checksum)
+            temporary.replace(cache_file)
+        except (OSError, pickle.PickleError) as exc:
+            print(f"⚠ Cache save failed: {exc}")
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
