@@ -1054,6 +1054,71 @@ def test_multi_output_replace_failure_rolls_back_and_preserves_modes(
     assert mapped_path.stat().st_mode & 0o777 == 0o640
 
 
+def test_summary_concentrations_deduplicate_only_within_scope(occurrence_module, tmp_path):
+    amounts = [
+        {
+            "preferred_term": label,
+            "concentration": {"value": "5", "unit": "G_PER_L"},
+            "notes": "same note",
+        }
+        for label in ("EDTA", "Synthetic unmapped ingredient 616")
+    ]
+    medium = {
+        "id": "CultureMech:000001",
+        "name": "Example",
+        "physical_state": "LIQUID",
+        "ingredients": amounts,
+        "solutions": [
+            {
+                "preferred_term": "Inline",
+                "composition": amounts,
+                "solutions": [{"preferred_term": "Nested", "composition": amounts}],
+            }
+        ],
+    }
+    _write(tmp_path, "medium.yaml", medium)
+    _write(
+        tmp_path,
+        "stock.yaml",
+        {
+            "id": "CultureMech:000002",
+            "preferred_term": "Stock",
+            "term": {"id": "mediadive.solution:2"},
+            "composition": amounts,
+        },
+    )
+    # A curated stock can have the same root fields as a medium.
+    _write(
+        tmp_path,
+        "curated.yaml",
+        {**medium, "id": "CultureMech:000003", "record_kind": "SOLUTION", "solutions": []},
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    for kind in ("mapped", "unmapped"):
+        builder = getattr(occurrence_module, f"build_{kind}_output")
+        output = builder(result.occurrences)
+        (ingredient,) = output[f"{kind}_ingredients"]
+        assert ingredient["occurrence_count"] == 5
+        expected = [
+            {"scope": scope, "value": "5", "unit": "G_PER_L", "notes": "same note"}
+            for scope in ("inline_stock", "medium", "stock")
+        ]
+        assert ingredient["concentration_info"] == expected
+        curated = builder([row for row in result.occurrences if row.recipe_id.endswith("000003")])
+        assert curated[f"{kind}_ingredients"][0]["concentration_info"] == [expected[-1]]
+        validator = Validator(
+            schema=str(REPO_ROOT / f"src/culturemech/schema/{kind}_ingredients_schema.yaml"),
+            validation_plugins=[JsonschemaValidationPlugin(closed=True)],
+        )
+        target = f"{kind.capitalize()}IngredientsCollection"
+        report = validator.validate(output, target_class=target)
+        assert not [issue for issue in report.results if issue.severity == Severity.ERROR]
+        del ingredient["concentration_info"][0]["scope"]
+        report = validator.validate(output, target_class=target)
+        assert any(issue.severity == Severity.ERROR for issue in report.results)
+
+
 def test_imported_category_outputs_validate_against_closed_summary_schemas(
     occurrence_module, tmp_path
 ):

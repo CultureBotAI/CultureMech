@@ -100,12 +100,15 @@ stable coordinate. An inline stock's `component_field` is its path, such as
 recipe labels are display metadata only. `source_path` is a POSIX path relative
 to the selected input root, so custom scans do not embed worktree locations.
 
-`concentration_value` and `concentration_unit` are relative to the row's own
-container: the medium for a MediaRecipe's root `ingredients`, the stock for a
-solution record's `composition` and for an inline stock's rows (#611).
-`component_field` and `record_class` tell them apart. The summaries'
-`concentration_info` lists an ingredient's distinct values from every
-container without saying which (#616).
+The TSV keeps each reported `concentration_value` and `concentration_unit`
+in its original context. In both YAML summaries, each `concentration_info`
+entry carries a `scope`. A root medium uses `medium`. A standalone stock uses
+`stock`, even when a curated stock stores its components in `ingredients`.
+Stocks nested at any depth use `inline_stock`. No dilution is inferred.
+A `variant` entry belongs to a change event. See the occurrence's
+`change_stage`, `change_action` and `change_json` for its experimental context.
+Equal values, units and notes are combined only within the same scope (#616).
+
 `occurrence_count` is the number of complete rows and `distinct_recipe_count`
 is the number of unique stable recipe IDs, so neither count can be clipped by
 an examples limit.

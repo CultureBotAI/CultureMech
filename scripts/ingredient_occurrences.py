@@ -34,7 +34,7 @@ from typing import Any, TextIO, cast
 
 import yaml
 from linkml.validator.report import Severity
-from record_kinds import has_solution_shape
+from record_kinds import has_solution_shape, is_solution_record
 from validate_strict import _get_validator, classify, infer_target_class
 
 from culturemech import recipe_ingredients
@@ -173,6 +173,7 @@ class IngredientOccurrence:
     concentration_value: str
     concentration_unit: str
     ingredient_json: str
+    concentration_scope: str  # Summary context only. Keep the occurrence TSV unchanged.
     variant_index: int | str = ""
     variant_name: str = ""
     change_index: int | str = ""
@@ -403,6 +404,7 @@ def _occurrence_from_descriptor(
     record_class: str,
     component_field: str,
     component_index: int,
+    concentration_scope: str,
     descriptor: Mapping[str, Any],
     resolver: Resolver,
 ) -> IngredientOccurrence:
@@ -455,6 +457,7 @@ def _occurrence_from_descriptor(
         concentration_value=_cell(concentration.get("value")),
         concentration_unit=_cell(concentration.get("unit")),
         ingredient_json=_cell(dict(descriptor)),
+        concentration_scope=concentration_scope,
     )
 
 
@@ -564,7 +567,9 @@ def scan_ingredient_occurrences(
     solution_records: set[str] = set()
     pending: list[tuple[dict[str, str], Mapping[str, Any]]] = []
 
-    def emit(context: Mapping[str, str], component_field: str, components: Sequence[Any]) -> None:
+    def emit(
+        context: Mapping[str, str], component_field: str, components: Sequence[Any], scope: str
+    ) -> None:
         source_path = context["source_path"]
         for index, descriptor in enumerate(components):
             if recipe_ingredients.is_composition_marker(descriptor):
@@ -585,6 +590,7 @@ def scan_ingredient_occurrences(
                     **context,
                     component_field=component_field,
                     component_index=index,
+                    concentration_scope=scope,
                     descriptor=descriptor,
                     resolver=resolver,
                 )
@@ -629,6 +635,7 @@ def scan_ingredient_occurrences(
                             **context,
                             component_field=component_field,
                             component_index=change_index,
+                            concentration_scope="variant",
                             descriptor=change[role],
                             resolver=resolver,
                         )
@@ -854,7 +861,13 @@ def scan_ingredient_occurrences(
             "source_path": source_path,
             "record_class": record_class,
         }
-        emit(context, component_field, components)
+        # A curated stock can use the same ingredients field as a medium.
+        emit(
+            context,
+            component_field,
+            components,
+            "stock" if is_solution_record(instance) else "medium",
+        )
         emit_variant_changes(context, instance)
         emit_variant_mentions(context, instance)
         scanned_records.add(recipe_id)
@@ -878,7 +891,7 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
-            emit(context, nested_field, nested)
+            emit(context, nested_field, nested, "inline_stock")
 
     occurrences.sort(key=lambda row: row.sort_key + (row.source_path,))
     variant_changes.sort(key=lambda row: row.sort_key + (row.descriptor_role, row.source_path))
@@ -1196,14 +1209,15 @@ def _ingredient(row: IngredientOccurrence) -> dict[str, Any]:
 
 
 def _concentration_rows(rows: Sequence[IngredientOccurrence]) -> list[dict[str, str]]:
-    unique: dict[tuple[str, str, str], dict[str, str]] = {}
+    unique: dict[tuple[str, str, str, str], dict[str, str]] = {}
     for row in rows:
         ingredient = _ingredient(row)
         notes = _cell(ingredient.get("notes"))
         if not row.concentration_value and not row.concentration_unit and not notes:
             continue
-        key = row.concentration_value, row.concentration_unit, notes
+        key = row.concentration_value, row.concentration_unit, notes, row.concentration_scope
         unique[key] = {
+            "scope": row.concentration_scope,
             "value": row.concentration_value,
             "unit": row.concentration_unit,
             "notes": notes,
