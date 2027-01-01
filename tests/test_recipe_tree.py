@@ -1,3 +1,4 @@
+import gzip
 import json
 import re
 import shutil
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+import culturemech.render_media_pages as renderer
 from culturemech.export.browser_export import BrowserExporter
 from culturemech.export.tree_index import NAMES, write_tree_index
 from culturemech.render_media_pages import render_pages
@@ -188,6 +190,28 @@ def test_tree_adapter_with_staged_export(tmp_path):
 
 
 def stage_taxon_site(tmp_path):
+    from scripts.refresh_taxonmech_links import published_ids
+
+    # Exercise membership in the same kind of detail shards that the viewer opens.
+    repo = tmp_path / "TaxonMech"
+    details = repo / "pages/taxon-details"
+    details.mkdir(parents=True)
+    records = {
+        "0000": {"NCBITaxon:562": {"label": "First record", "html": "<p>First</p>"}},
+        "0556": {"NCBITaxon:556484": {"label": "Later record", "html": "<p>Later</p>"}},
+    }
+    (details / "index.json").write_text(json.dumps({"buckets": list(records)}))
+    for bucket, rows in records.items():
+        (details / f"{bucket}.json.gz").write_bytes(gzip.compress(json.dumps(rows).encode()))
+    subprocess.run(["git", "init", "--quiet", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", "pages"], check=True)
+    tree = subprocess.check_output(["git", "-C", str(repo), "write-tree"], text=True).strip()
+    candidates = {"NCBITaxon:42", "NCBITaxon:3046", "NCBITaxon:556484", "NCBITaxon:562"}
+    published = published_ids(repo, tree, candidates)
+    assert published == {"NCBITaxon:556484", "NCBITaxon:562"}
+    snapshot = tmp_path / "published.txt"
+    snapshot.write_text("\n".join(sorted(published)) + "\n")
+
     recipes = [
         {
             "id": "CultureMech:000001",
@@ -208,8 +232,9 @@ def stage_taxon_site(tmp_path):
             "id": "CultureMech:000003",
             "name": "Mixed",
             "target_organisms": [
-                {"preferred_term": "Other", "term": {"id": "NCBITaxon:1?x"}},
-                {"term": {"id": "NCBITaxon:123"}},
+                {"preferred_term": "Other", "term": {"id": "NCBITaxon:3046"}},
+                {"term": {"id": "NCBITaxon:556484"}},
+                {"term": {"id": "NCBITaxon:562"}},
             ],
         },
         {
@@ -221,16 +246,29 @@ def stage_taxon_site(tmp_path):
             "id": "CultureMech:000005",
             "name": "Second",
             "target_organisms": [
-                {"gtdb_term": {"id": "GTDB:other"}},
-                {"preferred_term": "Label only"},
+                {"preferred_term": "  ", "term": {"id": "NCBITaxon:3046"}},
+                {"preferred_term": " Label only "},
             ],
         },
+        {
+            "id": "CultureMech:000006",
+            "name": "Absent",
+            "target_organisms": [
+                {"preferred_term": "Absent taxon", "term": {"id": "NCBITaxon:3046"}}
+            ],
+        },
+        {"id": "CultureMech:000007", "name": "No organisms"},
     ]
     base = "https://culturebotai.github.io/TaxonMech/pages/"
-    return stage_recipe_site(tmp_path, recipes), {
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(renderer, "TAXONMECH_IDS", snapshot)
+        site = stage_recipe_site(tmp_path, recipes)
+    return site, {
         "000001": base + "taxon.html?id=NCBITaxon%3A562",
         "000002": base + "browse.html?q=A%2FB%20%26%20C%2B%23%3F",
-        "000003": base + "taxon.html?id=NCBITaxon%3A123",
-        "000004": base + "taxon.html?id=NCBITaxon%3A42",
+        "000003": base + "taxon.html?id=NCBITaxon%3A556484",
+        "000004": None,
         "000005": base + "browse.html?q=Label%20only",
+        "000006": base + "browse.html?q=Absent%20taxon",
+        "000007": None,
     }

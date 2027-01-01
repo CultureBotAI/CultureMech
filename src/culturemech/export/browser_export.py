@@ -17,7 +17,7 @@ import yaml
 
 from culturemech.export import tree_index
 from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
-from culturemech.render_media_pages import slug_for
+from culturemech.render_media_pages import published_taxon_ids, slug_for
 
 
 class BrowserExporter:
@@ -243,6 +243,7 @@ class BrowserExporter:
         js_content += "// Auto-generated - do not edit manually\n\n"
         js_content += f"window.culturemechData = {json.dumps(browser_data, indent=2)};\n\n"
         js_content += "// Dispatch event to notify that data is ready\n"
+        js_content += f"window.culturemechPublishedTaxa = new Set({json.dumps(sorted(published_taxon_ids()))});\n"
         js_content += f"window.culturemechContentProfile = {json.dumps(PROFILE)};\n"
         js_content += f"window.culturemechContentStates = {json.dumps(STATE_LABELS)};\n"
         js_content += "dispatchEvent(new CustomEvent('culturemechDataReady'));\n"
