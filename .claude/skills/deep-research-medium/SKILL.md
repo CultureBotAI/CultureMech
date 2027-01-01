@@ -144,7 +144,7 @@ validation unit, and the relationship is checked in both directions.
 Output is a single Markdown report: a verdict table (one row per
 validation unit, `CONFIRMED | DISCREPANCY | UNVERIFIABLE`), findings with
 P1/P2/P3 severity and a cited source line, proposed YAML fragments, and
-unresolved gaps. Hand off to `review-recipes` before applying any change.
+unresolved gaps. Hand off to [`review-recipes`](../review-recipes/SKILL.md) before applying any change.
 
 ## Inputs
 
@@ -420,13 +420,13 @@ phase 2.
 
 ## Related skills
 
-- `create-recipe` — once a phase-2 result proposes a brand-new media
+- [`create-recipe`](../create-recipe/SKILL.md) — once a phase-2 result proposes a brand-new media
   record, hand off to this skill to mint the CultureMech ID and write
   the YAML.
-- `review-recipes` — validate proposed YAML changes before applying.
-- `match-kg-microbe` — after curation, link the medium to KG-Microbe
+- [`review-recipes`](../review-recipes/SKILL.md) — validate proposed YAML changes before applying.
+- [`match-kg-microbe`](../match-kg-microbe/SKILL.md) — after curation, link the medium to KG-Microbe
   if formulation matches.
-- `manage-identifiers` — minting IDs for new variants or new records.
+- [`manage-identifiers`](../manage-identifiers/SKILL.md) — minting IDs for new variants or new records.
 
 ## Related scripts
 

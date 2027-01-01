@@ -1,5 +1,6 @@
 """Public record regressions for the October 2026 website audit."""
 
+import hashlib
 import importlib.util
 from pathlib import Path
 
@@ -118,6 +119,8 @@ def test_growth_report_has_typed_links_and_snapshot_identity(tmp_path, monkeypat
     text = report.build_report(rows, manifest)
     assert "normalized/000038.html" in text and "Manifest SHA256" in text
     assert "a" * 40 in text
+    assert "header code { overflow-wrap: anywhere; }" in text
+    assert f"<code>{hashlib.sha256(manifest.read_bytes()).hexdigest()}</code>" in text
     assert "normalized records modified locally" in text
     assert "No review artifact in this build" in text
     absent = report.build_report([{**rows[0], "id": "CultureMech:999999"}], manifest)
@@ -175,3 +178,94 @@ def test_record_link_helper_is_part_of_incremental_build_signature(tmp_path, mon
     before = render.build_signature()
     helper.write_text(helper.read_text() + "\n# Different verified-identity rules\n")
     assert render.build_signature() != before
+
+
+@pytest.mark.parametrize("page", ["umap.html", "umap_graph.html"])
+def test_historical_map_clicks_use_current_targets_or_browse_fallback(page):
+    import json
+    import shutil
+    import subprocess
+
+    from build_map_record_links import build_links
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to dispatch historical map clicks")
+    from culturemech.record_links import normalized_records
+
+    inventory = build_links(ROOT)
+    pages = {f"../pages/normalized/{key.split(':')[1]}.html" for key in normalized_records(ROOT)}
+    assert set(inventory["links"].values()) <= pages
+    assert (ROOT / "app/browser.html").is_file()
+    subprocess.run(
+        [node, "tests/test_map_clicks.js", ROOT / "app" / page],
+        cwd=ROOT,
+        input=json.dumps(inventory),
+        text=True,
+        check=True,
+    )
+
+
+def test_growth_coverage_counts_supported_records_separately_from_metrics(tmp_path, monkeypatch):
+    import json
+
+    import build_media_growth_review_html as report
+    import build_media_growth_review_manifest as manifest
+
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    support = [{"supports": "SUPPORT"}]
+    for name, organism in {
+        "direct": {"evidence": support},
+        "metric": {"growth_metrics": [{"evidence": support}]},
+        "unsupported": {"evidence": [{"supports": "REFUTE"}]},
+    }.items():
+        (corpus / f"{name}.yaml").write_text(
+            yaml.safe_dump({"id": name, "name": name, "target_organisms": [organism]})
+        )
+    monkeypatch.setattr(manifest, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(manifest, "YAML_ROOT", corpus)
+    monkeypatch.setattr(manifest, "OUT_DIR", tmp_path)
+    for key, name in [("TSV_OUT", "rows.tsv"), ("JSON_OUT", "rows.json"), ("MD_OUT", "summary.md")]:
+        monkeypatch.setattr(manifest, key, tmp_path / name)
+    manifest.write_outputs(manifest.iter_records({}))
+    rows = report.load_rows(manifest.TSV_OUT)
+    monkeypatch.setattr(report, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(report.subprocess, "check_output", lambda *a, **k: "a" * 40)
+    monkeypatch.setattr(
+        report.subprocess, "run", lambda *a, **k: type("Result", (), {"returncode": 0})()
+    )
+    html = report.build_report(rows, manifest.TSV_OUT)
+    assert (
+        "<strong>2</strong><span>Records covered by proposals or applied evidence (66.7%)" in html
+    )
+    assert "<strong>1</strong><span>Records with applied growth metrics" in html
+    assert "<strong>2</strong><span>Records with supported applied evidence" in html
+    assert "<th>Applied evidence</th><td>2</td>" in html
+    assert "<th>No review artifact in this build</th><td>1</td>" in html
+    displayed = json.loads(html.split("const rows = ", 1)[1].split(";\n", 1)[0])
+    assert {r["id"]: (r["growth_metrics"], r["support_evidence"]) for r in displayed} == {
+        "direct": (0, 1),
+        "metric": (1, 1),
+    }
+
+
+def test_browser_taxon_links_use_record_or_encoded_search(tmp_path):
+    import json
+    import shutil
+    import subprocess
+
+    from tests.test_recipe_tree import stage_taxon_site
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to exercise browser result links")
+    site, expected = stage_taxon_site(tmp_path)
+    result = subprocess.run(
+        [node, ROOT / "tests/test_browser_taxon.js"],
+        cwd=site / "app",
+        check=True,
+        text=True,
+        capture_output=True,
+    )
+    assert json.loads(result.stdout) == expected

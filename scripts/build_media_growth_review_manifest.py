@@ -5,6 +5,7 @@ The manifest is intentionally lightweight: it records every normalized
 YAML record, whether it is part of the primary growable-media target set,
 and whether existing growth-evidence proposal files cover it.
 """
+
 from __future__ import annotations
 
 import csv
@@ -46,8 +47,12 @@ def proposal_index() -> dict[str, dict]:
             data = load_yaml(path)
             recipe_path = data.get("recipe_path") or ""
             candidates = data.get("candidates") or []
-            support_count = sum(1 for c in candidates if isinstance(c, dict) and c.get("supports") == "SUPPORT")
-            review_count = sum(1 for c in candidates if isinstance(c, dict) and c.get("supports") == "REVIEW")
+            support_count = sum(
+                1 for c in candidates if isinstance(c, dict) and c.get("supports") == "SUPPORT"
+            )
+            review_count = sum(
+                1 for c in candidates if isinstance(c, dict) and c.get("supports") == "REVIEW"
+            )
             entry = {
                 "proposal_path": str(path.relative_to(REPO_ROOT)),
                 "candidate_count": len(candidates),
@@ -115,7 +120,7 @@ def iter_records(proposals: dict[str, dict]) -> list[dict]:
         support_count = proposal.get("support_count", 0)
         review_count = proposal.get("review_count", 0)
         candidate_count = proposal.get("candidate_count", 0)
-        if growth_counts["growth_metric_count"] and growth_counts["supported_growth_evidence_count"]:
+        if growth_counts["supported_growth_evidence_count"]:
             review_status = "applied_growth_evidence"
         elif support_count:
             review_status = "has_supported_growth_candidate"
@@ -126,28 +131,30 @@ def iter_records(proposals: dict[str, dict]) -> list[dict]:
         else:
             review_status = "not_reviewed"
 
-        rows.append({
-            "yaml_path": rel,
-            "category_dir": category_dir,
-            "primary_target": primary_target,
-            "excluded_reason": excluded_reason,
-            "id": data.get("id", ""),
-            "name": data.get("name", ""),
-            "original_name": data.get("original_name", ""),
-            "medium_type": data.get("medium_type", ""),
-            "physical_state": data.get("physical_state", ""),
-            "target_organism_count": len(data.get("target_organisms") or []),
-            "growth_metric_count": growth_counts["growth_metric_count"],
-            "supported_growth_evidence_count": growth_counts["supported_growth_evidence_count"],
-            "genome_id_count": growth_counts["genome_id_count"],
-            "variant_count": len(data.get("variants") or []),
-            "proposal_path": proposal.get("proposal_path", ""),
-            "proposal_candidate_count": candidate_count,
-            "proposal_support_count": support_count,
-            "proposal_review_count": review_count,
-            "review_status": review_status,
-            "load_error": data.get("_load_error", ""),
-        })
+        rows.append(
+            {
+                "yaml_path": rel,
+                "category_dir": category_dir,
+                "primary_target": primary_target,
+                "excluded_reason": excluded_reason,
+                "id": data.get("id", ""),
+                "name": data.get("name", ""),
+                "original_name": data.get("original_name", ""),
+                "medium_type": data.get("medium_type", ""),
+                "physical_state": data.get("physical_state", ""),
+                "target_organism_count": len(data.get("target_organisms") or []),
+                "growth_metric_count": growth_counts["growth_metric_count"],
+                "supported_growth_evidence_count": growth_counts["supported_growth_evidence_count"],
+                "genome_id_count": growth_counts["genome_id_count"],
+                "variant_count": len(data.get("variants") or []),
+                "proposal_path": proposal.get("proposal_path", ""),
+                "proposal_candidate_count": candidate_count,
+                "proposal_support_count": support_count,
+                "proposal_review_count": review_count,
+                "review_status": review_status,
+                "load_error": data.get("_load_error", ""),
+            }
+        )
     return rows
 
 
@@ -218,26 +225,38 @@ def write_outputs(rows: list[dict]) -> None:
     for key, count in sorted(by_dir.items()):
         lines.append(f"| `{key}` | {count} |")
 
-    lines.extend([
-        "",
-        "## Review Status",
-        "",
-        "| Status | All records | Primary targets |",
-        "|---|---:|---:|",
-    ])
-    for status in ("applied_growth_evidence", "has_supported_growth_candidate", "has_review_candidates", "reviewed_no_candidates", "not_reviewed"):
-        lines.append(f"| `{status}` | {by_status.get(status, 0)} | {by_primary_status.get(status, 0)} |")
+    lines.extend(
+        [
+            "",
+            "## Review Status",
+            "",
+            "| Status | All records | Primary targets |",
+            "|---|---:|---:|",
+        ]
+    )
+    for status in (
+        "applied_growth_evidence",
+        "has_supported_growth_candidate",
+        "has_review_candidates",
+        "reviewed_no_candidates",
+        "not_reviewed",
+    ):
+        lines.append(
+            f"| `{status}` | {by_status.get(status, 0)} | {by_primary_status.get(status, 0)} |"
+        )
 
-    lines.extend([
-        "",
-        "## Outputs",
-        "",
-        f"- TSV: `{TSV_OUT.relative_to(REPO_ROOT)}`",
-        f"- JSON: `{JSON_OUT.relative_to(REPO_ROOT)}`",
-        "",
-        "This manifest is a coverage artifact only. It does not validate that all records have been researched.",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Outputs",
+            "",
+            f"- TSV: `{TSV_OUT.relative_to(REPO_ROOT)}`",
+            f"- JSON: `{JSON_OUT.relative_to(REPO_ROOT)}`",
+            "",
+            "This manifest is a coverage artifact only. It does not validate that all records have been researched.",
+            "",
+        ]
+    )
     MD_OUT.write_text("\n".join(lines))
 
 

@@ -159,3 +159,40 @@ def test_click_render_uses_the_shared_renderer(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     assert (site / "media" / "000004.html").is_file()
     assert (site / "index.html").is_file()
+
+
+def test_rendered_taxon_links_use_record_or_encoded_search(tmp_path):
+    from tests.test_recipe_tree import stage_taxon_site
+
+    site, expected = stage_taxon_site(tmp_path)
+    for slug, url in expected.items():
+        page = (site / "pages/normalized" / f"{slug}.html").read_text()
+        if url is None:
+            assert "TaxonMech/pages/" not in page
+        else:
+            label = "Search TaxonMech" if "browse.html?" in url else "TaxonMech"
+            assert f'href="{url}" rel="noreferrer">{label}</a>' in page
+
+
+def test_refreshing_published_taxa_rebuilds_existing_page(tmp_path, monkeypatch):
+    snapshot = tmp_path / "published.txt"
+    monkeypatch.setattr(renderer, "TAXONMECH_IDS", snapshot)
+    source = tmp_path / "record.yaml"
+    source.write_text(
+        yaml.safe_dump(
+            {
+                "id": "CultureMech:000003",
+                "name": "Example",
+                "target_organisms": [
+                    {"preferred_term": "Organism", "term": {"id": "NCBITaxon:562"}}
+                ],
+            }
+        )
+    )
+    pages = tmp_path / "pages"
+    assert render_pages(source_files=[source], out_dir=pages, index_dir=pages) == 0
+    detail = pages / "000003.html"
+    assert "TaxonMech/pages/browse.html?q=Organism" in detail.read_text()
+    snapshot.write_text("NCBITaxon:562\n")
+    assert render_pages(source_files=[source], out_dir=pages, index_dir=pages) == 0
+    assert "TaxonMech/pages/taxon.html?id=NCBITaxon%3A562" in detail.read_text()

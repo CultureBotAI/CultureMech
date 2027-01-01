@@ -86,7 +86,7 @@ one formulation.
 | Same supported formulation | Add citation/evidence to the existing recipe; no new variant. |
 | Existing matching inline or linked variant | Reuse it; add study evidence without widening its scope. |
 | Recognizable base with study-specific differences | Add an inline `variants[]` entry with evidence and explicit modifications; preserve the base. |
-| Distinct, fully specified reusable formulation needing its own record | Propose a linked child; create it only when new-record curation is requested. Use the repository `create-recipe` and `manage-identifiers` skills. |
+| Distinct, fully specified reusable formulation needing its own record | Propose a linked child; create it only when new-record curation is requested. Use the repository [`create-recipe`](../create-recipe/SKILL.md) and [`manage-identifiers`](../manage-identifiers/SKILL.md) skills. |
 | "Modified" recipe with unspecified changes | Preserve the observation in `references[].notes` as formulation-unresolved. Do not create or assign a resolved variant or positive growth entry until its identity/differences are supported. |
 | Ambiguous medium identity or incompatible formulation | Keep the candidate unresolved; do not force a parent link or attach a growth assertion to this recipe. |
 

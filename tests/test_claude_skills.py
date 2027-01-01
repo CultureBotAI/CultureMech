@@ -171,3 +171,78 @@ def test_every_layout_error_survives_a_skills_dir_outside_root(tmp_path, monkeyp
     assert any("missing SKILL.md" in e for e in errors)
     assert any("missing version" in e for e in errors)
     assert any("name must match directory" in e for e in errors)
+
+
+def test_skill_handoff_rejects_a_deleted_target(tmp_path, monkeypatch):
+    target = tmp_path / ".claude/skills/other-skill/SKILL.md"
+    target.parent.mkdir(parents=True)
+    target.write_text("---\nname: other-skill\ndescription: x\nversion: 1\n---\n")
+    body = "## Related skills\n- [`other-skill`](../other-skill/SKILL.md)\n"
+    assert _skill_referencing(tmp_path, monkeypatch, body) == []
+    target.unlink()
+    target.parent.rmdir()
+    assert any("other-skill" in error for error in validate_claude_skills.validate_skills())
+
+
+@pytest.mark.parametrize("heading", ["Related skills", "Hand-off", "Related"])
+def test_skill_handoff_requires_links_even_for_unknown_names(tmp_path, monkeypatch, heading):
+    body = f"## {heading}\n- `retired-skill`\n## Commands\nRun `non-skill`.\n"
+    errors = _skill_referencing(tmp_path, monkeypatch, body)
+    assert len(errors) == 1 and "retired-skill" in errors[0]
+
+
+def test_skill_handoff_checks_names_written_as_commands(tmp_path, monkeypatch):
+    target = tmp_path / ".claude/skills/other-skill/SKILL.md"
+    target.parent.mkdir(parents=True)
+    target.write_text("---\nname: other-skill\ndescription: x\nversion: 1\n---\n")
+    linked = "Hand off to [`/other-skill`](../other-skill/SKILL.md).\n"
+    assert _skill_referencing(tmp_path, monkeypatch, linked) == []
+    target.unlink()
+    target.parent.rmdir()
+    errors = validate_claude_skills.validate_skills()
+    assert any("mismatched skill link for other-skill" in error for error in errors)
+
+
+def test_skill_handoff_requires_links_for_names_written_as_commands(tmp_path, monkeypatch):
+    errors = _skill_referencing(tmp_path, monkeypatch, "Hand off to `/other-skill`.\n")
+    assert len(errors) == 1 and "link other-skill to its SKILL.md" in errors[0]
+
+
+def test_agent_routing_requires_links(tmp_path, monkeypatch):
+    monkeypatch.setattr(validate_claude_skills, "ROOT", tmp_path)
+    (tmp_path / "AGENTS.md").write_text("## Skill routing\n- Review with `retired-skill`.\n")
+    errors = _skill_referencing(tmp_path, monkeypatch, "")
+    assert len(errors) == 1 and "retired-skill" in errors[0]
+
+
+def test_nested_headings_stay_inside_a_handoff_until_a_peer_heading(tmp_path, monkeypatch):
+    body = (
+        "## Related Skills\n"
+        "### More choices\n"
+        "#### By category\n"
+        "Use `retired-skill`.\n"
+        "### Other tools\n"
+        "Use `another-skill`.\n"
+        "## Commands\n"
+        "Run `non-skill`.\n"
+    )
+    errors = _skill_referencing(tmp_path, monkeypatch, body)
+    assert len(errors) == 2
+    assert "retired-skill" in errors[0]
+    assert "another-skill" in errors[1]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected_errors"),
+    [
+        ("## Related Skills\n### Use `retired-skill`\n", 1),
+        ("## Related Skills ### \t\nUse `retired-skill`.\n", 1),
+        ("## Related Skills##\nUse `retired-skill`.\n", 0),
+    ],
+)
+def test_skill_handoff_checks_nested_heading_text_and_closing_hashes(
+    tmp_path, monkeypatch, body, expected_errors
+):
+    errors = _skill_referencing(tmp_path, monkeypatch, body)
+    assert len(errors) == expected_errors
+    assert all("link retired-skill to its SKILL.md" in error for error in errors)

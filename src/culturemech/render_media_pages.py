@@ -66,6 +66,7 @@ DEFAULT_YAML_DIR = REPO_ROOT / "data" / "merge_yaml" / "merged"
 DEFAULT_OUT_DIR = REPO_ROOT / "pages" / "media"
 DEFAULT_INDEX_DIR = REPO_ROOT / "pages"
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+TAXONMECH_IDS = Path(__file__).parent / "data/taxonmech_published_ids.txt"
 
 # CURIE → resolver URL templates. Anything not listed → no link.
 _CURIE_RESOLVERS = {
@@ -230,6 +231,38 @@ def cross_mech_ingredient_links(ing: dict | None) -> Markup:
     ).format(mim_url, cmm_url)
 
 
+def published_taxon_ids() -> frozenset[str]:
+    try:
+        lines = TAXONMECH_IDS.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return frozenset()
+    return frozenset(line for line in lines if line and not line.startswith("#"))
+
+
+def _taxon_link(organisms: object) -> Markup:
+    """Link the first published target, or offer a search using an organism name."""
+    if not isinstance(organisms, list) or not organisms:
+        return Markup("")
+    published = published_taxon_ids()
+    anchor = Markup(
+        '<a href="https://culturebotai.github.io/TaxonMech/pages/{}" rel="noreferrer">{}</a> &middot; '
+    )
+    label = ""
+    for org in organisms:
+        if not isinstance(org, dict):
+            continue
+        term = org.get("term")
+        identifier = term.get("id") if isinstance(term, dict) else None
+        if isinstance(identifier, str) and identifier in published:
+            return anchor.format("taxon.html?id=" + quote(identifier, safe=""), "TaxonMech")
+        name = org.get("preferred_term")
+        if not label and isinstance(name, str):
+            label = name.strip()
+    if label:
+        return anchor.format("browse.html?q=" + quote(label, safe=""), "Search TaxonMech")
+    return Markup("")
+
+
 def cross_mech_medium_links(medium: dict | None) -> Markup:
     """Return cross-Mech suite links for a medium record."""
     if not isinstance(medium, dict):
@@ -255,11 +288,10 @@ def cross_mech_medium_links(medium: dict | None) -> Markup:
     return Markup(
         '<a href="https://culturebotai.github.io/MediaIngredientMech/?q={}" rel="noreferrer">MediaIngredientMech</a> &middot; '
         '<a href="https://culturebotai.github.io/CommunityMech/browser.html?q={}" rel="noreferrer">CommunityMech</a> &middot; '
-        '<a href="https://culturebotai.github.io/TaxonMech/#q={}" rel="noreferrer">TaxonMech</a> &middot; '
-        '<a href="https://culturebotai.github.io/TraitMech/?q={}" rel="noreferrer">TraitMech</a> &middot; '
+        '{}<a href="https://culturebotai.github.io/TraitMech/?q={}" rel="noreferrer">TraitMech</a> &middot; '
         '<a href="https://culturebotai.github.io/HabitatMech/?q={}" rel="noreferrer">HabitatMech</a> &middot; '
         '<a href="https://culturebotai.github.io/CMMMech/pages/chemicals.html?q={}" rel="noreferrer">CMMMech</a>'
-    ).format(q_ing, q_med, q_org, q_org, q_med, q_ing)
+    ).format(q_ing, q_med, _taxon_link(orgs), q_org, q_med, q_ing)
 
 
 def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
@@ -317,6 +349,7 @@ def build_signature(templates_dir: Path = TEMPLATES_DIR) -> str:
     for path in (
         REPO_ROOT / "data/culturemech_id_registry.tsv",
         Path(__file__).parent / "data/community-record-links.json",
+        TAXONMECH_IDS,
     ):
         if path.is_file():
             h.update(path.read_bytes())

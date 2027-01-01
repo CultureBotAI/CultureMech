@@ -553,3 +553,25 @@ def test_a_gated_run_refuses_synonym_matching_instead_of_misreporting(aud, tmp_p
     assert "cannot be combined" in capsys.readouterr().err
     # The gate alone still works.
     assert aud.main([*argv, "--max-divergent", "5"]) == 0
+
+
+def test_inclusive_disagreement_counts_only_mismatched_rows_without_changing_gate(
+    aud, tmp_path, capsys
+):
+    sssom = _sssom(
+        tmp_path,
+        [(name, "skos:exactMatch", "CHEBI:1", name) for name in ("Single", "Split", "Neither")],
+    )
+    rows = [
+        {"preferred_term": name, "term": {"id": f"CHEBI:{cid}"}}
+        for name, ids in [("Single", "22"), ("Split", "112"), ("Neither", "23"), ("Other", "23")]
+        for cid in ids
+    ]
+    rows.append({"preferred_term": "Split"})
+    corpus = _corpus(tmp_path, [{"ingredients": rows}])
+    args = ["--normalized-dir", str(corpus), "--sssom", str(sssom), "--out", str(tmp_path / "out")]
+    assert aud.main([*args, "--max-divergent", "1", "--max-split", "3"]) == 0
+    output = capsys.readouterr().out
+    assert re.search(r"DIVERGENT\s+1 names \(2 rows\)", output)
+    assert "Disagreement including splits: 3 names (5 rows)" in output
+    assert aud.main([*args, "--max-divergent", "0"]) == 1

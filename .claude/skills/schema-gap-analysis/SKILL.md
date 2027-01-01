@@ -1,6 +1,6 @@
 ---
 name: schema-gap-analysis
-description: Lightweight linkml-validate-based check for CultureMech schema/data drift, classified along three axes (schema / instances / process). For the comprehensive audit (also scans pipeline/writers, emits TSV reports + re-runnable harness), use `audit-schema-gaps` instead.
+description: Lightweight linkml-validate-based check for CultureMech schema/data drift, classified along three axes (schema / instances / process). For the comprehensive audit (also scans pipeline/writers, emits TSV reports + re-runnable harness), hand off to [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md).
 category: quality
 requires_database: false
 requires_internet: false
@@ -38,10 +38,10 @@ https://github.com/CultureBotAI/culturebotai-claw/blob/main/.claude/skills/schem
 
 This file is the CultureMech-specific operational version. Every command below runs as-is.
 
-## When to use this skill vs. `audit-schema-gaps`
+## When to use this skill vs. [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md)
 
-- **`schema-gap-analysis`** (this skill): quick `linkml-validate` pass + error histogram + three-axis classification. ~5–10 min start to finish. Good for "did my recent commit break something?" or onboarding.
-- **`audit-schema-gaps`** (CultureMech's deeper skill): also scans `src/`/`scripts/` for writer/pipeline drift, uses the existing strict harness, and saves assessed findings through the same structured contract. Run when you suspect systemic drift or before a major release.
+- **[`schema-gap-analysis`](SKILL.md)** (this skill): quick `linkml-validate` pass + error histogram + three-axis classification. ~5–10 min start to finish. Good for "did my recent commit break something?" or onboarding.
+- **[`audit-schema-gaps`](../audit-schema-gaps/SKILL.md)** (CultureMech's deeper skill): also scans `src/`/`scripts/` for writer/pipeline drift, uses the existing strict harness, and saves assessed findings through the same structured contract. Run when you suspect systemic drift or before a major release.
 
 Same three-axis framework underneath; the deep version just covers more surface.
 
@@ -135,7 +135,7 @@ find data/merge_yaml/merged -name "*.yaml" -print0 \
 | 119 | `'concentration' is a required property` in `ingredients[]` | Schema or instance — needs inspection | If solid-medium ingredients legitimately lack `concentration`, relax schema to `recommended`. If a writer drops it, fix the writer. |
 | 28 | `Additional properties are not allowed ('reference_id')` + `'reference' is a required property` in `references[]` | Process | Rename emit: `reference_id` → `reference`. |
 
-Total: 2,943 errors across 4,289 records (2026-05-17). Same data, deeper audit is in `reports/` (run `/audit-schema-gaps` for that).
+Total: 2,943 errors across 4,289 records (2026-05-17). Same data, deeper audit is in `reports/` (run [`/audit-schema-gaps`](../audit-schema-gaps/SKILL.md) for that).
 
 ## Pointers
 

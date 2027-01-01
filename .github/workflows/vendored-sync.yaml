@@ -46,7 +46,7 @@ jobs:
           set -uo pipefail
           for attempt in 1 2 3; do
             status=0
-            bash scripts/check_vendored_sync.sh || status=$?
+            python3 -I scripts/check_changed_python.py --check-vendored || status=$?
             case "$status" in
               0)
                 exit 0
@@ -72,5 +72,5 @@ jobs:
               sleep 5
             fi
           done
-          echo "::error::governed files drifted from the pinned claw manifest, or claw could not be reached after 3 attempts" >&2
+          echo "::error::governed files or Python exclusions drifted, or claw could not be reached after 3 attempts" >&2
           exit 1

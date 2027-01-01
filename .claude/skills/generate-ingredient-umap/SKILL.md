@@ -134,5 +134,5 @@ The generator extracts CHEBI IDs from each ingredient using this priority:
 
 ## Related Skills
 
-- `match-kg-microbe` — matches CultureMech media (not ingredients) to KG-Microbe nodes
-- `cross-repo-sync` (culturebotai-claw) — sync MIM CHEBIs before regenerating (increases coverage)
+- [`match-kg-microbe`](../match-kg-microbe/SKILL.md) — matches CultureMech media (not ingredients) to KG-Microbe nodes
+- [`cross-repo-sync`](https://github.com/CultureBotAI/culturebotai-claw/blob/main/.claude/skills/cross-repo-sync/SKILL.md) (culturebotai-claw) — sync MIM CHEBIs before regenerating (increases coverage)

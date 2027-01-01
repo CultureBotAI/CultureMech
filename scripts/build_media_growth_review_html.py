@@ -146,6 +146,7 @@ body {{
   line-height: 1.45;
 }}
 a {{ color: var(--accent); }}
+header code {{ overflow-wrap: anywhere; }}
 header {{
   background: var(--panel);
   border-bottom: 1px solid var(--line);

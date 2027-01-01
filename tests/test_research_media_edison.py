@@ -12,6 +12,7 @@ to:
    misses;
 3. skip entries that resolve to nothing (without crashing the run).
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -57,13 +58,16 @@ def _make_recipe(category_dir: Path, name: str, recipe_id: str = "CultureMech:09
 
 def test_load_batch_targets_returns_candidate_lists(rme, tmp_path):
     batch = tmp_path / "edison_batch.json"
-    batch.write_text(json.dumps([
-        {"recipe_name": "alpha_medium",
-         "file_path": "bacterial/ALPHA_MEDIUM.yaml"},
-        {"recipe_name": "beta_medium"},                              # no file_path
-        {"file_path": "bacterial/GAMMA_MEDIUM.yaml"},                # no recipe_name
-        {},                                                          # empty entry, skipped
-    ]))
+    batch.write_text(
+        json.dumps(
+            [
+                {"recipe_name": "alpha_medium", "file_path": "bacterial/ALPHA_MEDIUM.yaml"},
+                {"recipe_name": "beta_medium"},  # no file_path
+                {"file_path": "bacterial/GAMMA_MEDIUM.yaml"},  # no recipe_name
+                {},  # empty entry, skipped
+            ]
+        )
+    )
     candidates = rme.load_batch_targets(batch)
     # 3 of 4 entries yield at least one candidate.
     assert len(candidates) == 3
@@ -95,9 +99,11 @@ def test_slug_for_uses_yaml_stem(rme, tmp_path):
     Output paths from research_media.py's DRC variant use the stem;
     keep parity so users can sort/find research outputs by recipe name.
     """
-    recipe = _make_recipe(tmp_path / "data" / "normalized_yaml" / "bacterial",
-                          "luria_bertani_lb_medium",
-                          recipe_id="CultureMech:009674")
+    recipe = _make_recipe(
+        tmp_path / "data" / "normalized_yaml" / "bacterial",
+        "luria_bertani_lb_medium",
+        recipe_id="CultureMech:009674",
+    )
     assert rme.slug_for(recipe) == "luria_bertani_lb_medium"
 
 
@@ -188,16 +194,16 @@ def test_partition_already_researched_preserves_order(rme, tmp_path):
 def test_partition_with_no_prior_runs_submits_everything(rme, tmp_path):
     data = tmp_path / "data"
     paths = [_make_recipe(data, f"medium_{i}") for i in range(3)]
-    to_submit, already = rme.partition_already_researched(paths, tmp_path / "research", "literature")
+    to_submit, already = rme.partition_already_researched(
+        paths, tmp_path / "research", "literature"
+    )
     assert len(to_submit) == 3
     assert already == []
 
 
 def _batch_of(tmp_path: Path, rel_paths: list[str]) -> Path:
     batch = tmp_path / "batch.json"
-    batch.write_text(json.dumps(
-        [{"recipe_name": Path(p).stem, "file_path": p} for p in rel_paths]
-    ))
+    batch.write_text(json.dumps([{"recipe_name": Path(p).stem, "file_path": p} for p in rel_paths]))
     return batch
 
 
@@ -214,10 +220,14 @@ _REAL = [
 def _submitted_slugs(capsys) -> list[str]:
     """Slugs the dry run reported it would submit."""
     out = capsys.readouterr().out
-    return [line.split("] ")[1].split(" -> ")[0].split("/")[-1].removesuffix(".yaml")
-            for line in out.splitlines() if line.startswith("[DRY RUN]")]
+    return [
+        line.split("] ")[1].split(" -> ")[0].split("/")[-1].removesuffix(".yaml")
+        for line in out.splitlines()
+        if line.startswith("[DRY RUN]")
+    ]
 
 
+@pytest.mark.corpus
 def test_limit_window_advances_instead_of_resubmitting(rme, tmp_path, capsys):
     """The #117 property: repeating `--limit 2` must walk forward.
 
@@ -242,6 +252,7 @@ def test_limit_window_advances_instead_of_resubmitting(rme, tmp_path, capsys):
     assert set(first).isdisjoint(second), f"re-submitted {set(first) & set(second)}"
 
 
+@pytest.mark.corpus
 def test_force_resubmits_already_researched(rme, tmp_path, capsys):
     out_dir = tmp_path / "research"
     batch = _batch_of(tmp_path, _REAL[:2])
@@ -261,6 +272,7 @@ def test_force_resubmits_already_researched(rme, tmp_path, capsys):
     assert set(_submitted_slugs(capsys)) == set(done)
 
 
+@pytest.mark.corpus
 def test_single_target_is_skipped_when_already_researched(rme, tmp_path, capsys):
     out_dir = tmp_path / "research"
     argv = ["--target", "tyl_medium", "--out-dir", str(out_dir), "--dry-run"]

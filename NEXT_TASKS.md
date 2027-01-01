@@ -228,10 +228,10 @@ recording so it is not re-attempted:
   (`audit_vendored_fleet.sh`) … retired on the CultureMech side." That retirement
   never happened. Verified today: `scripts/audit_vendored_fleet.sh` is present and
   still wired into CI at `.github/workflows/vendored-fleet-audit.yml:21`.
-- **This repo is the hub and therefore carries no `scripts/.vendored_canon_ref`
-  and no `check_vendored_sync.sh`** — both confirmed absent, and both correct to
-  be absent. The earlier idea that CultureMech gains a `.vendored_canon_ref` and
-  becomes a peer spoke is part of the superseded plan.
+- **Superseded.** The July hub arrangement described above predates the
+  switch to CLAW as the canonical source. CultureMech now records its
+  [current pin](scripts/.vendored_canon_ref) and verifies the corresponding
+  files with [the sync checker](scripts/check_vendored_sync.sh).
 
 Verified healthy state (2026-07-30): `vendored-fleet-audit` has run green nightly
 through 2026-07-30 (eight consecutive successes checked, 2026-07-23 onward), and

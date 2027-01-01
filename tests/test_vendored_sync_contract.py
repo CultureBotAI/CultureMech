@@ -72,7 +72,9 @@ def test_launcher_and_unfiltered_workflow_invoke_the_full_manifest_checker() -> 
     assert workflow["jobs"]["vendored-sync"]["timeout-minutes"] == 5
     assert "github.run_id" in concurrency["group"]
     assert concurrency["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}"
-    assert run.count("bash scripts/check_vendored_sync.sh || status=$?") == 1
+    assert (
+        run.count("python3 -I scripts/check_changed_python.py --check-vendored || status=$?") == 1
+    )
     assert "--repository" not in run
 
 
@@ -128,8 +130,8 @@ def test_workflow_retries_exit_one_but_not_exit_two(tmp_path: Path) -> None:
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     attempts = tmp_path / "attempts"
-    fake_bash = fake_bin / "bash"
-    fake_bash.write_text(
+    fake_python = fake_bin / "python3"
+    fake_python.write_text(
         "#!/bin/sh\n"
         "count=0\n"
         'if [ -f "$TEST_ATTEMPTS" ]; then count=$(cat "$TEST_ATTEMPTS"); fi\n'
@@ -138,11 +140,12 @@ def test_workflow_retries_exit_one_but_not_exit_two(tmp_path: Path) -> None:
         "  1,1,0:0) exit 1 ;;\n"
         "  1,1,0:1) exit 1 ;;\n"
         "  1,1,0:2) exit 0 ;;\n"
+        "  1,1,1:*) exit 1 ;;\n"
         "  2:0) exit 2 ;;\n"
         "  *) exit 99 ;;\n"
         "esac\n"
     )
-    fake_bash.chmod(0o755)
+    fake_python.chmod(0o755)
     fake_sleep = fake_bin / "sleep"
     fake_sleep.write_text("#!/bin/sh\nexit 0\n")
     fake_sleep.chmod(0o755)
@@ -161,6 +164,19 @@ def test_workflow_retries_exit_one_but_not_exit_two(tmp_path: Path) -> None:
         check=False,
     )
     assert retryable.returncode == 0, retryable.stdout + retryable.stderr
+    assert attempts.read_text() == "3"
+
+    attempts.unlink()
+    environment["TEST_CHECKER_SEQUENCE"] = "1,1,1"
+    drift = subprocess.run(
+        ["/bin/bash", "-c", _workflow_run_block()],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert drift.returncode == 1
     assert attempts.read_text() == "3"
 
     attempts.unlink()

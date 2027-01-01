@@ -152,8 +152,52 @@ def _display(path: Path) -> str:
         return str(path)
 
 
+HANDOFF_SECTION = re.compile(
+    r"^(?:skill routing|related(?: skills)?|cross-references|(?:.*\b)?hand[ -]?offs?)$", re.I
+)
+# A skill may be written as a command, `/skill-name`; the slash is not part of its name.
+SKILL_NAME = re.compile(r"`/?([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
+
+
+def handoff_errors(document: Path) -> list[str]:
+    """Check names even after their skill directories have disappeared."""
+    errors = []
+    handoff_level = None
+    fenced = False
+    for number, line in enumerate(document.read_text().splitlines(), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        if fenced:
+            continue
+        heading = re.match(r"^ {0,3}(#{1,6})(?:\s+|$)(.*)", line)
+        if heading:
+            level = len(heading[1])
+            if handoff_level is None or level <= handoff_level:
+                title = re.sub(r"[ \t]+#+[ \t]*$", "", heading[2]).strip()
+                handoff_level = level if HANDOFF_SECTION.fullmatch(title) else None
+                continue
+        if handoff_level is None and not re.search(r"\bhand[ -]?off to\b", line, re.I):
+            continue
+        for match in SKILL_NAME.finditer(line):
+            name = match[1]
+            link = re.match(r"\]\(([^)]+)\)", line[match.end() :])
+            prefix = f"{_display(document)}:{number}"
+            if not line[: match.start()].endswith("[") or not link:
+                errors.append(f"{prefix}: link {name} to its SKILL.md")
+                continue
+            target = link[1]
+            if target.startswith("https://"):
+                continue
+            root = ROOT / ".claude/skills" if document == ROOT / "AGENTS.md" else SKILLS_DIR
+            expected = root / name / "SKILL.md"
+            if (document.parent / target).resolve() != expected.resolve() or not expected.is_file():
+                errors.append(f"{prefix}: missing or mismatched skill link for {name}")
+    return errors
+
+
 def validate_skills() -> list[str]:
-    errors: list[str] = []
+    agents = ROOT / "AGENTS.md"
+    errors = handoff_errors(agents) if agents.is_file() else []
     loose_markdown = sorted(SKILLS_DIR.glob("*.md"))
     for path in loose_markdown:
         errors.append(f"{_display(path)}: use <skill>/SKILL.md layout")
@@ -180,6 +224,7 @@ def validate_skills() -> list[str]:
         if metadata.get("name") != directory.name:
             errors.append(f"{_display(skill_file)}: name must match directory {directory.name!r}")
 
+        errors.extend(handoff_errors(skill_file))
         for document in sorted(directory.rglob("*.md")):
             seen: set[str] = set()
             for match in LOCAL_REFERENCE.finditer(document.read_text()):
