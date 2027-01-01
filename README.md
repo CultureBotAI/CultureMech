@@ -11,7 +11,7 @@ browser exports, and static recipe pages.
 ## Corpus snapshot
 
 <!-- BEGIN GENERATED CORPUS STATS -->
-The tracked corpus currently contains **15,915 normalized records** and **6,325 merged records**.
+The tracked corpus currently contains **15,916 normalized records** and **6,325 merged records**.
 
 | Normalized category | Records |
 | --- | ---: |
@@ -20,8 +20,8 @@ The tracked corpus currently contains **15,915 normalized records** and **6,325 
 | bacterial | 14,333 |
 | fungal | 126 |
 | solutions | 0 |
-| specialized | 455 |
-| **Total normalized** | **15,915** |
+| specialized | 456 |
+| **Total normalized** | **15,916** |
 | **Total merged** | **6,325** |
 <!-- END GENERATED CORPUS STATS -->
 
