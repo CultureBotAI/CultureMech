@@ -1,5 +1,6 @@
 """Translate source amounts to CultureMech quantities, respecting their denominator."""
 
+from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal, Inexact, InvalidOperation, localcontext
 from html import unescape
 
@@ -18,6 +19,16 @@ _RATIOS = {
     "%v/v": "PERCENT_V_V",
     "%w/w": "PERCENT_W_W",
 }
+
+
+def unsupported_volume_fraction(quantity: Mapping) -> bool:
+    """Retain impossible legacy volume percentages only as source text (#855)."""
+    if quantity.get("unit") != "PERCENT_V_V":
+        return False
+    try:
+        return Decimal(str(quantity.get("value"))) > 100
+    except InvalidOperation:
+        return False
 
 
 def positive_batch_ml(value) -> Decimal | None:

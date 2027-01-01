@@ -43,6 +43,7 @@ from culturemech.ingredients.mim_label_index import (
     ResolutionSource,
     resolve_ingredient,
 )
+from culturemech.utils.volume_units import unsupported_volume_fraction
 from culturemech.validation.variant_ingredients import variant_ingredient_validation_results
 
 VARIANT_CONTEXT_FIELDS = (
@@ -412,7 +413,8 @@ def _occurrence_from_descriptor(
     label = label_value if isinstance(label_value, str) else ""
     decision = resolver(descriptor)
     concentration = descriptor.get("concentration")
-    if not isinstance(concentration, Mapping):
+    # The full source quantity remains in ingredient_json.
+    if not isinstance(concentration, Mapping) or unsupported_volume_fraction(concentration):
         concentration = {}
     coordinate = (recipe_id, component_field, component_index)
     if coordinate == JCM1503_HOLD:

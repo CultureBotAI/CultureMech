@@ -63,6 +63,7 @@ import yaml
 
 from culturemech import recipe_ingredients
 from culturemech.ingredients.mim_label_index import GroundingDecision, resolve_ingredient
+from culturemech.utils.volume_units import unsupported_volume_fraction
 
 try:
     import koza
@@ -1332,6 +1333,8 @@ def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset(
         if not isinstance(row, dict):
             continue
         quantity = row.get("concentration") or {}
+        if unsupported_volume_fraction(quantity):
+            quantity = {}
         identity = (
             str(
                 (row.get("term") or {}).get("id")
@@ -1351,6 +1354,8 @@ def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset(
         target, _minted = nested_solution_target(child, ancestors=ancestors)
         if target:
             dose = child.get("concentration") or {}
+            if unsupported_volume_fraction(dose):
+                dose = {}
             children.append(
                 (
                     target,
@@ -1507,6 +1512,8 @@ def _quantity(concentration: Any) -> tuple[list[dict], str | None, str | None]:
         qualifier["qualifier_value"] += f" ({basis})"
         # The arithmetic pair cannot carry a carrier/preparation-stage basis.
         # Preserve the qualified dose as text, never as a bare final concentration.
+        return [qualifier], None, None
+    if unsupported_volume_fraction(concentration):
         return [qualifier], None, None
     # The typed pair is for arithmetic, so it carries only a value that parses as
     # a number: 3,598 corpus rows say `variable`, `-`, or prose such as
