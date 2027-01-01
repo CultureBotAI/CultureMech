@@ -269,3 +269,22 @@ def test_browser_taxon_links_use_record_or_encoded_search(tmp_path):
         capture_output=True,
     )
     assert json.loads(result.stdout) == expected
+
+
+def test_colliding_source_stems_require_one_identifiable_entry():
+    template = render.make_env().get_template("_partials/provenance.html.j2")
+
+    def provenance(identifier, *sources):
+        return template.render(medium={"id": identifier, "merged_from": sources})
+
+    for number in ("000038", "000415"):
+        page = provenance(f"CultureMech:{number}", "2asw")
+        assert f'/normalized/{number}.html">2asw</a>' in page
+        assert "unresolved" not in page
+
+    assert "unresolved" in provenance("CultureMech:000001", "2asw")
+    assert "unresolved" in provenance("CultureMech:000038", "2asw", "2asw")
+    assert "unresolved" in provenance("CultureMech:004662", *["yeast_extract_mineral_medium"] * 2)
+    page = provenance("CultureMech:000038", "2asw", "not-a-record")
+    assert "/normalized/000038.html" in page
+    assert page.count("unresolved") == 1

@@ -172,9 +172,16 @@ def normalized_source_index() -> dict[str, str]:
     return {stem: next(iter(ids)) for stem, ids in candidates.items() if len(ids) == 1}
 
 
-def normalized_source(value: object) -> Markup:
+def normalized_source(value: object, medium: dict | None = None) -> Markup:
     text = str(value)
     identifier = normalized_source_index().get(text)
+    # The canonical ID identifies one contributor, but cannot distinguish
+    # two occurrences of the same stem in the provenance list.
+    if not identifier and medium and medium.get("merged_from", []).count(text) == 1:
+        canonical = medium.get("id")
+        path = normalized_records(REPO_ROOT).get(canonical)
+        if path and Path(path).stem == text:
+            identifier = canonical
     if identifier:
         return Markup('<a href="{}">{}</a> <span class="muted">({})</span>').format(
             reference_url(identifier), text, identifier
