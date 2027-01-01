@@ -85,3 +85,32 @@ def test_benzene_is_an_optional_substitution_only():
     assert _quantity(amount)[1:] == (None, None)
     assert "1.56 mg/mL" in change["notes"] and "20 mL/L" in change["notes"]
     assert change["evidence"][0]["reference"].endswith("DSMZ_Medium944a.pdf")
+
+
+@pytest.mark.parametrize(
+    "name, label, percent",
+    [("pm_argon75_n2o25", "#Ar", 75), ("pm_argon75_n2o25", "#N2O", 25), ("pm_n2o", "#N2O", 100)],
+)
+def test_atmosphere_has_no_dissolved_concentration(name, label, percent):
+    rows = record(name, "specialized")["ingredients"]
+    (gas,) = [row for row in rows if row["preferred_term"] == label]
+    assert gas["concentration"]["unit"] == "VARIABLE"
+    assert _quantity(gas["concentration"])[1:] == (None, None)
+    assert f"{percent}%" in gas["notes"] and "gas" in gas["notes"]
+    assert gas["evidence"][-1]["snippet"] == f"{label}\t{percent}\t%"
+    filename = {"pm_n2o": "PM_N2O", "pm_argon75_n2o25": "PM_argon75_N2O25"}[name]
+    merged = ROOT.parent / "merge_yaml" / "merged" / f"{filename}.yaml"
+    source = (
+        "https://bitbucket.org/berkeleylab/feba/src/"
+        "a4708ffce004aa46158885278fe5229edc79d2ef/metadata/media"
+    )
+    for doc in (record(name, "specialized"), yaml.safe_load(merged.read_bytes())):
+        (row,) = [item for item in doc["ingredients"] if item["preferred_term"] == label]
+        assert row == gas
+        assert row["evidence"][-1]["reference"] == source
+        assert doc["references"][-1]["reference"] == source
+        (event,) = [
+            e for e in doc["curation_history"] if e["action"] == "WITHHELD_GAS_CONCENTRATION"
+        ]
+        assert event["source"] == source
+        assert doc["sources"] == [{"database": "CultureBotHT", "database_id": doc["name"]}]
