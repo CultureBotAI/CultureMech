@@ -175,3 +175,29 @@ def test_record_link_helper_is_part_of_incremental_build_signature(tmp_path, mon
     before = render.build_signature()
     helper.write_text(helper.read_text() + "\n# Different verified-identity rules\n")
     assert render.build_signature() != before
+
+
+@pytest.mark.parametrize("page", ["umap.html", "umap_graph.html"])
+def test_historical_map_clicks_use_current_targets_or_browse_fallback(page):
+    import json
+    import shutil
+    import subprocess
+
+    from build_map_record_links import build_links
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to dispatch historical map clicks")
+    from culturemech.record_links import normalized_records
+
+    inventory = build_links(ROOT)
+    pages = {f"../pages/normalized/{key.split(':')[1]}.html" for key in normalized_records(ROOT)}
+    assert set(inventory["links"].values()) <= pages
+    assert (ROOT / "app/browser.html").is_file()
+    subprocess.run(
+        [node, "tests/test_map_clicks.js", ROOT / "app" / page],
+        cwd=ROOT,
+        input=json.dumps(inventory),
+        text=True,
+        check=True,
+    )
