@@ -78,8 +78,8 @@ composition:
     label: Baker's yeast
 - preferred_term: Penicillin
   concentration:
-    value: '995024.8756218905'
-    unit: G_PER_L
+    value: variable
+    unit: VARIABLE
   term:
     id: mediadive.compound:1666
     label: Penicillin
@@ -88,6 +88,16 @@ composition:
     label: penicillin
     confidence: 0.9
     match_type: corpus_consensus
+  notes: Source amount 1000000 U (activity). No mass concentration is established.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/3816
+    supports: SUPPORT
+    snippet: |-
+      "amount": 1000000,
+                      "unit": "U"
+    explanation: composition[5], Penicillin. MediaDive recipe order 6, compound 1666.
+      Activity units cannot establish grams per litre without potency and a verified
+      volume basis.
 - preferred_term: Distilled water
   concentration:
     value: '696.5174129353234'
@@ -151,6 +161,13 @@ curation_history:
   source: https://mediadive.dsmz.de/rest/solution/3816
   changes: 'composition[1].concentration: {"unit": "G_PER_L", "value": "4.97512"}
     -> {"unit": "G_PER_L", "value": "4.97512"} (evidence_only)'
+- timestamp: '2027-01-01T14:49:08.826102+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#798 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/3816
+  changes: composition[5] Penicillin from 995024.8756218905 G_PER_L to variable VARIABLE.
 ingredients:
 - preferred_term: See source for composition
   concentration:

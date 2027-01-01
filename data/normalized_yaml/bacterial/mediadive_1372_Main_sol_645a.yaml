@@ -6,11 +6,22 @@ term:
 composition:
 - preferred_term: Middlebrook 7H10 agar
   concentration:
-    value: '900'
-    unit: PERCENT_V_V
+    value: '0.9'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:1748
     label: Middlebrook 7H10 agar
+  notes: Source input 900 ml. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/1372
+    supports: SUPPORT
+    snippet: |-
+      "amount": 900,
+                      "unit": "ml"
+    explanation: composition[0], Middlebrook 7H10 agar. MediaDive recipe order 1,
+      compound 1748. The provider lists a 1000 mL batch. 900 ml / 1000 = 0.9 L of
+      input. No final-volume or receiving-medium concentration inferred.
 - preferred_term: OADC Enrichment
   concentration:
     value: '100'
@@ -61,6 +72,13 @@ curation_history:
   notes: Re-grounded 1 term reference(s) to the correct CHEBI (see reports/chebi_grounding_audit.md).
     Label-conditional fixes for pyridoxine/pyridoxamine, glycerol, MnSO4, Ca(NO3)2,
     selenate; casamino acids de-grounded (mixture, no single CHEBI).
+- timestamp: '2027-01-01T14:49:08.964872+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/1372
+  changes: composition[0] Middlebrook 7H10 agar from 900 PERCENT_V_V to 0.9 L.
 ingredients:
 - preferred_term: See source for composition
   concentration:
@@ -69,3 +87,8 @@ ingredients:
 data_quality_flags:
 - incomplete_composition
 category: bacterial
+references:
+- reference: https://mediadive.dsmz.de/rest/solution/1372
+  title: Main sol. 645a
+  notes: source_type=dataset, discovery_mode=existing_record_reference, accessed_on=2027-01-01,
+    response_sha256=a1a4d4002eee9daf24585fc39f8d283d331aa093cf9b426afc4c3065cfb2f02f

@@ -139,20 +139,34 @@ ingredients:
     label: 4-aminobenzoic acid
 - preferred_term: '#N2O'
   concentration:
-    value: '25'
-    unit: PERCENT_W_V
+    value: variable
+    unit: VARIABLE
   term:
     id: CHEBI:17045
     label: dinitrogen oxide
-  notes: Ontology enriched via CAS-RN lookup
+  notes: Ontology enriched via CAS-RN lookup. FEBA reports 25% in the gas atmosphere.
+    No mass/volume basis, dissolved concentration or partial pressure is established.
+  evidence:
+  - reference: https://bitbucket.org/berkeleylab/feba/src/a4708ffce004aa46158885278fe5229edc79d2ef/metadata/media
+    supports: SUPPORT
+    snippet: "#N2O\t25\t%"
+    explanation: FEBA metadata/media row 5229 and description at row 5220. Only a
+      percentage in the gas context is stated. Its physical basis is unspecified.
 - preferred_term: '#Ar'
   concentration:
-    value: '75'
-    unit: PERCENT_W_V
+    value: variable
+    unit: VARIABLE
   term:
     id: CHEBI:49474
     label: argon(0)
-  notes: Ontology enriched via CAS-RN lookup
+  notes: Ontology enriched via CAS-RN lookup. FEBA reports 75% in the gas atmosphere.
+    No mass/volume basis, dissolved concentration or partial pressure is established.
+  evidence:
+  - reference: https://bitbucket.org/berkeleylab/feba/src/a4708ffce004aa46158885278fe5229edc79d2ef/metadata/media
+    supports: SUPPORT
+    snippet: "#Ar\t75\t%"
+    explanation: FEBA metadata/media row 5230 and description at row 5220. Only a
+      percentage in the gas context is stated. Its physical basis is unspecified.
 description: Harwood UW defined media for growing RPal in presence of 75% argon and
   25% N2O
 notes: 'Source: FEBA media definitions'
@@ -160,7 +174,6 @@ category: specialized
 sources:
 - database: CultureBotHT
   database_id: PM argon75 N2O25
-  url: https://github.com/CultureBotAI/CultureBotHT
 curation_history:
 - timestamp: '2026-03-18T04:31:14.209283+00:00'
   curator: import_from_culturebotht.py
@@ -178,13 +191,26 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 2 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
-- timestamp: '2026-08-06T03:06:07.560760+00:00'
+- timestamp: '2027-01-01T23:25:49.281201+00:00'
+  curator: codex
+  action: WITHHELD_GAS_CONCENTRATION
+  notes: '#800 Preserved the reported gas percentages without inferring a dissolved
+    amount.'
+  source: https://bitbucket.org/berkeleylab/feba/src/a4708ffce004aa46158885278fe5229edc79d2ef/metadata/media
+  changes: 'Replaced PERCENT_W_V with VARIABLE for #N2O, #Ar.'
+- timestamp: '2027-01-01T23:25:49.434889+00:00'
   curator: merge_recipes.py
   action: MERGED_RECIPES
-  notes: merged 1 source recipe(s) on fingerprint 723f3ca3f27e7f79ebcc819dffe2295c9f60f86613655f97c0f5b5fc63ea9ff7
+  notes: merged 1 source recipe(s) on ingredient fingerprint a1741dcebc5ed4675fb9b7cee950eefb7300a07875a94ba2c3e0d9892481c9de;
+    formulation group 012d813eaff9770b704feb732c20233baf037f37b8226ac0c5dd5c01c3465737
   source: pm_argon75_n2o25.yaml
 data_quality_flags:
 - has_unmapped_ingredients
-merge_fingerprint: 723f3ca3f27e7f79ebcc819dffe2295c9f60f86613655f97c0f5b5fc63ea9ff7
+references:
+- reference: https://bitbucket.org/berkeleylab/feba/src/a4708ffce004aa46158885278fe5229edc79d2ef/metadata/media
+  title: Berkeley Lab FEBA media definitions
+  notes: source_type=dataset, discovery_mode=source_accession, accessed_on=2027-01-01,
+    metadata/media rows 5219–5230 (PM_argon75_N2O25)
+merge_fingerprint: a1741dcebc5ed4675fb9b7cee950eefb7300a07875a94ba2c3e0d9892481c9de
 merged_from:
 - pm_argon75_n2o25
