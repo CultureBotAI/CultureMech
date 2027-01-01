@@ -204,3 +204,47 @@ def test_historical_map_clicks_use_current_targets_or_browse_fallback(page):
         text=True,
         check=True,
     )
+
+
+def test_growth_coverage_counts_supported_records_separately_from_metrics(tmp_path, monkeypatch):
+    import json
+
+    import build_media_growth_review_html as report
+    import build_media_growth_review_manifest as manifest
+
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    support = [{"supports": "SUPPORT"}]
+    for name, organism in {
+        "direct": {"evidence": support},
+        "metric": {"growth_metrics": [{"evidence": support}]},
+        "unsupported": {"evidence": [{"supports": "REFUTE"}]},
+    }.items():
+        (corpus / f"{name}.yaml").write_text(
+            yaml.safe_dump({"id": name, "name": name, "target_organisms": [organism]})
+        )
+    monkeypatch.setattr(manifest, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(manifest, "YAML_ROOT", corpus)
+    monkeypatch.setattr(manifest, "OUT_DIR", tmp_path)
+    for key, name in [("TSV_OUT", "rows.tsv"), ("JSON_OUT", "rows.json"), ("MD_OUT", "summary.md")]:
+        monkeypatch.setattr(manifest, key, tmp_path / name)
+    manifest.write_outputs(manifest.iter_records({}))
+    rows = report.load_rows(manifest.TSV_OUT)
+    monkeypatch.setattr(report, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(report.subprocess, "check_output", lambda *a, **k: "a" * 40)
+    monkeypatch.setattr(
+        report.subprocess, "run", lambda *a, **k: type("Result", (), {"returncode": 0})()
+    )
+    html = report.build_report(rows, manifest.TSV_OUT)
+    assert (
+        "<strong>2</strong><span>Records covered by proposals or applied evidence (66.7%)" in html
+    )
+    assert "<strong>1</strong><span>Records with applied growth metrics" in html
+    assert "<strong>2</strong><span>Records with supported applied evidence" in html
+    assert "<th>Applied evidence</th><td>2</td>" in html
+    assert "<th>No review artifact in this build</th><td>1</td>" in html
+    displayed = json.loads(html.split("const rows = ", 1)[1].split(";\n", 1)[0])
+    assert {r["id"]: (r["growth_metrics"], r["support_evidence"]) for r in displayed} == {
+        "direct": (0, 1),
+        "metric": (1, 1),
+    }
