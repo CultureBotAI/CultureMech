@@ -206,13 +206,9 @@ Access at: `https://kg-hub.github.io/CultureMech/media_umap.html`
 
 ### Generation Time
 
-| Step | First Run | Cached |
-|------|-----------|--------|
-| Load embeddings | 90-120s | 5s |
-| Aggregate media | 20-30s | 20-30s |
-| UMAP reduction | 20-30s | 20-30s |
-| HTML generation | 5s | 5s |
-| **Total** | **2-3 min** | **1 min** |
+A cache hit reads the compressed source to verify its identity and checks the
+cached bytes before loading vectors. It skips TSV decompression and numeric
+parsing. Allow time for both files to be read, especially on network storage.
 
 ### File Sizes
 
@@ -221,10 +217,15 @@ Access at: `https://kg-hub.github.io/CultureMech/media_umap.html`
 
 ### Caching
 
-Embeddings are cached as pickle files in `.umap_cache/`:
-- `CHEBI_FOODON_mediadive.medium_NCBITaxon_embeddings.pkl`
+The loader uses `.umap_cache/graph-*.pkl` in a trusted local directory. It checks
+the SHA-256 of the compressed source and a checksum covering the parser version,
+prefix selection, source digest and serialized vectors. Old pickle files are
+ignored. These checks detect stale or damaged data. Only use caches you trust,
+since anyone who can replace a pickle can also replace its checksum.
 
-Cache is automatically used on subsequent runs. Use `--force-reload` to bypass.
+Keep the source available even on cache hits. Use `--force-reload` to reparse it.
+The loader replaces a cache only after the new file has been written successfully.
+A failed write leaves the previous file intact and the new vectors usable in memory.
 
 ## Technical Details
 

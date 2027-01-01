@@ -35,7 +35,7 @@ just gen-ingredient-umap-dry
 # Generate full visualization (takes ~2-5 min for embedding load + UMAP)
 just gen-ingredient-umap
 
-# Force cache reload (if embeddings changed)
+# Reparse the source even if the cache verifies
 just gen-ingredient-umap-force-reload
 
 # Open in browser
@@ -74,7 +74,7 @@ python scripts/generate_ingredient_umap.py \
 | `src/culturemech/visualization/ingredient_umap_generator.py` | `IngredientUMAPGenerator` class |
 | `src/culturemech/templates/ingredient_umap.html` | Jinja2 + D3.js template |
 | `app/ingredient_umap.html` | Generated output |
-| `.umap_cache/CHEBI_embeddings.pkl` | Pickle cache (auto-created, ~800MB) |
+| `.umap_cache/graph-*.pkl` | Local vector cache with source and payload checksums |
 
 ---
 
@@ -84,8 +84,10 @@ Auto-detected in this order:
 1. `data/embeddings/DeepWalkSkipGramEnsmallen_degreenorm_embedding_512_v2_2026-05-26_00_56_15.tsv.gz` (local, preferred)
 2. `../CommunityMech/CommunityMech/data/embeddings/...tsv.gz` (sibling repo fallback)
 
-First load parses the full 1.4M-node TSV and caches CHEBI-only nodes as pickle.
-Subsequent runs use the cache (fast).
+The first load parses the compressed TSV and caches CHEBI vectors. Subsequent runs
+check the source bytes, parser and prefix selection, and cached vector bytes before
+reuse. Keep the source available and use only a trusted local cache directory.
+See the [media UMAP guide](../../../docs/MEDIA_UMAP_GUIDE.md#caching).
 
 ---
 
@@ -128,7 +130,7 @@ The generator extracts CHEBI IDs from each ingredient using this priority:
 |-------|--------|
 | MIM sync added new CHEBI IDs to CultureMech | `just gen-ingredient-umap` |
 | New media records imported | `just gen-ingredient-umap` |
-| KG-Microbe embeddings updated (new release) | `just gen-ingredient-umap-force-reload` |
+| KG-Microbe embeddings updated (new release) | `just gen-ingredient-umap` |
 
 ---
 
