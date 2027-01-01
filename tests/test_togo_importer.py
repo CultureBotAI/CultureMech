@@ -54,9 +54,14 @@ def assembled_payload() -> dict:
     }
 
 
-def test_bare_millilitres_map_to_volume_per_litre() -> None:
-    assert importer()._parse_unit("ml") == "ML_PER_L"
-    assert importer()._parse_unit("ml/L") == "ML_PER_L"
+def test_absolute_volume_and_explicit_concentration_have_distinct_units() -> None:
+    reader = importer()
+    row = {"component_name": "Example", "volume": 3, "unit": "ml"}
+    assert reader._ingredient_from_item(row)["concentration"] == {"value": "0.003", "unit": "L"}
+    assert reader._ingredient_from_item({**row, "unit": "ml/L"})["concentration"] == {
+        "value": "3",
+        "unit": "ML_PER_L",
+    }
 
 
 def test_complete_local_batches_are_not_flattened() -> None:
@@ -205,7 +210,7 @@ def test_main_solution_sections_define_the_final_recipe_layer() -> None:
                     },
                 },
             ],
-            "concentration": {"value": "3", "unit": "ML_PER_L"},
+            "concentration": {"value": "0.003", "unit": "L"},
             "notes": (
                 "Defined in TOGO medium M2. Local TOGO stock formulation is represented "
                 "as an inline composition; it is not flattened into final-medium ingredients."
@@ -225,11 +230,16 @@ def test_microlitres_scale_the_number_and_preserve_the_volume_unit() -> None:
 
     reader = importer()
     item = {"component_name": "Example", "volume": "12.5", "unit": "ul"}
+    absolute = {"value": "0.0000125", "unit": "L"}
     expected = {"value": "0.0125", "unit": "ML_PER_L"}
     for spelling in ("ul", "μL", "µl"):
         entry = {**item, "unit": spelling}
-        assert reader._ingredient_from_item(entry)["concentration"] == expected
-        assert reader._solution_from_item(entry, {})["concentration"] == expected
+        assert reader._ingredient_from_item(entry)["concentration"] == absolute
+        assert reader._solution_from_item(entry, {})["concentration"] == absolute
+        assert (
+            reader._ingredient_from_item(entry, batch_volume_ml=Decimal(0))["concentration"]
+            == absolute
+        )
         batch = reader._ingredient_from_item(entry, batch_volume_ml=Decimal(250))
         assert batch["concentration"] == {"value": "0.05", "unit": "ML_PER_L"}
 
@@ -241,3 +251,45 @@ def test_microlitres_scale_the_number_and_preserve_the_volume_unit() -> None:
         allow_final_concentration=True,
     )
     assert final["concentration"] == expected
+
+
+def test_m2790_primary_basis_applies_only_to_its_own_section():
+    payload = {
+        "meta": {"gm": "http://togomedium.org/medium/M2790", "name": "Example"},
+        "components": [
+            {
+                "paragraph_index": 3,
+                "subcomponent_name": "",
+                "items": [
+                    {"component_name": "Sample", "volume": 200, "unit": "ul"},
+                    {"component_name": "Stock solution", "volume": 100, "unit": "ul"},
+                    {"component_name": "Fixed", "volume": 5, "unit": "mg/l"},
+                ],
+            },
+            {
+                "paragraph_index": 8,
+                "subcomponent_name": "main solution 2",
+                "items": [
+                    {"component_name": "Second", "volume": 10, "unit": "ml"},
+                ],
+            },
+        ],
+        "comments": [
+            {
+                "paragraph_index": 1,
+                "comment": "Example Media (MM) containing (per 100 ml) the listed additions. A stock solution contained (per 1 L) other ingredients.",
+            },
+            {"paragraph_index": 2, "comment": ""},
+            {
+                "paragraph_index": 7,
+                "comment": "The stock solution contained (per 500 ml) other ingredients.",
+            },
+        ],
+    }
+    result = importer()._convert_to_culturemech(payload)
+    assert [i["concentration"] for i in result["ingredients"]] == [
+        {"value": "2", "unit": "ML_PER_L"},
+        {"value": "5", "unit": "MG_PER_L"},
+        {"value": "0.01", "unit": "L"},
+    ]
+    assert result["solutions"][0]["concentration"] == {"value": "1", "unit": "ML_PER_L"}

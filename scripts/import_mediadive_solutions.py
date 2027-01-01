@@ -22,13 +22,14 @@ import re
 import sys
 from collections import Counter
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from culturemech.curate.curation_event import record_curation_event
-from culturemech.utils.volume_units import normalize_volume
+from culturemech.utils.volume_units import concentration, positive_batch_ml
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -36,35 +37,6 @@ logger = logging.getLogger(__name__)
 
 class MediaDiveSolutionImporter:
     """Import MediaDive API solutions into CultureMech SolutionDescriptor format."""
-
-    # Unit mapping from MediaDive to CultureMech schema
-    # Only includes units that exist in ConcentrationUnitEnum
-    UNIT_MAP = {
-        "g": "G_PER_L",
-        "g/l": "G_PER_L",
-        "mg": "MG_PER_L",
-        "mg/l": "MG_PER_L",
-        "mg/ml": "G_PER_L",  # mg/ml = g/L
-        "µg": "MICROG_PER_L",
-        "µg/l": "MICROG_PER_L",
-        "ug": "MICROG_PER_L",
-        "ug/l": "MICROG_PER_L",
-        "ml": "ML_PER_L",
-        "ml/L": "ML_PER_L",
-        "L": "L",
-        "M": "MOLAR",
-        "mM": "MILLIMOLAR",
-        "µM": "MICROMOLAR",
-        "μM": "MICROMOLAR",  # Different Unicode
-        "uM": "MICROMOLAR",
-        "%": "PERCENT_W_V",
-        "%(v/v)": "PERCENT_V_V",
-        "%(w/v)": "PERCENT_W_V",
-        # Special units that don't map cleanly - use VARIABLE
-        "Units": "VARIABLE",  # International Units (enzyme activity)
-        "piece": "VARIABLE",  # Counted items (e.g., tablets)
-        "drops": "VARIABLE",  # Imprecise volume measure
-    }
 
     def __init__(self, input_file: Path, output_dir: Path, dry_run: bool = False):
         self.input_file = Path(input_file)
@@ -109,58 +81,9 @@ class MediaDiveSolutionImporter:
             name = name[:100]
         return name
 
-    def _convert_unit(self, unit: str, volume_ml: float = 1000.0) -> str:
-        """
-        Convert MediaDive unit to CultureMech ConcentrationUnitEnum.
-
-        MediaDive units are per solution volume (e.g., "5g per 1000ml").
-        CultureMech units are normalized per liter.
-
-        Args:
-            unit: MediaDive unit string (e.g., "g", "mg", "ml")
-            volume_ml: Solution volume in mL (default 1000)
-
-        Returns:
-            CultureMech unit enum value
-        """
-        unit_clean = unit.strip() if unit else "g"
-
-        # Direct mapping if available
-        if unit_clean in self.UNIT_MAP:
-            self.stats["unit_conversions"][unit_clean] += 1
-            return self.UNIT_MAP[unit_clean]
-
-        # Default to G_PER_L
-        logger.warning(f"Unknown unit '{unit}', defaulting to G_PER_L")
-        self.stats["unit_conversions"]["unknown"] += 1
-        return "G_PER_L"
-
-    def _normalize_concentration(
-        self, amount: float, unit: str, volume_ml: float = 1000.0
-    ) -> float:
-        """
-        Normalize concentration to per-liter basis.
-
-        Args:
-            amount: Amount in solution
-            unit: Unit string
-            volume_ml: Solution volume in mL
-
-        Returns:
-            Normalized amount per liter
-        """
-        # Handle edge case of zero or invalid volume
-        if volume_ml <= 0:
-            logger.warning(f"Invalid volume {volume_ml} mL, using default 1000 mL")
-            volume_ml = 1000.0
-
-        # Convert to per-liter if solution volume != 1L
-        if volume_ml != 1000.0:
-            amount = amount * (1000.0 / volume_ml)
-
-        return amount
-
-    def _convert_ingredient(self, recipe_item: dict, solution_volume_ml: float) -> dict | None:
+    def _convert_ingredient(
+        self, recipe_item: dict, solution_volume_ml: Decimal | float | None
+    ) -> dict | None:
         """
         Convert MediaDive recipe item to CultureMech IngredientDescriptor.
 
@@ -193,28 +116,15 @@ class MediaDiveSolutionImporter:
         if not recipe_item.get("compound"):
             return None
 
-        # Normalize concentration if needed
-        amount = recipe_item.get("amount", 0)
-        unit = recipe_item.get("unit", "g")
-
-        # Use g_l if available (already normalized)
-        if recipe_item.get("g_l") is not None:
-            amount = recipe_item["g_l"]
-            unit = "g"
-        else:
-            # An explicit per-litre quantity already has its denominator.
-            if str(unit).casefold().replace(" ", "") not in {"ml/l", "ul/l", "μl/l"}:
-                amount = self._normalize_concentration(amount, unit, solution_volume_ml)
-            amount, unit = normalize_volume(amount, unit)
-
         ingredient = {"preferred_term": recipe_item["compound"]}
-
-        # Add concentration
-        if amount > 0:
-            ingredient["concentration"] = {
-                "value": str(amount),
-                "unit": self._convert_unit(unit, solution_volume_ml),
-            }
+        amount = recipe_item.get("g_l")
+        unit = "g/L"
+        if amount is None:
+            amount = recipe_item.get("amount")
+            unit = recipe_item.get("unit", "g")
+        if amount is not None and amount > 0:
+            ingredient["concentration"] = concentration(amount, unit, solution_volume_ml)
+            self.stats["unit_conversions"][unit] += 1
 
         # Add notes (condition)
         notes_parts = []
@@ -265,12 +175,7 @@ class MediaDiveSolutionImporter:
 
         solution_id = solution["id"]
         name = solution["name"]
-        volume_ml = solution.get("volume", 1000.0)
-
-        # Handle invalid volumes
-        if not volume_ml or volume_ml <= 0:
-            logger.warning(f"Solution {solution_id} has invalid volume {volume_ml}, using 1000 mL")
-            volume_ml = 1000.0
+        volume_ml = positive_batch_ml(solution.get("volume"))
 
         # Convert ingredients
         composition = []
@@ -300,7 +205,7 @@ class MediaDiveSolutionImporter:
                 descriptor["preparation_notes"] = steps_text
 
         # Add volume note if not standard 1L
-        if volume_ml != 1000.0:
+        if volume_ml is not None and volume_ml != 1000:
             volume_note = f"Original volume: {volume_ml} mL"
             if descriptor.get("preparation_notes"):
                 descriptor["preparation_notes"] += f"\n\n{volume_note}"

@@ -39,6 +39,7 @@ def small_payload() -> dict:
             {
                 "id": 1,
                 "name": "Main sol. J1",
+                "volume": 1000,
                 "recipe": [
                     {
                         "compound": "Salt",
@@ -158,7 +159,7 @@ def test_volume_units_survive_primary_ingredients_stock_additions_and_pdf_rows()
         {"value": "2", "unit": "ML_PER_L"}
     ]
     assert [i["concentration"] for i in importer._parse_api_composition("example")] == [
-        {"value": "0.25", "unit": "ML_PER_L"},
+        {"value": "0.00025", "unit": "L"},
         {"value": "0.6", "unit": "G_PER_L"},
     ]
     importer.compositions = {
@@ -185,3 +186,71 @@ def test_standalone_stock_volumes_keep_their_basis(tmp_path, unit, amount, expec
     item = reader._convert_ingredient({"compound": "Example", "unit": unit, "amount": amount}, 250)
     assert item["concentration"]["unit"] == "ML_PER_L"
     assert Decimal(item["concentration"]["value"]) == Decimal(expected)
+
+
+@pytest.mark.parametrize(
+    "medium_id, stock, amount, unit, batch, expected, expected_unit",
+    [
+        ("1494", True, 200, "µl", 200, 1, "ML_PER_L"),
+        ("465i", False, 100, "mg/l", 1000, 100, "MG_PER_L"),
+        ("J1248", False, 60, "&#956;l", 1059, 0.06 * 1000 / 1059, "ML_PER_L"),
+        ("1841", False, 160, "µl/L", 250, 0.16, "ML_PER_L"),
+    ],
+)
+def test_saved_primary_quantities(medium_id, stock, amount, unit, batch, expected, expected_unit):
+    item = (
+        {"solution_id": 1, "solution": "Example"}
+        if stock
+        else {"compound_id": 1, "compound": "Example"}
+    )
+    item.update(amount=amount, unit=unit)
+    reader = importer_for(
+        {"medium": {"id": medium_id}, "solutions": [{"volume": batch, "recipe": [item]}]}
+    )
+    rows = (
+        reader._parse_api_solutions(medium_id)
+        if stock
+        else reader._parse_api_composition(medium_id)
+    )
+    result = rows[0]["concentration"]
+    assert result["unit"] == expected_unit
+    assert float(result["value"]) == pytest.approx(expected, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    "sid,amount,unit,batch,expected,expected_unit",
+    [
+        (3071, 1, "mg/ml", 10, 1, "G_PER_L"),
+        (3074, 1, "mg/ml", 1, 1, "G_PER_L"),
+        (3083, 1, "mg/ml", 1, 1, "G_PER_L"),
+        (5384, 60, "&#956;l", 1059, 0.06 * 1000 / 1059, "ML_PER_L"),
+        (1, 60, "µl", None, 0.00006, "L"),
+        (2, 60, "µl", 0, 0.00006, "L"),
+        (3, 3, "mg/L", 250, 3, "MG_PER_L"),
+        (4, 60, "µl", "unknown", 0.00006, "L"),
+    ],
+)
+def test_saved_stock_quantities(tmp_path, sid, amount, unit, batch, expected, expected_unit):
+    from import_mediadive_solutions import MediaDiveSolutionImporter
+
+    source = tmp_path / "example.json"
+    source.write_text('{"data": []}')
+    reader = MediaDiveSolutionImporter(source, tmp_path, dry_run=True)
+    payload = {
+        "id": sid,
+        "name": "Example",
+        "recipe": [{"compound": "Example", "amount": amount, "unit": unit}],
+    }
+    if batch is not None:
+        payload["volume"] = batch
+    result = reader._convert_solution(payload)["composition"][0]["concentration"]
+    assert result["unit"] == expected_unit
+    assert float(result["value"]) == pytest.approx(expected, abs=1e-9)
+
+
+@pytest.mark.parametrize("unit", ["ï¿½l", "ml/aliquot"])
+def test_unresolved_volume_keeps_its_source_notation(unit):
+    item = {"compound_id": 1, "compound": "Example", "amount": 3, "unit": unit}
+    payload = {"medium": {"id": "test"}, "solutions": [{"volume": 250, "recipe": [item]}]}
+    quantity = importer_for(payload)._parse_api_composition("test")[0]["concentration"]
+    assert quantity == {"value": f"3 {unit}", "unit": "VARIABLE"}

@@ -100,7 +100,7 @@ def test_repair_restores_layers_flags_steps_and_provenance(repair_module) -> Non
         {
             "preferred_term": "Trace stock",
             "composition": [],
-            "concentration": {"value": "5", "unit": "ML_PER_L"},
+            "concentration": {"value": "0.005", "unit": "L"},
             "notes": "Defined in TOGO medium M9.",
         }
     ]

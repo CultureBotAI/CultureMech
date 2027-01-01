@@ -14,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from culturemech.utils.volume_units import normalize_volume
+from culturemech.utils.volume_units import concentration
 
 # Characters that render as nothing and so survive every visual review while
 # being a different string to every matcher. TOGO serves at least one component
@@ -289,9 +289,7 @@ class TogoImporter:
             if final_concentration is not None and allow_final_concentration:
                 ingredient = {
                     "preferred_term": clean_component_name(item.get("component_name")) or "Unknown",
-                    "concentration": self._concentration(
-                        final_concentration, item.get("conc_unit")
-                    ),
+                    "concentration": concentration(final_concentration, item.get("conc_unit")),
                 }
                 notes = self._item_notes(item)
                 if notes:
@@ -308,11 +306,9 @@ class TogoImporter:
                 ingredient["notes"] = notes
             return ingredient
 
-        if batch_volume_ml is not None and batch_volume_ml <= 0:
-            return None
         ingredient = {
             "preferred_term": clean_component_name(item.get("component_name")) or "Unknown",
-            "concentration": self._concentration(amount, item.get("unit"), batch_volume_ml),
+            "concentration": concentration(amount, item.get("unit"), batch_volume_ml),
         }
         notes = self._item_notes(item)
         if notes:
@@ -423,14 +419,12 @@ class TogoImporter:
                 and (next_index is None or int(row.get("paragraph_index") or 0) < next_index)
             ]
             source_amount = self._decimal(reference.get("volume")) or Decimal(0)
-            normalized_amount = source_amount * Decimal(1000) / total_batch_ml
+            dose = concentration(source_amount, "ml", total_batch_ml)
+            dose["value"] = self._format_decimal(Decimal(dose["value"]), places=3)
             solution = {
                 "preferred_term": self._solution_name(reference.get("component_name")),
                 "composition": composition,
-                "concentration": {
-                    "value": self._format_decimal(normalized_amount, places=3),
-                    "unit": "ML_PER_L",
-                },
+                "concentration": dose,
                 "notes": (
                     f"Source batch uses {self._format_decimal(source_amount)} ml in "
                     f"{self._format_decimal(total_batch_ml)} ml total; normalized to ml/L."
@@ -511,7 +505,9 @@ class TogoImporter:
                 composition.append(ingredient)
         return composition, nested_references
 
-    def _solution_from_item(self, item: dict, local_sections: dict[str, dict]) -> dict | None:
+    def _solution_from_item(
+        self, item: dict, local_sections: dict[str, dict], batch_volume_ml: Decimal | None = None
+    ) -> dict | None:
         """Convert a primary-recipe stock addition without flattening its contents."""
         # A concentration-only reagent such as 5 M NaOH is normally an adjustment
         # reagent named in preparation prose, not a quantified stock addition.
@@ -533,7 +529,7 @@ class TogoImporter:
             "composition": composition,
         }
         if amount is not None:
-            solution["concentration"] = self._concentration(amount, item.get("unit"))
+            solution["concentration"] = concentration(amount, item.get("unit"), batch_volume_ml)
 
         notes = []
         item_notes = self._item_notes(item)
@@ -562,6 +558,43 @@ class TogoImporter:
             solution["notes"] = " ".join(notes)
         return solution
 
+    @staticmethod
+    def _primary_batch_ml(medium: dict, section: dict) -> Decimal | None:
+        """Read an explicit medium basis from this section's preceding paragraph."""
+        index = section.get("paragraph_index")
+        if not isinstance(index, int):
+            return None
+        paragraphs = [
+            row
+            for row in medium.get("comments", [])
+            if isinstance(row, dict) and str(row.get("comment") or "").strip()
+        ]
+        # An intervening component section ends the scope of an earlier comment.
+        paragraphs.extend(medium.get("components", []))
+        preceding = (
+            row
+            for row in paragraphs
+            if isinstance(row, dict)
+            and isinstance(row.get("paragraph_index"), int)
+            and row["paragraph_index"] < index
+        )
+        paragraph = (
+            max(preceding, key=lambda row: row["paragraph_index"], default={}).get("comment") or ""
+        )
+        bases = {
+            Decimal(amount) * (1000 if unit.lower() == "l" else 1)
+            for amount, unit in re.findall(
+                r"\b(?:media|medium)(?:\s*\([^()]*\))?\s+(?:containing|contains|contained)\s+"
+                r"\(per\s+(\d+(?:\.\d+)?)\s*(ml|l)\)",
+                paragraph,
+                re.I,
+            )
+        }
+        if len(bases) == 1:
+            basis = bases.pop()
+            return basis if basis > 0 else None
+        return None
+
     def _extract_primary_components(self, medium: dict) -> tuple[list[dict], list[dict]] | None:
         """Extract final ingredients and stock additions from TOGO's primary layers.
 
@@ -585,6 +618,7 @@ class TogoImporter:
         solutions: list[dict] = []
         gas_keys: set[str] = set()
         for section in primary_sections:
+            batch_volume_ml = self._primary_batch_ml(medium, section)
             for item in section.get("items", []):
                 if not isinstance(item, dict):
                     continue
@@ -593,7 +627,7 @@ class TogoImporter:
                     name = self._solution_name(item.get("component_name"))
                     explicit_solution_name = bool(re.search(r"\bsolution\b", name, re.I))
                     if amount is not None or item.get("reference_media_id"):
-                        solution = self._solution_from_item(item, local_sections)
+                        solution = self._solution_from_item(item, local_sections, batch_volume_ml)
                         if solution is not None:
                             solutions.append(solution)
                         continue
@@ -604,6 +638,7 @@ class TogoImporter:
                 ingredient = self._ingredient_from_item(
                     item,
                     allow_unquantified=True,
+                    batch_volume_ml=batch_volume_ml,
                     allow_final_concentration=True,
                 )
                 if ingredient is not None:
@@ -687,54 +722,6 @@ class TogoImporter:
                 }
             ]
         )
-
-    def _concentration(
-        self, amount: Decimal, unit: str | None, batch_volume_ml: Decimal | None = None
-    ) -> dict[str, str]:
-        # Convert to the importer's mL convention before any local batch scaling.
-        amount, unit = normalize_volume(amount, unit or "")
-        unit = unit.casefold().replace(" ", "")
-        if batch_volume_ml is not None and unit in {"g", "mg", "ml", "l"}:
-            amount = amount * Decimal(1000) / batch_volume_ml
-            value = self._format_decimal(amount, places=9).rstrip("0").rstrip(".")
-        else:
-            value = self._format_decimal(amount)
-        return {"value": value, "unit": self._parse_unit(unit)}
-
-    def _parse_unit(self, unit_str: str) -> str:
-        """
-        Parse unit string to CultureMech enum value.
-
-        Args:
-            unit_str: Unit string from TOGO (e.g., "g/L", "mg/L")
-
-        Returns:
-            CultureMech ConcentrationUnitEnum value
-        """
-        unit_lower = unit_str.lower().replace(" ", "")
-
-        unit_map = {
-            "g": "G_PER_L",
-            "g/l": "G_PER_L",
-            "g/liter": "G_PER_L",
-            "mg": "MG_PER_L",
-            "mg/l": "MG_PER_L",
-            "mg/liter": "MG_PER_L",
-            "ml": "ML_PER_L",
-            "ml/l": "ML_PER_L",
-            "l": "L",
-            "μg/l": "MICROG_PER_L",
-            "ug/l": "MICROG_PER_L",
-            "m": "MOLAR",
-            "mm": "MILLIMOLAR",
-            "μm": "MICROMOLAR",
-            "um": "MICROMOLAR",
-            "%w/v": "PERCENT_W_V",
-            "%v/v": "PERCENT_V_V",
-            "%": "PERCENT_W_V",
-        }
-
-        return unit_map.get(unit_lower, "G_PER_L")
 
     def _extract_ph(self, medium: dict) -> dict:
         """
