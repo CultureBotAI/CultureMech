@@ -1,6 +1,7 @@
 """A compact, paged index of the public browser's recipe IDs and source catalogues."""
 
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -28,6 +29,12 @@ def write_tree_index(
             raise ValueError("Missing or blank recipe identifier in tree")
         if identifier in identifiers:
             raise ValueError(f"Duplicate recipe identifier in tree: {identifier}")
+        route = row.get("html_page")
+        match = (
+            re.fullmatch(r"normalized/([0-9]{6})\.html", route) if isinstance(route, str) else None
+        )
+        if not match or identifier != f"CultureMech:{match[1]}":
+            raise ValueError(f"Invalid html_page for recipe {identifier}")
         identifiers.add(identifier)
     for row in sorted(rows, key=lambda row: (row["name"].casefold(), row["id"])):
         identifier = row["id"]

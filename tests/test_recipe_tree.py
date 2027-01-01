@@ -92,3 +92,37 @@ def test_tree_trims_fallback_catalogue(tmp_path, source, expected):
     write_tree_index([row], tmp_path, {})
     categories = json.loads((tmp_path / "tree-groups.json").read_text())["categories"]
     assert [(c["id"], c["label"]) for c in categories] == [(expected, expected)]
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        "../000002.html",
+        "normalized/../000002.html",
+        "normalized/%2e%2e%2f000002.html",
+        "normalized/%3000002.html",
+        "normalized/000002.html?query",
+        "normalized/000002.html#target",
+        "/normalized/000002.html",
+        "https://example.invalid/normalized/000002.html",
+        "normalized\\000002.html",
+        "normalized/000002.html\n",
+        "normalized/000001.html",
+        None,
+    ],
+)
+def test_invalid_tree_route_preserves_the_previous_release(tmp_path, route):
+    exporter = BrowserExporter(tmp_path)
+    exporter.recipes = [
+        {"id": "CultureMech:000001", "name": "A"},
+        {"id": "CultureMech:000002", "name": "Z # ? % /"},
+    ]
+    rows = exporter.extract_browser_data()
+    assert rows[1]["html_page"] == "normalized/000002.html"
+    write_tree_index(rows, tmp_path, {})
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    rows[0]["name"] = "Changed"
+    rows[1]["html_page"] = route
+    with pytest.raises(ValueError, match="html_page"):
+        write_tree_index(rows, tmp_path, {})
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
