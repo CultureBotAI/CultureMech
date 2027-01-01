@@ -218,3 +218,26 @@ def test_main_solution_sections_define_the_final_recipe_layer() -> None:
 def test_importer_module_is_repo_local() -> None:
     module_path = Path(importlib.import_module("culturemech.import.togo_importer").__file__)
     assert module_path.name == "togo_importer.py"
+
+
+def test_microlitres_scale_the_number_and_preserve_the_volume_unit() -> None:
+    from decimal import Decimal
+
+    reader = importer()
+    item = {"component_name": "Example", "volume": "12.5", "unit": "ul"}
+    expected = {"value": "0.0125", "unit": "ML_PER_L"}
+    for spelling in ("ul", "μL", "µl"):
+        entry = {**item, "unit": spelling}
+        assert reader._ingredient_from_item(entry)["concentration"] == expected
+        assert reader._solution_from_item(entry, {})["concentration"] == expected
+        batch = reader._ingredient_from_item(entry, batch_volume_ml=Decimal(250))
+        assert batch["concentration"] == {"value": "0.05", "unit": "ML_PER_L"}
+
+    per_litre = reader._ingredient_from_item({**item, "unit": "uL/L"}, batch_volume_ml=Decimal(250))
+    assert per_litre["concentration"] == expected
+    final = reader._ingredient_from_item(
+        {"component_name": "Example", "conc_unit": "µL/L", "conc_value": "12.5"},
+        allow_unquantified=True,
+        allow_final_concentration=True,
+    )
+    assert final["concentration"] == expected

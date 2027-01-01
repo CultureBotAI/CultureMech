@@ -28,6 +28,8 @@ from pathlib import Path
 
 import yaml
 
+from culturemech.utils.volume_units import normalize_volume
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -421,13 +423,14 @@ class MediaDiveImporter:
                 if isinstance(conc_value, (int, float)):
                     conc_value = str(conc_value)
 
-                unit = comp_item["unit"]
+                conc_value, unit = normalize_volume(conc_value, comp_item["unit"])
 
                 # Map unit to CultureMech enums
                 unit_map = {
                     "g/L": "G_PER_L",
                     "mg/L": "MG_PER_L",
                     "ml/L": "ML_PER_L",
+                    "L": "L",
                     "µg/L": "UG_PER_L",
                     "μg/L": "UG_PER_L",  # Alternative unicode
                     "mM": "MM",
@@ -442,7 +445,7 @@ class MediaDiveImporter:
                 }
                 standard_unit = unit_map.get(unit, "G_PER_L")
 
-                ing_desc["concentration"] = {"value": conc_value, "unit": standard_unit}
+                ing_desc["concentration"] = {"value": str(conc_value), "unit": standard_unit}
 
             # Add role as notes if available (from medium_* files)
             if comp_item.get("role"):
@@ -521,9 +524,10 @@ class MediaDiveImporter:
             if item.get("g_l") is not None:
                 ingredient["concentration"] = {"value": str(item["g_l"]), "unit": "G_PER_L"}
             elif item.get("amount") is not None:
+                amount, unit = normalize_volume(item["amount"], item.get("unit", "g"))
                 ingredient["concentration"] = {
-                    "value": str(item["amount"]),
-                    "unit": self._normalize_unit(item.get("unit", "g")),
+                    "value": str(amount),
+                    "unit": self._normalize_unit(unit),
                 }
 
             if item.get("optional", 0) == 1:
@@ -609,9 +613,10 @@ class MediaDiveImporter:
                     "label": str(item.get("solution") or solution["preferred_term"]),
                 }
             if item.get("amount") is not None:
+                amount, unit = normalize_volume(item["amount"], item.get("unit", "ml"))
                 solution["concentration"] = {
-                    "value": str(item["amount"]),
-                    "unit": self._normalize_unit(item.get("unit", "ml")),
+                    "value": str(amount),
+                    "unit": self._normalize_unit(unit),
                 }
             attribute = str(item.get("attribute") or "").strip()
             if attribute:
@@ -641,6 +646,7 @@ class MediaDiveImporter:
             "μg/L": "MICROG_PER_L",
             "ml": "ML_PER_L",
             "ml/L": "ML_PER_L",
+            "L": "L",
             "mM": "MILLIMOLAR",
             "µM": "MICROMOLAR",
             "μM": "MICROMOLAR",

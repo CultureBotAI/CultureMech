@@ -14,6 +14,8 @@ from typing import Any
 
 import yaml
 
+from culturemech.utils.volume_units import normalize_volume
+
 # Characters that render as nothing and so survive every visual review while
 # being a different string to every matcher. TOGO serves at least one component
 # name containing a discretionary hyphen — `Trace metals 'Gaffron\xad+Se'`
@@ -287,10 +289,9 @@ class TogoImporter:
             if final_concentration is not None and allow_final_concentration:
                 ingredient = {
                     "preferred_term": clean_component_name(item.get("component_name")) or "Unknown",
-                    "concentration": {
-                        "value": self._format_decimal(final_concentration),
-                        "unit": self._parse_unit(str(item.get("conc_unit") or "")),
-                    },
+                    "concentration": self._concentration(
+                        final_concentration, item.get("conc_unit")
+                    ),
                 }
                 notes = self._item_notes(item)
                 if notes:
@@ -307,31 +308,11 @@ class TogoImporter:
                 ingredient["notes"] = notes
             return ingredient
 
-        unit = str(item.get("unit") or "")
-        concentration_unit = self._parse_unit(unit)
-        normalized_from_batch = False
-        if batch_volume_ml is not None and unit.casefold().replace(" ", "") in {
-            "g",
-            "mg",
-            "ml",
-            "l",
-        }:
-            if batch_volume_ml <= 0:
-                return None
-            amount = amount * Decimal(1000) / batch_volume_ml
-            normalized_from_batch = True
-
-        if normalized_from_batch:
-            amount_text = self._format_decimal(amount, places=9).rstrip("0").rstrip(".")
-        else:
-            amount_text = self._format_decimal(amount)
-
+        if batch_volume_ml is not None and batch_volume_ml <= 0:
+            return None
         ingredient = {
             "preferred_term": clean_component_name(item.get("component_name")) or "Unknown",
-            "concentration": {
-                "value": amount_text,
-                "unit": concentration_unit,
-            },
+            "concentration": self._concentration(amount, item.get("unit"), batch_volume_ml),
         }
         notes = self._item_notes(item)
         if notes:
@@ -552,10 +533,7 @@ class TogoImporter:
             "composition": composition,
         }
         if amount is not None:
-            solution["concentration"] = {
-                "value": self._format_decimal(amount),
-                "unit": self._parse_unit(str(item.get("unit") or "")),
-            }
+            solution["concentration"] = self._concentration(amount, item.get("unit"))
 
         notes = []
         item_notes = self._item_notes(item)
@@ -709,6 +687,19 @@ class TogoImporter:
                 }
             ]
         )
+
+    def _concentration(
+        self, amount: Decimal, unit: str | None, batch_volume_ml: Decimal | None = None
+    ) -> dict[str, str]:
+        # Convert to the importer's mL convention before any local batch scaling.
+        amount, unit = normalize_volume(amount, unit or "")
+        unit = unit.casefold().replace(" ", "")
+        if batch_volume_ml is not None and unit in {"g", "mg", "ml", "l"}:
+            amount = amount * Decimal(1000) / batch_volume_ml
+            value = self._format_decimal(amount, places=9).rstrip("0").rstrip(".")
+        else:
+            value = self._format_decimal(amount)
+        return {"value": value, "unit": self._parse_unit(unit)}
 
     def _parse_unit(self, unit_str: str) -> str:
         """

@@ -137,3 +137,51 @@ def test_migration_is_guarded_and_idempotent(monkeypatch):
     wrong["ingredients"][1]["concentration"]["value"] = "8"
     with pytest.raises(ValueError, match="expected merged blank value 7"):
         migration.repair_document(wrong, small_payload(), "J1")
+
+
+def test_volume_units_survive_primary_ingredients_stock_additions_and_pdf_rows():
+    row = {"compound_id": 8, "compound": "Example", "amount": 250, "unit": "μl"}
+    payload = {
+        "medium": {"id": "example"},
+        "solutions": [
+            {
+                "recipe": [
+                    row,
+                    {"solution_id": 12, "solution": "Test stock", "amount": 2, "unit": "ml/l"},
+                    {**row, "amount": 3, "unit": "mL", "g_l": 0.6},
+                ]
+            }
+        ],
+    }
+    importer = importer_for(payload)
+    assert [s["concentration"] for s in importer._parse_api_solutions("example")] == [
+        {"value": "2", "unit": "ML_PER_L"}
+    ]
+    assert [i["concentration"] for i in importer._parse_api_composition("example")] == [
+        {"value": "0.25", "unit": "ML_PER_L"},
+        {"value": "0.6", "unit": "G_PER_L"},
+    ]
+    importer.compositions = {
+        "pdf": {"composition": [{"name": "Example", "concentration": "1", "unit": "l"}]}
+    }
+    assert importer._parse_composition_ingredients("pdf")[0]["concentration"] == {
+        "value": "1",
+        "unit": "L",
+    }
+
+
+@pytest.mark.parametrize(
+    "unit,amount,expected",
+    [("µl/L", 160, "0.16"), ("mL", 1, "4"), ("ml/l", 1, "1"), ("μl", 250, "1")],
+)
+def test_standalone_stock_volumes_keep_their_basis(tmp_path, unit, amount, expected):
+    from decimal import Decimal
+
+    from import_mediadive_solutions import MediaDiveSolutionImporter
+
+    source = tmp_path / "source.json"
+    source.write_text('{"data": []}')
+    reader = MediaDiveSolutionImporter(source, tmp_path, dry_run=True)
+    item = reader._convert_ingredient({"compound": "Example", "unit": unit, "amount": amount}, 250)
+    assert item["concentration"]["unit"] == "ML_PER_L"
+    assert Decimal(item["concentration"]["value"]) == Decimal(expected)
