@@ -9,11 +9,11 @@ Input:
 - data/raw/mediadive_api/mediadive_api_solutions.json (5,399 solutions)
 
 Output:
-- data/normalized_yaml/solutions/mediadive/*.yaml (individual solution files)
-- data/normalized_yaml/solutions/mediadive_index.json (lookup index)
+- <output>/*.yaml (individual solution files)
+- <output-parent>/mediadive_solution_index.json (lookup index)
 
 Usage:
-    python scripts/import_mediadive_solutions.py [--limit N] [--dry-run]
+    python scripts/import_mediadive_solutions.py --output DIR [--limit N] [--dry-run]
 """
 
 import json
@@ -416,10 +416,7 @@ def main():
         help="Input MediaDive solutions JSON file",
     )
     parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path("data/normalized_yaml/solutions/mediadive"),
-        help="Output directory for solution YAML files",
+        "--output", type=Path, required=True, help="Output directory for solution YAML files"
     )
     parser.add_argument(
         "--limit", type=int, help="Limit number of solutions to import (for testing)"

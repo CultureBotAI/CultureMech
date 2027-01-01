@@ -164,6 +164,8 @@ def generate_category_indexes(recipe_dir: Path, output_dir: Path) -> dict[str, d
         print(f"  Processing {category}...")
 
         recipes = sorted(category_dir.glob("*.yaml"))
+        if not recipes:
+            continue
 
         category_index = {
             "generated": datetime.now(timezone.utc).isoformat(),

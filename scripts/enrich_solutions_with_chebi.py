@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import yaml
+from mediadive_solution_files import mediadive_solution_files
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -45,11 +46,11 @@ def load_chebi_labels(nodes_file: Path) -> dict:
     with open(nodes_file) as f:
         next(f)  # Skip header
         for line in f:
-            parts = line.strip().split('\t')
+            parts = line.strip().split("\t")
             if len(parts) < 3:
                 continue
             node_id = parts[0]
-            if node_id.startswith('CHEBI:'):
+            if node_id.startswith("CHEBI:"):
                 label = parts[2] if len(parts) > 2 else ""
                 chebi_labels[node_id] = label.strip()
 
@@ -58,10 +59,7 @@ def load_chebi_labels(nodes_file: Path) -> dict:
 
 
 def enrich_solution_yaml(
-    yaml_path: Path,
-    compound_mapping: dict,
-    chebi_labels: dict,
-    dry_run: bool = False
+    yaml_path: Path, compound_mapping: dict, chebi_labels: dict, dry_run: bool = False
 ) -> tuple[int, int]:
     """
     Enrich a single solution YAML with CHEBI terms.
@@ -72,16 +70,16 @@ def enrich_solution_yaml(
     with open(yaml_path) as f:
         data = yaml.safe_load(f)
 
-    composition = data.get('composition', [])
+    composition = data.get("composition", [])
     num_enriched = 0
     num_total = len(composition)
 
     for item in composition:
         # Get compound ID
-        term = item.get('term', {})
-        compound_id = term.get('id', '')
+        term = item.get("term", {})
+        compound_id = term.get("id", "")
 
-        if not compound_id.startswith('mediadive.compound:'):
+        if not compound_id.startswith("mediadive.compound:"):
             continue
 
         # Check if mapping exists
@@ -90,17 +88,17 @@ def enrich_solution_yaml(
 
         # Get CHEBI mapping
         mapping = compound_mapping[compound_id]
-        chebi_id = mapping['chebi_id']
-        confidence = mapping['confidence']
-        match_type = mapping['match_type']
+        chebi_id = mapping["chebi_id"]
+        confidence = mapping["confidence"]
+        match_type = mapping["match_type"]
 
         # Add chebi_term field
-        if 'chebi_term' not in item:  # Only add if not already present
-            item['chebi_term'] = {
-                'id': chebi_id,
-                'label': chebi_labels.get(chebi_id, ''),
-                'confidence': confidence,
-                'match_type': match_type
+        if "chebi_term" not in item:  # Only add if not already present
+            item["chebi_term"] = {
+                "id": chebi_id,
+                "label": chebi_labels.get(chebi_id, ""),
+                "confidence": confidence,
+                "match_type": match_type,
             }
             num_enriched += 1
 
@@ -113,17 +111,14 @@ def enrich_solution_yaml(
             notes=f"added chebi_term to {num_enriched}/{num_total} composition entries",
         )
     if not dry_run and num_enriched > 0:
-        with open(yaml_path, 'w') as f:
+        with open(yaml_path, "w") as f:
             yaml.dump(data, f, default_flow_style=False, sort_keys=False, allow_unicode=True)
 
     return num_enriched, num_total
 
 
 def enrich_all_solutions(
-    solutions_dir: Path,
-    compound_mapping: dict,
-    chebi_labels: dict,
-    dry_run: bool = False
+    solutions_dir: Path, compound_mapping: dict, chebi_labels: dict, dry_run: bool = False
 ) -> dict:
     """
     Enrich all solution YAML files.
@@ -132,14 +127,14 @@ def enrich_all_solutions(
         Statistics dictionary
     """
     stats = {
-        'files_processed': 0,
-        'files_enriched': 0,
-        'items_enriched': 0,
-        'items_total': 0,
-        'match_type_counts': {}
+        "files_processed": 0,
+        "files_enriched": 0,
+        "items_enriched": 0,
+        "items_total": 0,
+        "match_type_counts": {},
     }
 
-    solution_yamls = sorted(solutions_dir.glob("*.yaml"))
+    solution_yamls = mediadive_solution_files(solutions_dir)
 
     for yaml_path in tqdm(solution_yamls, desc="Enriching solutions"):
         try:
@@ -147,12 +142,12 @@ def enrich_all_solutions(
                 yaml_path, compound_mapping, chebi_labels, dry_run
             )
 
-            stats['files_processed'] += 1
+            stats["files_processed"] += 1
             if num_enriched > 0:
-                stats['files_enriched'] += 1
+                stats["files_enriched"] += 1
 
-            stats['items_enriched'] += num_enriched
-            stats['items_total'] += num_total
+            stats["items_enriched"] += num_enriched
+            stats["items_total"] += num_total
 
         except Exception as e:
             print(f"⚠ Error processing {yaml_path.name}: {e}")
@@ -160,8 +155,8 @@ def enrich_all_solutions(
 
     # Count match types
     for mapping in compound_mapping.values():
-        match_type = mapping['match_type']
-        stats['match_type_counts'][match_type] = stats['match_type_counts'].get(match_type, 0) + 1
+        match_type = mapping["match_type"]
+        stats["match_type_counts"][match_type] = stats["match_type_counts"].get(match_type, 0) + 1
 
     return stats
 
@@ -169,17 +164,17 @@ def enrich_all_solutions(
 def main():
     import argparse
 
-    parser = argparse.ArgumentParser(
-        description="Enrich solution YAML files with CHEBI terms"
+    parser = argparse.ArgumentParser(description="Enrich solution YAML files with CHEBI terms")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--apply", dest="dry_run", action="store_false", help="Write the proposed enrichments"
     )
-    parser.add_argument(
-        '--dry-run', action='store_true',
-        help="Show what would be enriched without modifying files"
-    )
+    mode.add_argument("--dry-run", action="store_true", help="Preview changes (default)")
+    parser.set_defaults(dry_run=True)
     args = parser.parse_args()
 
     # Paths
-    solutions_dir = Path("data/normalized_yaml/solutions/mediadive")
+    solutions_dir = Path("data/normalized_yaml")
     mapping_path = Path("data/compound_to_chebi_mapping_enhanced.json")
     nodes_file = Path("data/kgm/merged-kg_nodes.tsv")
 
@@ -202,19 +197,21 @@ def main():
     print(f"Files processed: {stats['files_processed']:,}")
     print(f"Files enriched: {stats['files_enriched']:,}")
     print(f"Composition items enriched: {stats['items_enriched']:,} / {stats['items_total']:,}")
-    enrichment_pct = (stats['items_enriched'] / stats['items_total'] * 100) if stats['items_total'] > 0 else 0
+    enrichment_pct = (
+        (stats["items_enriched"] / stats["items_total"] * 100) if stats["items_total"] > 0 else 0
+    )
     print(f"Enrichment coverage: {enrichment_pct:.1f}%")
 
-    print(f"\nMatch type distribution:")
-    for match_type, count in sorted(stats['match_type_counts'].items(), key=lambda x: -x[1]):
+    print("\nMatch type distribution:")
+    for match_type, count in sorted(stats["match_type_counts"].items(), key=lambda x: -x[1]):
         pct = (count / len(compound_mapping) * 100) if compound_mapping else 0
         print(f"  {match_type:30s}: {count:4d} ({pct:5.1f}%)")
 
     if args.dry_run:
-        print(f"\n⚠ DRY RUN - No files were modified")
-        print(f"Run without --dry-run to apply changes")
+        print("\n⚠ DRY RUN - No files were modified")
+        print("Run with --apply to apply changes")
     else:
-        print(f"\n✓ Solution YAML files enriched with CHEBI terms")
+        print("\n✓ Solution YAML files enriched with CHEBI terms")
 
 
 if __name__ == "__main__":
