@@ -210,25 +210,28 @@ def safe_mermaid(value: str) -> Markup:
     return Markup('<pre class="mermaid">\n') + escape(s) + Markup("\n</pre>")
 
 
-def cross_mech_ingredient_links(ing: dict | None) -> Markup:
-    """Return cross-Mech links for an ingredient entry."""
+def _ingredient_search_links(ing: dict | None) -> Markup:
+    """Search by ingredient name in both the overview and ingredient rows."""
     if not isinstance(ing, dict):
         return Markup("")
     name = str(ing.get("preferred_term") or "").strip()
-    term_id = str((ing.get("term") or {}).get("id") or "").strip()
-    if any(c in name for c in "<>\"'") or any(c in term_id for c in "<>\"'"):
+    if not name or any(c in name for c in "<>\"'"):
         return Markup("")
-    query_text = name or term_id
-    if not query_text:
-        return Markup("")
-    q = quote(query_text, safe="")
-    mim_url = f"https://culturebotai.github.io/MediaIngredientMech/?q={q}"
-    cmm_url = f"https://culturebotai.github.io/CMMMech/pages/chemicals.html?q={q}"
+    q = quote(name, safe="")
     return Markup(
-        '<div class="cross-mech small muted">Cross-Mech: '
-        '<a href="{}" rel="noreferrer">MediaIngredientMech</a> &middot; '
-        '<a href="{}" rel="noreferrer">CMMMech</a></div>'
-    ).format(mim_url, cmm_url)
+        '<a href="https://culturebotai.github.io/MediaIngredientMech/browser.html?q={0}" '
+        'rel="noreferrer">Search MediaIngredientMech</a> &middot; '
+        '<a href="https://culturebotai.github.io/CMMMech/pages/browse.html?q={0}" '
+        'rel="noreferrer">Search CMMMech</a>'
+    ).format(q)
+
+
+def cross_mech_ingredient_links(ing: dict | None) -> Markup:
+    """Return cross-Mech links for an ingredient entry."""
+    links = _ingredient_search_links(ing)
+    if not links:
+        return Markup("")
+    return Markup('<div class="cross-mech small muted">Cross-Mech: {}</div>').format(links)
 
 
 def published_taxon_ids() -> frozenset[str]:
@@ -245,7 +248,7 @@ def _taxon_link(organisms: object) -> Markup:
         return Markup("")
     published = published_taxon_ids()
     anchor = Markup(
-        '<a href="https://culturebotai.github.io/TaxonMech/pages/{}" rel="noreferrer">{}</a> &middot; '
+        '<a href="https://culturebotai.github.io/TaxonMech/pages/{}" rel="noreferrer">{}</a>'
     )
     label = ""
     for org in organisms:
@@ -270,28 +273,10 @@ def cross_mech_medium_links(medium: dict | None) -> Markup:
     mname = str(medium.get("name") or medium.get("preferred_term") or "").strip()
     if not mname or any(c in mname for c in "<>\"'"):
         return Markup("")
-    orgs = medium.get("target_organisms") or []
-    first_org = ""
-    if isinstance(orgs, list) and orgs and isinstance(orgs[0], dict):
-        cand = str(orgs[0].get("preferred_term") or "").strip()
-        if cand and not any(c in cand for c in "<>\"'"):
-            first_org = cand
     ings = medium.get("ingredients") or medium.get("composition") or []
-    first_ing = ""
-    if isinstance(ings, list) and ings and isinstance(ings[0], dict):
-        cand = str(ings[0].get("preferred_term") or "").strip()
-        if cand and not any(c in cand for c in "<>\"'"):
-            first_ing = cand
-    q_med = quote(mname, safe="")
-    q_ing = quote(first_ing or mname, safe="")
-    q_org = quote(first_org or mname, safe="")
-    return Markup(
-        '<a href="https://culturebotai.github.io/MediaIngredientMech/?q={}" rel="noreferrer">MediaIngredientMech</a> &middot; '
-        '<a href="https://culturebotai.github.io/CommunityMech/browser.html?q={}" rel="noreferrer">CommunityMech</a> &middot; '
-        '{}<a href="https://culturebotai.github.io/TraitMech/?q={}" rel="noreferrer">TraitMech</a> &middot; '
-        '<a href="https://culturebotai.github.io/HabitatMech/?q={}" rel="noreferrer">HabitatMech</a> &middot; '
-        '<a href="https://culturebotai.github.io/CMMMech/pages/chemicals.html?q={}" rel="noreferrer">CMMMech</a>'
-    ).format(q_ing, q_med, _taxon_link(orgs), q_org, q_med, q_ing)
+    first_ing = ings[0] if isinstance(ings, list) and ings else None
+    links = (_ingredient_search_links(first_ing), _taxon_link(medium.get("target_organisms")))
+    return Markup(" &middot; ").join(link for link in links if link)
 
 
 def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:

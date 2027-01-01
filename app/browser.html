@@ -801,15 +801,16 @@
             // Cross-Mech links
             const xLinks = document.createElement('div');
             xLinks.className = 'cross-mech-links';
-            if (Array.isArray(recipe.ingredient_names) && recipe.ingredient_names.length > 0) {
-                const firstIng = recipe.ingredient_names[0];
+            const firstIng = Array.isArray(recipe.ingredient_names)
+                ? recipe.ingredient_names.find(name => typeof name === 'string' && name.trim())?.trim()
+                : null;
+            if (firstIng) {
                 const ingLink = document.createElement('a');
                 ingLink.className = 'cross-mech-chip';
-                ingLink.href = `https://culturebotai.github.io/MediaIngredientMech/browse.html?q=${encodeURIComponent(firstIng)}`;
-                ingLink.textContent = `MediaIngredientMech: ${firstIng} ↗`;
+                ingLink.href = `https://culturebotai.github.io/MediaIngredientMech/browser.html?q=${encodeURIComponent(firstIng)}`;
+                ingLink.textContent = `Search MediaIngredientMech: ${firstIng} ↗`;
                 xLinks.appendChild(ingLink);
             }
-            const firstOrg = Array.isArray(recipe.target_organism_names) ? recipe.target_organism_names[0] : null;
             // Names and IDs are exported separately, so their positions need not match.
             const taxonId = Array.isArray(recipe.organism_ids)
                 ? recipe.organism_ids.find(id => window.culturemechPublishedTaxa?.has(id))
@@ -826,11 +827,11 @@
                 taxLink.textContent = taxonId ? `TaxonMech: ${taxonId} ↗` : `Search TaxonMech: ${searchName} ↗`;
                 xLinks.appendChild(taxLink);
             }
-            if (firstOrg) {
+            if (searchName) {
                 const commLink = document.createElement('a');
                 commLink.className = 'cross-mech-chip';
-                commLink.href = `https://culturebotai.github.io/CommunityMech/browse.html?q=${encodeURIComponent(firstOrg)}`;
-                commLink.textContent = `CommunityMech ↗`;
+                commLink.href = `https://culturebotai.github.io/CommunityMech/browser.html?q=${encodeURIComponent(searchName)}`;
+                commLink.textContent = `Search CommunityMech ↗`;
                 xLinks.appendChild(commLink);
             }
             if (xLinks.children.length > 0) {
