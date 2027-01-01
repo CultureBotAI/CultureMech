@@ -123,8 +123,9 @@ composition:
       111. Retrieved 2026-10-07T09:43:53.171735+00:00; response SHA256=5bd6ac59a25d788f81c5428f718eb4f8362b54e9639a86d5018f718b50b718c0.'
 - preferred_term: Distilled water
   concentration:
-    value: '450.4504504504505'
-    unit: PERCENT_V_V
+    value: '0.05'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:4
     label: Distilled water
@@ -133,6 +134,16 @@ composition:
     label: water
     confidence: 0.7
     match_type: corpus_consensus
+  notes: Source input 50 ml. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/4451
+    supports: SUPPORT
+    snippet: |-
+      "amount": 50,
+                      "unit": "ml"
+    explanation: composition[3], Distilled water. MediaDive recipe order 4, compound
+      4. The provider lists a 111 mL batch. 50 ml / 1000 = 0.05 L of input. No final-volume
+      or receiving-medium concentration inferred.
 - preferred_term: NaNO3
   concentration:
     value: '90.09009009009009'
@@ -146,8 +157,8 @@ composition:
     match_type: manual_curated
 - preferred_term: Toluene
   concentration:
-    value: '360.36036036036035'
-    unit: PERCENT_V_V
+    value: variable
+    unit: VARIABLE
   term:
     id: mediadive.compound:1820
     label: Toluene
@@ -156,6 +167,17 @@ composition:
     label: toluene
     confidence: 1.0
     match_type: exact_match
+  notes: Source entry 40 mL, “water-saturated, 5.0 mM”. The stock volume does not
+    establish a neat toluene fraction.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/4451
+    supports: SUPPORT
+    snippet: |-
+      "amount": 40,
+                      "unit": "ml"
+    explanation: composition[5], Toluene. MediaDive recipe order 8, compound 1820.
+      The provider lists a 111 mL batch. The attributed solution and the separate
+      per-litre instruction do not establish a volume fraction for the compound.
 preparation_notes: "Prepare all solutions and autoclave under a N2 atmosphere. After\
   \ cooling, combine the solutions and replace the gas phase with a N2-CO2 (4:1, v/v)\
   \ gas mixture. Then, add the following autoclaved or *filter-sterilized solutions\
@@ -209,6 +231,14 @@ curation_history:
     {"unit": "G_PER_L", "value": "33.6036"} -> {"unit": "G_PER_L", "value": "33.6036"}
     (evidence_only); composition[2].concentration: {"unit": "G_PER_L", "value": "1.57658"}
     -> {"unit": "G_PER_L", "value": "1.57658"} (evidence_only)'
+- timestamp: '2027-01-01T14:49:09.074413+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/4451
+  changes: composition[3] Distilled water from 450.4504504504505 PERCENT_V_V to 0.05
+    L. composition[5] Toluene from 360.36036036036035 PERCENT_V_V to variable VARIABLE.
 ingredients:
 - preferred_term: See source for composition
   concentration:

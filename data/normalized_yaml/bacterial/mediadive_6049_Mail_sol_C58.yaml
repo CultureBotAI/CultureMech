@@ -6,11 +6,22 @@ term:
 composition:
 - preferred_term: Mineral water
   concentration:
-    value: '1000'
-    unit: PERCENT_V_V
+    value: '1'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:2359
     label: Mineral water
+  notes: Source input 1000 ml. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/6049
+    supports: SUPPORT
+    snippet: |-
+      "amount": 1000,
+                      "unit": "ml"
+    explanation: composition[0], Mineral water. MediaDive recipe order 2, compound
+      2359. The provider lists a 1000 mL batch. 1000 ml / 1000 = 1 L of input. No
+      final-volume or receiving-medium concentration inferred.
 preparation_notes: There are many proprietary brands of bottled mineral water. At
   present the CCAP uses "Volvic". Dispense into suitable vessels and autoclave at
   15 psi for 15 minutes.
@@ -37,6 +48,13 @@ curation_history:
   curator: migrate_legacy_fields.py
   action: MIGRATED_LEGACY_FIELDS
   notes: curation_history.date->timestamp=1
+- timestamp: '2027-01-01T14:49:08.889034+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/6049
+  changes: composition[0] Mineral water from 1000 PERCENT_V_V to 1 L.
 ingredients:
 - preferred_term: See source for composition
   concentration:
@@ -45,3 +63,8 @@ ingredients:
 data_quality_flags:
 - incomplete_composition
 category: bacterial
+references:
+- reference: https://mediadive.dsmz.de/rest/solution/6049
+  title: Mail sol. C58
+  notes: source_type=dataset, discovery_mode=existing_record_reference, accessed_on=2027-01-01,
+    response_sha256=4ae3154ed6dc455ca4079eaf93985789448e980e9486ad706f4c96010f3e51da

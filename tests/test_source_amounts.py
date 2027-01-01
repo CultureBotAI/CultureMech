@@ -33,7 +33,7 @@ def test_source_amount_successors_reverse_to_the_reviewed_bytes():
     plan = AUDIT.PLAN.parent.parent / "20270101-source-amounts/plan.json"
     assert FOLLOWUPS.count(plan) == 1
     records = json.loads(plan.read_bytes())["records"]
-    expected = [2522, 12894]
+    expected = [2522, 12894, 14774, 15207, 10856, 11893, 13432, 14495, 14615]
     assert [item["id"] for item in records] == [f"CultureMech:{n:06d}" for n in expected]
     for item in records:
         original = json.loads((plan.parent.parent / item["batch"] / "plan.json").read_bytes())
@@ -41,3 +41,30 @@ def test_source_amount_successors_reverse_to_the_reviewed_bytes():
         assert review["after_sha256"] == item["before_sha256"]
         raw = (ROOT.parents[1] / item["path"]).read_bytes()
         assert AUDIT.invert_chain(raw, [item]) == yaml.safe_load(item["before_text"])
+
+
+@pytest.mark.parametrize(
+    "name, volumes",
+    [
+        ("6049_Mail_sol_C58", {0: ("1", "L")}),
+        ("841_Milk_Medium", {0: ("0.1", "L")}),
+        ("1372_Main_sol_645a", {0: ("0.9", "L")}),
+        ("2550_Solution_E", {0: ("0.000058", "L"), 1: ("0.1", "L")}),
+        ("4451_Solution_C", {3: ("0.05", "L"), 5: ("variable", "VARIABLE")}),
+        ("5620_Dibenzofuran_solution", {1: ("1", "L")}),
+        ("575_Main_sol_310", {0: ("200", "ML_PER_L"), 3: ("variable", "VARIABLE")}),
+    ],
+)
+def test_stock_input_volumes_are_not_percentages(name, volumes):
+    rows = record("mediadive_" + name)["composition"]
+    for row in rows:
+        amount = row.get("concentration", {})
+        if amount.get("unit") == "PERCENT_V_V":
+            assert 0 <= float(amount["value"]) <= 100
+    for index, expected in volumes.items():
+        row = rows[index]
+        amount = row["concentration"]
+        assert (amount["value"], amount["unit"]) == expected
+        assert row["evidence"][-1]["reference"].endswith("/solution/" + name.split("_")[0])
+        if amount["unit"] in {"VARIABLE", "L"}:
+            assert _quantity(amount)[1:] == (None, None)
