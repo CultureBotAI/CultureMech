@@ -1,5 +1,6 @@
 """Public record regressions for the October 2026 website audit."""
 
+import hashlib
 import importlib.util
 from pathlib import Path
 
@@ -118,6 +119,8 @@ def test_growth_report_has_typed_links_and_snapshot_identity(tmp_path, monkeypat
     text = report.build_report(rows, manifest)
     assert "normalized/000038.html" in text and "Manifest SHA256" in text
     assert "a" * 40 in text
+    assert "header code { overflow-wrap: anywhere; }" in text
+    assert f"<code>{hashlib.sha256(manifest.read_bytes()).hexdigest()}</code>" in text
     assert "normalized records modified locally" in text
     assert "No review artifact in this build" in text
     absent = report.build_report([{**rows[0], "id": "CultureMech:999999"}], manifest)
