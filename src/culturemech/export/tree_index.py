@@ -22,13 +22,17 @@ def write_tree_index(
 
     memberships = defaultdict(list)
     identifiers = set()
-    for row in sorted(rows, key=lambda row: (row["name"].casefold(), row["id"])):
-        identifier = row["id"]
+    for row in rows:
+        identifier = row.get("id")
+        if not isinstance(identifier, str) or not identifier.strip():
+            raise ValueError("Missing or blank recipe identifier in tree")
         if identifier in identifiers:
             raise ValueError(f"Duplicate recipe identifier in tree: {identifier}")
         identifiers.add(identifier)
+    for row in sorted(rows, key=lambda row: (row["name"].casefold(), row["id"])):
+        identifier = row["id"]
         sources = explicit_sources.get(identifier) or {
-            row["media_database"] or "Source catalogue unrecorded"
+            (row["media_database"] or "").strip() or "Source catalogue unrecorded"
         }
         for source in sources:
             memberships[source].append([identifier, row["name"], row["html_page"]])

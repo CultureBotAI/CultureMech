@@ -57,3 +57,38 @@ def test_every_recipe_stays_addressable_across_categories_and_shards(tmp_path):
         )
     with pytest.raises(ValueError, match="Duplicate"):
         write_tree_index([*originals.values(), next(iter(originals.values()))], tmp_path, explicit)
+
+
+@pytest.mark.parametrize("fields", [{}, {"id": None}, {"id": ""}, {"id": "  "}, {"id": 7}])
+def test_invalid_recipe_id_is_rejected_before_sort_or_write(tmp_path, fields):
+    row = {"name": "Repeated", "html_page": "normalized/000001.html", "media_database": None}
+    with pytest.raises(ValueError, match="recipe identifier"):
+        write_tree_index([{**row, "id": "CultureMech:000001"}, {**row, **fields}], tmp_path, {})
+    assert not list(tmp_path.iterdir())
+
+
+def test_duplicate_id_fails_before_any_output(tmp_path):
+    row = {
+        "id": "CultureMech:000001",
+        "name": "A",
+        "html_page": "normalized/000001.html",
+        "media_database": None,
+    }
+    with pytest.raises(ValueError, match="Duplicate recipe identifier"):
+        write_tree_index([row, {**row, "name": "B"}], tmp_path, {})
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "source,expected", [("  \t", "Source catalogue unrecorded"), ("  A  ", "A")]
+)
+def test_tree_trims_fallback_catalogue(tmp_path, source, expected):
+    row = {
+        "id": "CultureMech:000001",
+        "name": "A",
+        "html_page": "normalized/000001.html",
+        "media_database": source,
+    }
+    write_tree_index([row], tmp_path, {})
+    categories = json.loads((tmp_path / "tree-groups.json").read_text())["categories"]
+    assert [(c["id"], c["label"]) for c in categories] == [(expected, expected)]
