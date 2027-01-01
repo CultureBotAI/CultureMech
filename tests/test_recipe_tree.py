@@ -1,9 +1,15 @@
 import json
+import re
+import shutil
+from html import unescape
+from pathlib import Path
 
 import pytest
+import yaml
 
 from culturemech.export.browser_export import BrowserExporter
 from culturemech.export.tree_index import NAMES, write_tree_index
+from culturemech.render_media_pages import render_pages
 
 
 def test_browser_exports_all_declared_source_databases(tmp_path):
@@ -126,3 +132,43 @@ def test_invalid_tree_route_preserves_the_previous_release(tmp_path, route):
     with pytest.raises(ValueError, match="html_page"):
         write_tree_index(rows, tmp_path, {})
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def stage_recipe_site(tmp_path, recipes):
+    """Publish a tiny ordinary browser export and matching normalized pages."""
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    for index, recipe in enumerate(recipes):
+        (corpus / f"source # {index} %.yaml").write_text(yaml.safe_dump(recipe))
+    site = tmp_path / "site"
+    app = site / "app"
+    app.mkdir(parents=True)
+    source = Path(__file__).resolve().parents[1] / "app"
+    for name in ("browser.html", "index.html", "tree.html", "tree.js"):
+        shutil.copyfile(source / name, app / name)
+    exporter = BrowserExporter(corpus)
+    exporter.load_recipes()
+    exporter.export(app / "data.js")
+    pages = site / "pages/normalized"
+    assert render_pages(yaml_dir=corpus, out_dir=pages, index_dir=pages) == 0
+    return site
+
+
+def test_staged_tree_routes_and_static_fallback(tmp_path):
+    name = "A/B #1? 50% + salt & water"
+    identifier = "CultureMech:000042"
+    site = stage_recipe_site(tmp_path, [{"id": identifier, "name": name}])
+    app = site / "app"
+    location = json.loads((app / "tree-lookup.json").read_text())[identifier]
+    rows = json.loads((app / f"tree-rows-{location:02d}.json").read_text())
+    assert rows == [[identifier, name, "normalized/000042.html"]]
+    detail = site / "pages" / rows[0][2]
+    assert name in unescape(detail.read_text())
+    tree = (app / "tree.html").read_text()
+    fallback = re.search(r'<noscript>.*?href="([^"]+)"', tree, re.S)
+    assert fallback and fallback[1] == "../pages/normalized/index.html"
+    index = app / fallback[1]
+    assert name in unescape(index.read_text())
+    assert f'href="{detail.name}"' in index.read_text()
+    for page in ("browser.html", "index.html"):
+        assert '<a href="tree.html">Recipe Tree</a>' in (app / page).read_text()
