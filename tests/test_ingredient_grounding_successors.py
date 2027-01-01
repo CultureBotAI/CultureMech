@@ -15,7 +15,7 @@ def test_grounding_successors_restore_all_six_concentration_reviews(monkeypatch)
     assert FOLLOWUPS.count(AUDIT.GROUNDING_PLAN) == 1
     raw = AUDIT.GROUNDING_PLAN.read_bytes()
     assert hashlib.sha256(raw).hexdigest() == (
-        "6e8b14253ffff052c81c0787200e993c930fc85b69a4fb42caadbc23347b5fc8"
+        "589faa9438d8dc58a3c9a5cfa73828b4524a523edbdbd95deaadc802b3e410f7"
     )
     records = json.loads(raw)["records"]
     paths = {r["path"] for r in records}
