@@ -99,6 +99,7 @@ VARIANT_INGREDIENT_PLAN = PLAN.parent.parent / "20261116-variant-ingredient-occu
 VARIANT_COMPLETENESS_PLAN = (
     PLAN.parent.parent / "20261116-variant-ingredient-completeness/plan.json"
 )
+GROUNDING_PLAN = PLAN.parent.parent / "20270101-ingredient-grounding-successors/plan.json"
 counts = collections.Counter()
 
 
@@ -144,6 +145,11 @@ def provenance_counts(node):
 
 
 def invert_review(before, after, item):
+    if item.get("action") == "REGISTERED_INGREDIENT_GROUNDING_SUCCESSOR":
+        from audit_ingredient_grounding_successor import check
+
+        counts.update(check(before, after, item))
+        return
     if item.get("action") == "REGISTERED_VARIANT_COMPLETENESS_SUCCESSOR":
         from audit_variant_completeness_successor import check
 
@@ -1524,6 +1530,7 @@ def review_plans():
         STAGE5_REMEDIATION_PLAN,
         VARIANT_INGREDIENT_PLAN,
         VARIANT_COMPLETENESS_PLAN,
+        GROUNDING_PLAN,
     )
 
 
