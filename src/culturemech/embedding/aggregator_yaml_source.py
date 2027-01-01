@@ -5,10 +5,8 @@ Extracts CHEBI terms from enriched YAML files with fallback to KG mappings.
 """
 
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import numpy as np
 import yaml
@@ -38,9 +36,9 @@ class MediaVectorAggregatorYAML:
 
     def __init__(
         self,
-        embeddings_dict: Dict[str, np.ndarray],
-        solution_mapping_path: Optional[Path] = None,
-        name_mapping_path: Optional[Path] = None
+        embeddings_dict: dict[str, np.ndarray],
+        solution_mapping_path: Path | None = None,
+        name_mapping_path: Path | None = None,
     ):
         """
         Initialize aggregator with embeddings dictionary.
@@ -61,7 +59,9 @@ class MediaVectorAggregatorYAML:
         elif Path("data/solution_to_chebi_mapping.json").exists():
             with open("data/solution_to_chebi_mapping.json") as f:
                 self.solution_to_chebi = json.load(f)
-            print(f"✓ Loaded {len(self.solution_to_chebi)} solution→CHEBI mappings (KG fallback, default path)")
+            print(
+                f"✓ Loaded {len(self.solution_to_chebi)} solution→CHEBI mappings (KG fallback, default path)"
+            )
 
         # Load name-based fallback
         self.name_to_chebi = {}
@@ -71,8 +71,8 @@ class MediaVectorAggregatorYAML:
             print(f"✓ Loaded {len(self.name_to_chebi)} name→CHEBI mappings (name fallback)")
 
     def aggregate_derived_embeddings(
-        self, media_yamls: List[Path], min_coverage: float = 0.5
-    ) -> Dict[str, MediaEmbedding]:
+        self, media_yamls: list[Path], min_coverage: float = 0.5
+    ) -> dict[str, MediaEmbedding]:
         """
         Aggregate derived media embeddings from YAML composition.
 
@@ -91,16 +91,16 @@ class MediaVectorAggregatorYAML:
         """
         media_embeddings = {}
         extraction_stats = {
-            'yaml_chebi_term': 0,
-            'yaml_term_chebi': 0,
-            'name_fallback': 0,
-            'kg_fallback': 0,
-            'not_found': 0
+            "yaml_chebi_term": 0,
+            "yaml_term_chebi": 0,
+            "name_fallback": 0,
+            "kg_fallback": 0,
+            "not_found": 0,
         }
 
         for yaml_path in tqdm(media_yamls, desc="Aggregating derived embeddings"):
             try:
-                with open(yaml_path, "r") as f:
+                with open(yaml_path) as f:
                     media_data = yaml.safe_load(f)
 
                 if not media_data:
@@ -138,7 +138,7 @@ class MediaVectorAggregatorYAML:
                 continue
 
         print(f"✓ Aggregated {len(media_embeddings):,} derived media embeddings")
-        print(f"\nExtraction source breakdown:")
+        print("\nExtraction source breakdown:")
         total = sum(extraction_stats.values())
         for source, count in sorted(extraction_stats.items(), key=lambda x: -x[1]):
             pct = (count / total * 100) if total > 0 else 0
@@ -146,7 +146,7 @@ class MediaVectorAggregatorYAML:
 
         return media_embeddings
 
-    def _extract_ingredient_ids_yaml_source(self, media_data: dict) -> tuple[List[str], dict]:
+    def _extract_ingredient_ids_yaml_source(self, media_data: dict) -> tuple[list[str], dict]:
         """
         Extract CHEBI IDs from YAML composition using YAML-first approach.
 
@@ -155,11 +155,11 @@ class MediaVectorAggregatorYAML:
         """
         ingredient_ids = []
         stats = {
-            'yaml_chebi_term': 0,
-            'yaml_term_chebi': 0,
-            'name_fallback': 0,
-            'kg_fallback': 0,
-            'not_found': 0
+            "yaml_chebi_term": 0,
+            "yaml_term_chebi": 0,
+            "name_fallback": 0,
+            "kg_fallback": 0,
+            "not_found": 0,
         }
 
         # Check if this is a solution file (solutions use KG fallback as last resort)
@@ -185,7 +185,7 @@ class MediaVectorAggregatorYAML:
                     chebi_id = chebi_term["id"]
                     if chebi_id.startswith("CHEBI:"):
                         ingredient_ids.append(chebi_id)
-                        stats['yaml_chebi_term'] += 1
+                        stats["yaml_chebi_term"] += 1
                         continue
 
             # Priority 2: term.id if CHEBI
@@ -195,7 +195,7 @@ class MediaVectorAggregatorYAML:
                     term_id = term["id"]
                     if term_id.startswith(("CHEBI:", "FOODON:")):
                         ingredient_ids.append(term_id)
-                        stats['yaml_term_chebi'] += 1
+                        stats["yaml_term_chebi"] += 1
                         continue
 
             # Priority 3: Name-based fallback
@@ -204,10 +204,10 @@ class MediaVectorAggregatorYAML:
                 chebi_ids = self.name_to_chebi[preferred_term]
                 if chebi_ids:
                     ingredient_ids.append(chebi_ids[0])  # Take first match
-                    stats['name_fallback'] += 1
+                    stats["name_fallback"] += 1
                     continue
 
-            stats['not_found'] += 1
+            stats["not_found"] += 1
 
         # Extract from solutions (similar logic)
         solutions = media_data.get("solutions", [])
@@ -220,11 +220,14 @@ class MediaVectorAggregatorYAML:
                 term = solution["term"]
                 if isinstance(term, dict) and "id" in term:
                     sol_id = term["id"]
-                    if sol_id.startswith("mediadive.solution:") and sol_id in self.solution_to_chebi:
+                    if (
+                        sol_id.startswith("mediadive.solution:")
+                        and sol_id in self.solution_to_chebi
+                    ):
                         # KG fallback for whole solution
                         chebi_ids = self.solution_to_chebi[sol_id]
                         ingredient_ids.extend(chebi_ids)
-                        stats['kg_fallback'] += len(chebi_ids)
+                        stats["kg_fallback"] += len(chebi_ids)
                         continue
 
             # Otherwise process solution composition
@@ -240,7 +243,7 @@ class MediaVectorAggregatorYAML:
                         chebi_id = chebi_term["id"]
                         if chebi_id.startswith("CHEBI:"):
                             ingredient_ids.append(chebi_id)
-                            stats['yaml_chebi_term'] += 1
+                            stats["yaml_chebi_term"] += 1
                             continue
 
                 if "term" in comp:
@@ -249,20 +252,20 @@ class MediaVectorAggregatorYAML:
                         term_id = term["id"]
                         if term_id.startswith(("CHEBI:", "FOODON:")):
                             ingredient_ids.append(term_id)
-                            stats['yaml_term_chebi'] += 1
+                            stats["yaml_term_chebi"] += 1
                             continue
 
-                stats['not_found'] += 1
+                stats["not_found"] += 1
 
         # Final fallback: If this is a solution with no ingredients extracted, use KG
         if is_solution and not ingredient_ids and solution_id in self.solution_to_chebi:
             chebi_ids = self.solution_to_chebi[solution_id]
             ingredient_ids.extend(chebi_ids)
-            stats['kg_fallback'] += len(chebi_ids)
+            stats["kg_fallback"] += len(chebi_ids)
 
         return ingredient_ids, stats
 
-    def _extract_organism_ids(self, media_data: dict) -> List[str]:
+    def _extract_organism_ids(self, media_data: dict) -> list[str]:
         """Extract NCBITaxon IDs from target organisms."""
         organism_ids = []
 
@@ -279,11 +282,11 @@ class MediaVectorAggregatorYAML:
 
     def _aggregate_components(
         self,
-        ingredient_ids: List[str],
-        organism_ids: List[str],
+        ingredient_ids: list[str],
+        organism_ids: list[str],
         ingredient_weight: float = 0.6,
         organism_weight: float = 0.4,
-    ) -> tuple[Optional[np.ndarray], float]:
+    ) -> tuple[np.ndarray | None, float]:
         """Aggregate ingredient and organism embeddings with weighting."""
         # Collect ingredient embeddings
         ingredient_vectors = []
@@ -307,16 +310,12 @@ class MediaVectorAggregatorYAML:
         coverage = found_components / total_components
 
         # Mean pool each component type
-        ingredient_mean = (
-            np.mean(ingredient_vectors, axis=0) if ingredient_vectors else None
-        )
+        ingredient_mean = np.mean(ingredient_vectors, axis=0) if ingredient_vectors else None
         organism_mean = np.mean(organism_vectors, axis=0) if organism_vectors else None
 
         # Weighted combination
         if ingredient_mean is not None and organism_mean is not None:
-            aggregated = (
-                ingredient_weight * ingredient_mean + organism_weight * organism_mean
-            )
+            aggregated = ingredient_weight * ingredient_mean + organism_weight * organism_mean
         elif ingredient_mean is not None:
             aggregated = ingredient_mean
         elif organism_mean is not None:
@@ -326,7 +325,7 @@ class MediaVectorAggregatorYAML:
 
         return aggregated, coverage
 
-    def get_direct_embeddings(self, media_yamls: List[Path]) -> Dict[str, MediaEmbedding]:
+    def get_direct_embeddings(self, media_yamls: list[Path]) -> dict[str, MediaEmbedding]:
         """
         Extract direct media embeddings from mediadive.medium nodes.
 
@@ -345,7 +344,7 @@ class MediaVectorAggregatorYAML:
 
         for yaml_path in tqdm(media_yamls, desc="Extracting direct embeddings"):
             try:
-                with open(yaml_path, "r") as f:
+                with open(yaml_path) as f:
                     media_data = yaml.safe_load(f)
 
                 if not media_data:
@@ -385,7 +384,7 @@ class MediaVectorAggregatorYAML:
         print(f"✓ Extracted {len(media_embeddings):,} direct media embeddings")
         return media_embeddings
 
-    def _extract_media_term_id(self, media_data: dict) -> Optional[str]:
+    def _extract_media_term_id(self, media_data: dict) -> str | None:
         """Extract media/solution term ID from media_term or term field."""
         # Check media_term.term.id (for media files)
         media_term = media_data.get("media_term")
@@ -401,7 +400,7 @@ class MediaVectorAggregatorYAML:
 
         return None
 
-    def _map_to_embedding_node_id(self, media_term_id: str) -> Optional[str]:
+    def _map_to_embedding_node_id(self, media_term_id: str) -> str | None:
         """
         Map media/solution term ID to embedding node ID.
 

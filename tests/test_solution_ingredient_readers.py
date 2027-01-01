@@ -82,11 +82,15 @@ def test_statistics_count_real_components():
 def test_audit_and_mapping_export_keep_unresolved_components(tmp_path):
     path = tmp_path / "stocks" / "example.yaml"
     path.parent.mkdir()
-    path.write_text(yaml.safe_dump({
-        "id": "CultureMech:000001",
-        "ingredients": [{"preferred_term": MARKER}],
-        "composition": [{"preferred_term": "Unresolved example"}],
-    }))
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "id": "CultureMech:000001",
+                "ingredients": [{"preferred_term": MARKER}],
+                "composition": [{"preferred_term": "Unresolved example"}],
+            }
+        )
+    )
     rows, stats = audit.scan(tmp_path)
     assert stats["rows_total"] == 1
     assert [(row["ingredient"], row["section"]) for row in rows] == [

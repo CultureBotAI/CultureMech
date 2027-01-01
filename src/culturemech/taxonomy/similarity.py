@@ -8,8 +8,6 @@ ingredient composition and concentrations:
 - Sørensen-Dice index
 """
 
-from typing import Dict, Optional, Set, List
-from collections import defaultdict
 import math
 
 from culturemech.recipe_ingredients import ingredient_rows
@@ -20,7 +18,7 @@ from .unit_converter import UnitConverter
 class SimilarityCalculator:
     """Calculate recipe similarity using multiple metrics."""
 
-    def __init__(self, metric: str = 'bray_curtis', mw_cache_path: Optional[str] = None):
+    def __init__(self, metric: str = "bray_curtis", mw_cache_path: str | None = None):
         """
         Initialize similarity calculator.
 
@@ -32,10 +30,7 @@ class SimilarityCalculator:
         self.unit_converter = UnitConverter(mw_cache_path)
 
     def calculate_similarity(
-        self,
-        recipe_a: Dict,
-        recipe_b: Dict,
-        metric: Optional[str] = None
+        self, recipe_a: dict, recipe_b: dict, metric: str | None = None
     ) -> float:
         """
         Calculate similarity between two recipes.
@@ -66,18 +61,18 @@ class SimilarityCalculator:
             return None
 
         # Calculate similarity based on metric
-        if metric == 'bray_curtis':
+        if metric == "bray_curtis":
             return self._bray_curtis_similarity(vec_a, vec_b)
-        elif metric == 'jaccard':
+        elif metric == "jaccard":
             return self._jaccard_similarity(vec_a, vec_b)
-        elif metric == 'cosine':
+        elif metric == "cosine":
             return self._cosine_similarity(vec_a, vec_b)
-        elif metric == 'sorensen':
+        elif metric == "sorensen":
             return self._sorensen_dice_similarity(vec_a, vec_b)
         else:
             raise ValueError(f"Unknown metric: {metric}")
 
-    def _build_concentration_vector(self, recipe: Dict) -> Optional[Dict[str, float]]:
+    def _build_concentration_vector(self, recipe: dict) -> dict[str, float] | None:
         """
         Extract normalized concentrations (molar) for all ingredients.
 
@@ -106,12 +101,12 @@ class SimilarityCalculator:
                 continue
 
             # Get concentration
-            conc = ing.get('concentration', {})
-            value_str = conc.get('value', 'variable')
-            unit = conc.get('unit', 'UNKNOWN')
+            conc = ing.get("concentration", {})
+            value_str = conc.get("value", "variable")
+            unit = conc.get("unit", "UNKNOWN")
 
             # Skip variable/unknown
-            if value_str in ('variable', 'unknown', 'VARIABLE', 'UNKNOWN'):
+            if value_str in ("variable", "unknown", "VARIABLE", "UNKNOWN"):
                 # Use presence/absence (concentration = 1.0 arbitrary unit)
                 vector[ing_id] = 1.0
                 continue
@@ -139,11 +134,11 @@ class SimilarityCalculator:
             conversion_rate = convertible_count / total_with_conc
             if conversion_rate < 0.80:
                 # Fall back to presence/absence for all
-                return {ing_id: 1.0 for ing_id in vector.keys()}
+                return dict.fromkeys(vector.keys(), 1.0)
 
         return vector if vector else None
 
-    def _get_ingredient_id(self, ingredient: Dict) -> Optional[str]:
+    def _get_ingredient_id(self, ingredient: dict) -> str | None:
         """
         Get unique identifier for ingredient.
 
@@ -159,28 +154,28 @@ class SimilarityCalculator:
             Unique identifier string
         """
         # Try CHEBI ID
-        chebi_id = ingredient.get('term', {}).get('id')
+        chebi_id = ingredient.get("term", {}).get("id")
         if chebi_id:
             return chebi_id
 
         # Try MediaIngredientMech ID
-        mim_id = ingredient.get('mediaingredientmech_term', {}).get('id')
+        mim_id = ingredient.get("mediaingredientmech_term", {}).get("id")
         if mim_id:
             return mim_id
 
         # Try CultureMech term (for solutions/media as ingredients)
-        cm_id = ingredient.get('culturemech_term', {}).get('id')
+        cm_id = ingredient.get("culturemech_term", {}).get("id")
         if cm_id:
             return cm_id
 
         # Fallback to normalized name
-        name = ingredient.get('preferred_term', '')
+        name = ingredient.get("preferred_term", "")
         if name:
             return f"NAME:{name.lower().strip()}"
 
         return None
 
-    def _bray_curtis_similarity(self, vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
+    def _bray_curtis_similarity(self, vec_a: dict[str, float], vec_b: dict[str, float]) -> float:
         """
         Calculate Bray-Curtis similarity (1 - dissimilarity).
 
@@ -205,7 +200,7 @@ class SimilarityCalculator:
             conc_b = vec_b.get(ing_id, 0.0)
 
             numerator += abs(conc_a - conc_b)
-            denominator += (conc_a + conc_b)
+            denominator += conc_a + conc_b
 
         if denominator == 0:
             return 0.0
@@ -213,7 +208,7 @@ class SimilarityCalculator:
         dissimilarity = numerator / denominator
         return 1.0 - dissimilarity
 
-    def _jaccard_similarity(self, vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
+    def _jaccard_similarity(self, vec_a: dict[str, float], vec_b: dict[str, float]) -> float:
         """
         Calculate Jaccard index (presence/absence).
 
@@ -238,7 +233,7 @@ class SimilarityCalculator:
 
         return intersection / union
 
-    def _cosine_similarity(self, vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
+    def _cosine_similarity(self, vec_a: dict[str, float], vec_b: dict[str, float]) -> float:
         """
         Calculate cosine similarity (vector-based).
 
@@ -256,8 +251,7 @@ class SimilarityCalculator:
 
         # Dot product
         dot_product = sum(
-            vec_a.get(ing_id, 0.0) * vec_b.get(ing_id, 0.0)
-            for ing_id in all_ingredients
+            vec_a.get(ing_id, 0.0) * vec_b.get(ing_id, 0.0) for ing_id in all_ingredients
         )
 
         # Magnitudes
@@ -269,7 +263,7 @@ class SimilarityCalculator:
 
         return dot_product / (mag_a * mag_b)
 
-    def _sorensen_dice_similarity(self, vec_a: Dict[str, float], vec_b: Dict[str, float]) -> float:
+    def _sorensen_dice_similarity(self, vec_a: dict[str, float], vec_b: dict[str, float]) -> float:
         """
         Calculate Sørensen-Dice index (weighted).
 
@@ -286,8 +280,7 @@ class SimilarityCalculator:
         all_ingredients = set(vec_a.keys()) | set(vec_b.keys())
 
         intersection_sum = sum(
-            min(vec_a.get(ing_id, 0.0), vec_b.get(ing_id, 0.0))
-            for ing_id in all_ingredients
+            min(vec_a.get(ing_id, 0.0), vec_b.get(ing_id, 0.0)) for ing_id in all_ingredients
         )
 
         sum_a = sum(vec_a.values())
@@ -298,7 +291,7 @@ class SimilarityCalculator:
 
         return 2 * intersection_sum / (sum_a + sum_b)
 
-    def calculate_all_metrics(self, recipe_a: Dict, recipe_b: Dict) -> Dict[str, float]:
+    def calculate_all_metrics(self, recipe_a: dict, recipe_b: dict) -> dict[str, float]:
         """
         Calculate all similarity metrics for comparison.
 
@@ -311,16 +304,16 @@ class SimilarityCalculator:
         """
         metrics = {}
 
-        for metric_name in ['bray_curtis', 'jaccard', 'cosine', 'sorensen']:
+        for metric_name in ["bray_curtis", "jaccard", "cosine", "sorensen"]:
             try:
                 similarity = self.calculate_similarity(recipe_a, recipe_b, metric=metric_name)
                 metrics[metric_name] = similarity
-            except Exception as e:
+            except Exception:
                 metrics[metric_name] = None
 
         return metrics
 
-    def get_concentration_vector_stats(self, recipe: Dict) -> Dict:
+    def get_concentration_vector_stats(self, recipe: dict) -> dict:
         """
         Get statistics about concentration vector for debugging.
 
@@ -341,20 +334,20 @@ class SimilarityCalculator:
 
         if not vec:
             return {
-                'total_ingredients': len(ingredients),
-                'convertible': 0,
-                'conversion_rate': 0.0,
-                'total_concentration': 0.0,
-                'ingredient_ids': []
+                "total_ingredients": len(ingredients),
+                "convertible": 0,
+                "conversion_rate": 0.0,
+                "total_concentration": 0.0,
+                "ingredient_ids": [],
             }
 
         # Count convertible (molar values > 1.0 indicates actual concentration, not just presence)
         convertible = sum(1 for c in vec.values() if c != 1.0)
 
         return {
-            'total_ingredients': len(ingredients),
-            'convertible': convertible,
-            'conversion_rate': convertible / len(ingredients) if len(ingredients) > 0 else 0.0,
-            'total_concentration': sum(vec.values()),
-            'ingredient_ids': list(vec.keys())
+            "total_ingredients": len(ingredients),
+            "convertible": convertible,
+            "conversion_rate": convertible / len(ingredients) if len(ingredients) > 0 else 0.0,
+            "total_concentration": sum(vec.values()),
+            "ingredient_ids": list(vec.keys()),
         }

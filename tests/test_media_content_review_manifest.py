@@ -219,10 +219,12 @@ def test_marker_only_solution_has_no_variable_component(manifest, tmp_path):
         "id": "CultureMech:000062",
         "record_kind": "SOLUTION",
         "name": "solution_stub",
-        "ingredients": [{
-            "preferred_term": "See source for composition",
-            "concentration": {"value": "variable", "unit": "VARIABLE"},
-        }],
+        "ingredients": [
+            {
+                "preferred_term": "See source for composition",
+                "concentration": {"value": "variable", "unit": "VARIABLE"},
+            }
+        ],
     }
     row = _summarize(manifest, tmp_path, doc)
     assert row["ingredient_count"] == row["total_component_count"] == 0
