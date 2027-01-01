@@ -57,18 +57,21 @@ MAX_TEST_ID_BYTES = 4096
 
 def _uses_corpus_path(source: str) -> bool:
     tokens = ("data/normalized_yaml", "data/merge_yaml")
-    if not any(token in source for token in tokens):
-        return False
+    # Adjacent literals can spell a path that is not contiguous in the source.
     tree = ast.parse(source)
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             if ast.get_docstring(node, clean=False) is not None:
                 del node.body[0]
-    return any(
-        any(token in node.value for token in tokens)
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
-    )
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant):
+            continue
+        value = node.value
+        if isinstance(value, bytes):
+            value = value.decode("ascii", errors="replace")
+        if isinstance(value, str) and any(token in value for token in tokens):
+            return True
+    return False
 
 
 def pytest_collection_modifyitems(items) -> None:

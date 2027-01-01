@@ -306,12 +306,16 @@ def test_real_workers_combine_complete_statement_coverage(tmp_path):
         ('def test_case():\n    """PATH"""\n', "fast"),
         ('async def test_case():\n    """PATH"""\n', "fast"),
         ('root = Path("PATH")\n', "corpus"),
+        ('os.listdir(b"PATH")\n', "corpus"),
+        ('os.listdir(b"data/" b"DIR")\n', "corpus"),
+        ('os.listdir(b"\\xff/" b"PATH")\n', "corpus"),
+        ('# os.listdir(b"PATH")\n', "fast"),
         ('def test_case():\n    return f"PATH/{name}"\n', "corpus"),
     ],
 )
 def test_corpus_tier_uses_executable_literals_only(guard, tmp_path, directory, source, tier):
     path = tmp_path / "test_sample.py"
-    path.write_text(source.replace("PATH", "data/" + directory))
+    path.write_text(source.replace("PATH", "data/" + directory).replace("DIR", directory))
     marks = []
     item = SimpleNamespace(
         nodeid="test_sample.py::test_case",
@@ -322,3 +326,40 @@ def test_corpus_tier_uses_executable_literals_only(guard, tmp_path, directory, s
     )
     guard.pytest_collection_modifyitems([item])
     assert [mark.name for mark in marks] == [tier]
+
+
+def test_edison_dry_runs_that_load_real_recipes_are_in_the_corpus_tier():
+    module = "tests/test_research_media_edison.py"
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PYTEST_", "COV_CORE_", "COVERAGE_"))
+    }
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "--collect-only",
+            "-q",
+            "--no-cov",
+            "-m",
+            "corpus",
+            module,
+        ],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert {
+        line.removeprefix(module + "::")
+        for line in result.stdout.splitlines()
+        if line.startswith(module + "::")
+    } == {
+        "test_limit_window_advances_instead_of_resubmitting",
+        "test_force_resubmits_already_researched",
+        "test_single_target_is_skipped_when_already_researched",
+    }
