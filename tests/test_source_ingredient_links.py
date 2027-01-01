@@ -50,14 +50,47 @@ def check_withdrawn(path, name, wrong_id, tmp_path, *, stock=None):
     + [
         MERGED / f"NLDM_defined{suffix}.yaml"
         for suffix in ("", "_no_P", "_novitamin", "_pH5", "_pH8")
+    ]
+    + [
+        NORMALIZED / "specialized" / f"sgw_northen_exometabolite_mix_{suffix}.yaml"
+        for suffix in ("1", "2x", "5x")
+    ]
+    + [
+        NORMALIZED / "specialized/soil_defined_media_sdm.yaml",
+        MERGED / "SGW_Northen_Exometabolite_mix_5x.yaml",
+        MERGED / "Soil_Defined_Media_(SDM).yaml",
     ],
     ids=lambda path: path.name,
 )
-def test_nldm_carnitine_keeps_source_cas(path, tmp_path):
+def test_carnitine_keeps_source_cas(path, tmp_path):
     row, html = check_withdrawn(path, "Carnitine Hydrochloride", "CHEBI:91318", tmp_path)
     assert "CAS: 461-05-2" in row["notes"] and "461-05-2" in html
     assert "MW: 197.66" in row["notes"]
     assert "ols_exact" not in row["notes"]
+
+
+def test_carnitine_is_unmapped_across_sources(monkeypatch):
+    from unittest.mock import Mock
+
+    import generate_sssom_mappings as sssom
+    from extract_unique_ingredients import extract_unique_ingredients
+
+    sources = Mock()
+    sources.rglob.return_value = [
+        NORMALIZED / "specialized/nldm_defined.yaml",
+        *sorted((NORMALIZED / "specialized").glob("sgw_northen_exometabolite_mix_*.yaml")),
+        NORMALIZED / "specialized/soil_defined_media_sdm.yaml",
+    ]
+    monkeypatch.setattr(sssom, "canonical_label", lambda _, label: label)
+    name = "Carnitine Hydrochloride"
+    unique = extract_unique_ingredients([sources]).set_index("ingredient_name")
+    assert unique.at[name, "frequency"] == 5
+    assert unique.at[name, "chebi_id"] == ""
+    assert not unique.at[name, "has_chebi_mapping"]
+    mappings = sssom.generate_sssom_mappings(sources, include_unmapped=True)
+    matches = mappings.loc[mappings["subject_label"] == name]
+    assert list(matches["predicate_id"]) == ["semapv:Unmapped"]
+    assert list(matches["object_id"]) == [""]
 
 
 IRON_SULFATE = {"id": "CHEBI:75832", "label": "iron(2+) sulfate (anhydrous)"}
