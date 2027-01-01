@@ -23,7 +23,11 @@ import pandas as pd
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+from culturemech.recipe_ingredients import (  # noqa: E402
+    CHEBI_ID,
+    explicit_chebi_term,
+    export_ingredients,
+)
 
 
 def create_curie(ingredient_name: str) -> str:
@@ -170,16 +174,14 @@ def generate_sssom_mappings(
             # Extract mapping tool from curation history
             mapping_tool = extract_mapping_tool(recipe.get("curation_history", []))
 
-            # Process direct ingredients
-            for ingredient in ingredient_rows(recipe):
+            for ingredient in export_ingredients(recipe):
                 preferred_term = ingredient.get("preferred_term", "").strip()
                 if not preferred_term:
                     continue
 
-                term = ingredient.get("term", {})
+                term = explicit_chebi_term(ingredient)
 
-                if term and term.get("id"):
-                    # Has mapping - create normal SSSOM entry
+                if term:
                     subject_id = create_curie(preferred_term)
                     object_id = term["id"]
 
@@ -216,55 +218,6 @@ def generate_sssom_mappings(
                         if subject_id not in unmapped_candidates:
                             unmapped_candidates[subject_id] = {"label": preferred_term, "count": 0}
                         unmapped_candidates[subject_id]["count"] += 1
-
-            # Process solution compositions
-            for solution in recipe.get("solutions", []):
-                for ingredient in solution.get("composition", []):
-                    preferred_term = ingredient.get("preferred_term", "").strip()
-                    if not preferred_term:
-                        continue
-
-                    term = ingredient.get("term", {})
-
-                    if term and term.get("id"):
-                        # Has mapping
-                        subject_id = create_curie(preferred_term)
-                        object_id = term["id"]
-
-                        pair_key = (subject_id, object_id)
-                        if pair_key in seen_pairs:
-                            continue
-                        seen_pairs.add(pair_key)
-
-                        confidence = 0.95
-
-                        if confidence < confidence_threshold:
-                            continue
-
-                        mappings.append(
-                            {
-                                "subject_id": subject_id,
-                                "subject_label": preferred_term,
-                                "predicate_id": "skos:exactMatch",
-                                "object_id": object_id,
-                                "object_label": canonical_label(object_id, term.get("label", "")),
-                                "mapping_justification": "semapv:ManualMappingCuration",
-                                "confidence": confidence,
-                                "mapping_tool": mapping_tool,
-                                "mapping_date": datetime.now(timezone.utc).isoformat(),
-                                "comment": "Curated from MicrobeMediaParam and MediaDive chemical mappings",
-                            }
-                        )
-                    else:
-                        # No mapping - track for unmapped list
-                        if include_unmapped:
-                            subject_id = create_curie(preferred_term)
-                            if subject_id not in unmapped_candidates:
-                                unmapped_candidates[subject_id] = {
-                                    "label": preferred_term,
-                                    "count": 0,
-                                }
-                            unmapped_candidates[subject_id]["count"] += 1
 
             processed_files += 1
 
@@ -400,13 +353,10 @@ def validate_sssom_format(df: pd.DataFrame) -> bool:
         print("Error: Not all subject_id values are valid CURIEs")
         return False
 
-    # Check for valid CURIEs in object_id (allowing empty for unmapped)
-    # Unmapped entries have predicate_id = 'semapv:Unmapped' and empty object_id
-    mapped_entries = df[df["predicate_id"] != "semapv:Unmapped"]
-    if len(mapped_entries) > 0:
-        if not mapped_entries["object_id"].str.contains(":").all():
-            print("Error: Not all mapped object_id values are valid CURIEs")
-            return False
+    mapped = df.loc[df["predicate_id"] != "semapv:Unmapped", "object_id"]
+    if not mapped.str.fullmatch(CHEBI_ID, na=False).all():
+        print("Error: Mapped object_id values must be numeric ChEBI CURIEs")
+        return False
 
     # Verify unmapped entries have empty object_id
     unmapped_entries = df[df["predicate_id"] == "semapv:Unmapped"]

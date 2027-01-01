@@ -19,7 +19,7 @@ from typing import Dict, Set
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+from culturemech.recipe_ingredients import explicit_chebi_term, export_ingredients  # noqa: E402
 
 
 def extract_source_from_path(yaml_file: Path) -> str:
@@ -61,22 +61,10 @@ def extract_ingredients_from_recipe(recipe: Dict) -> Set[str]:
     Returns:
         Set of ingredient preferred_term values
     """
-    ingredients = set()
-
-    # Direct ingredients
-    for ing in ingredient_rows(recipe):
-        preferred_term = ing.get('preferred_term', '').strip()
-        if preferred_term:
-            ingredients.add(preferred_term)
-
-    # Solution compositions
-    for solution in recipe.get('solutions', []):
-        for ing in solution.get('composition', []):
-            preferred_term = ing.get('preferred_term', '').strip()
-            if preferred_term:
-                ingredients.add(preferred_term)
-
-    return ingredients
+    return {
+        name for row in export_ingredients(recipe)
+        if (name := row.get('preferred_term', '').strip())
+    }
 
 
 def extract_unique_ingredients(
@@ -126,26 +114,18 @@ def extract_unique_ingredients(
                 # Extract source
                 source = extract_source_from_path(yaml_file)
 
-                # Extract ingredients
-                ingredients = extract_ingredients_from_recipe(recipe)
+                # Frequency is per recipe. A source identifier alone is not a ChEBI mapping.
+                for name in extract_ingredients_from_recipe(recipe):
+                    ingredient_stats[name]['frequency'] += 1
+                    ingredient_stats[name]['sources'].add(source)
 
-                # Update stats for each ingredient
-                for ing_name in ingredients:
-                    ingredient_stats[ing_name]['frequency'] += 1
-                    ingredient_stats[ing_name]['sources'].add(source)
-
-                    # Check for CHEBI mapping in normalized_yaml files
-                    if 'normalized_yaml' in str(yaml_file):
-                        # Find this ingredient in the recipe to check for term
-                        for ing in ingredient_rows(recipe) + \
-                                   [i for s in recipe.get('solutions', [])
-                                    for i in s.get('composition', [])]:
-                            if ing.get('preferred_term', '').strip() == ing_name:
-                                term = ing.get('term', {})
-                                if term and term.get('id'):
-                                    ingredient_stats[ing_name]['chebi_id'] = term['id']
-                                    ingredient_stats[ing_name]['has_chebi_mapping'] = True
-                                    break
+                if 'normalized_yaml' in yaml_file.parts:
+                    for row in export_ingredients(recipe):
+                        name = row.get('preferred_term', '').strip()
+                        term = explicit_chebi_term(row)
+                        if name and term:
+                            ingredient_stats[name]['chebi_id'] = term['id']
+                            ingredient_stats[name]['has_chebi_mapping'] = True
 
                 processed_files += 1
 
