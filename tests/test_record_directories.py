@@ -1,10 +1,8 @@
 """Records live only in the schema's category directories (#422).
 
-The create-recipe skill told curators to save stock solutions under
-`data/normalized_yaml/solutions/`. That directory held the MediaDive solution
-records until `fe5b2f016d` (2026-04-04) moved them into `bacterial/`; since
-then it has held one legacy index and nothing scans it. A record written there
-would validate, be assigned an id, and be invisible to every corpus gate.
+The MediaDive stock records moved from the former solutions directory
+to the category directories in `fe5b2f016d`. The two obsolete indexes
+were retired in #425.
 
 This pins the layout the rest of the tooling assumes: every directory under
 the normalized corpus that holds a record is a `CategoryEnum` value.
@@ -18,7 +16,6 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-NORMALIZED = ROOT / "data" / "normalized_yaml"
 SCHEMA = ROOT / "src" / "culturemech" / "schema" / "culturemech.yaml"
 
 
@@ -97,6 +94,18 @@ def test_no_record_sits_at_the_top_level_of_the_corpus() -> None:
 
 def test_the_legacy_solutions_directory_holds_no_records() -> None:
     assert "solutions" not in _directories_holding_records()
-    assert (
-        NORMALIZED / "solutions" / "mediadive_solution_index.json"
-    ).is_file(), "the legacy index is gone; update DATA_LAYERS.md, which says it is still there"
+
+
+def test_retired_solution_indexes_are_not_published() -> None:
+    stale = subprocess.check_output(
+        [
+            "git",
+            "ls-files",
+            "--",
+            "data/normalized_yaml/solutions/mediadive_solution_index.json",
+            "data/normalized_yaml/solutions_index.json",
+        ],
+        cwd=ROOT,
+        text=True,
+    )
+    assert not stale, f"Retired solution indexes still tracked (#425): {stale}"

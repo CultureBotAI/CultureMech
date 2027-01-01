@@ -274,8 +274,6 @@ serves; most sit in `bacterial/`, as
 `data/normalized_yaml/bacterial/DAS_Vitamin_Cocktail.yaml` does. When the
 choice is not obvious, follow an existing solution record from the same source
 rather than guessing (see `docs/CONTRIBUTING.md`).
-`data/normalized_yaml/solutions/` holds one legacy index and no records
-(#422).
 
 **Filename Format**:
 ```

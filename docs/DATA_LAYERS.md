@@ -340,19 +340,19 @@ normalized_yaml/
     Anaerobic_Medium.yaml
     Marine_Broth.yaml
     ...
-  solutions/
-    mediadive_solution_index.json   # legacy index only; no records live here
 ```
 
-Stock solutions are **not a category**. A solution record carries
-`record_kind: SOLUTION` (or an upstream `mediadive.solution:` /
-`MediaIngredientMech:` term id; see `scripts/record_kinds.py`) and lives in the
-category directory of the media it serves -- 4,772 of them in `bacterial/`.
-`solutions/` held them until `fe5b2f016d` (2026-04-04) moved them, and now
-holds one legacy index. The schema's `CategoryEnum` lists the five directories
-above plus a transitional `imported` value that no record or directory uses;
-`tests/test_record_directories.py` pins that every directory holding records
-is a `CategoryEnum` value (#422).
+Stock solutions live in the category directories alongside media.
+`scripts/record_kinds.py` identifies them by `record_kind: SOLUTION` or an
+upstream `mediadive.solution:` or `MediaIngredientMech:` term ID.
+Use `scripts/mediadive_solution_files.py` to find MediaDive stocks in the
+current corpus. The former `solutions/` directory and its two obsolete
+indexes have been retired (#425). A fresh import can still write a lookup
+index beside its explicit output directory.
+
+The schema's `CategoryEnum` lists the five directories above plus a
+transitional `imported` value. `tests/test_record_directories.py` checks
+that every directory holding records is a category (#422).
 
 ### Importing from Raw to Normalized
 
