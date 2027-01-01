@@ -99,6 +99,7 @@ VARIANT_INGREDIENT_PLAN = PLAN.parent.parent / "20261116-variant-ingredient-occu
 VARIANT_COMPLETENESS_PLAN = (
     PLAN.parent.parent / "20261116-variant-ingredient-completeness/plan.json"
 )
+SOURCE_AMOUNTS_PLAN = PLAN.parent.parent / "20270101-source-amounts/plan.json"
 counts = collections.Counter()
 
 
@@ -144,6 +145,30 @@ def provenance_counts(node):
 
 
 def invert_review(before, after, item):
+    if item.get("action") == "CORRECTED_SOURCE_AMOUNT":
+        # Only the named quantities and their appended provenance may differ.
+        restored = copy.deepcopy(after)
+        event = restored["curation_history"].pop()
+        assert event["action"] == item["action"] and event["curator"] == "codex"
+        field = "composition" if "composition" in before else "ingredients"
+        for change in item["corrections"]:
+            index = change["index"]
+            row = restored[field][index]
+            assert row["preferred_term"] == change["ingredient"]
+            assert row["concentration"] == change["concentration"]
+            row["concentration"] = before[field][index]["concentration"]
+            assert row["notes"]
+            del row["notes"]
+            (support,) = row.pop("evidence")
+            assert support["reference"] == event["source"] and support["snippet"]
+            assert support["supports"] == "SUPPORT" and support["explanation"]
+        if "references" not in before:
+            (reference,) = restored.pop("references")
+            assert reference["reference"] == event["source"]
+        assert restored == before
+        counts["quantity_corrections"] += len(item["corrections"])
+        counts.update(provenance_counts(after) - provenance_counts(before))
+        return
     if item.get("action") == "REGISTERED_VARIANT_COMPLETENESS_SUCCESSOR":
         from audit_variant_completeness_successor import check
 
@@ -1524,6 +1549,7 @@ def review_plans():
         STAGE5_REMEDIATION_PLAN,
         VARIANT_INGREDIENT_PLAN,
         VARIANT_COMPLETENESS_PLAN,
+        SOURCE_AMOUNTS_PLAN,
     )
 
 

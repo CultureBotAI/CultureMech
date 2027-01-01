@@ -73,11 +73,21 @@ ingredients:
     id: CHEBI:17334
     label: penicillin
   concentration:
-    value: '1000000'
-    unit: G_PER_L
+    value: variable
+    unit: VARIABLE
   mediaingredientmech_chebi_term:
     id: CHEBI:17334
     label: penicillin
+  notes: Source amount 1000000 U (activity). No mass concentration is established.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/medium/J163
+    supports: SUPPORT
+    snippet: |-
+      "amount": 1000000,
+                              "unit": "U"
+    explanation: ingredients[5], Penicillin. MediaDive recipe order 6, compound 1666.
+      Activity units cannot establish grams per litre without potency and a verified
+      volume basis.
 preparation_steps:
 - step_number: 1
   action: ADJUST_PH
@@ -118,6 +128,13 @@ curation_history:
   source: https://mediadive.dsmz.de/rest/medium/J163
   changes: 'ingredients[1].concentration: {"unit": "G_PER_L", "value": "4.97512"}
     -> {"unit": "G_PER_L", "value": "4.97512"} (evidence_only)'
+- timestamp: '2027-01-01T14:49:08.547579+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#798 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/medium/J163
+  changes: ingredients[5] Penicillin from 1000000 G_PER_L to variable VARIABLE.
 references:
 - reference: https://mediadive.dsmz.de/rest/medium/J163
   title: 'MediaDive medium J163: PPLO-GLUCOSE BROTH'
