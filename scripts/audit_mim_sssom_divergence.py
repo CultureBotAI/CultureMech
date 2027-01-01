@@ -312,6 +312,8 @@ def audit(
     # names must say so, or a green run reads as "we agree with MIM" when it
     # mostly means "MIM has not looked at these".
     coverage = {
+        "disagreeing_names": 0,
+        "disagreeing_rows": 0,
         "our_names": len(by_name),
         "matched_names": sum(1 for name in by_name if name in mim),
         "our_rows": sum(sum(counts.values()) for counts in by_name.values()),
@@ -362,6 +364,9 @@ def audit(
 
         if mim_id and grounded:
             divergent = {cid: n for cid, n in grounded.items() if cid != mim_id}
+            if divergent:
+                coverage["disagreeing_names"] += 1
+                coverage["disagreeing_rows"] += sum(divergent.values())
             if divergent and len(grounded) == 1:
                 cid, n = next(iter(divergent.items()))
                 rows.append(
@@ -485,6 +490,11 @@ def main(argv: list[str] | None = None) -> int:
             f"  {finding:18s} {tally.get(finding, 0):4d} names "
             f"({affected.get(finding, 0):,} rows)"
         )
+
+    print(
+        f"  Disagreement including splits: {coverage['disagreeing_names']:,} names "
+        f"({coverage['disagreeing_rows']:,} rows)"
+    )
 
     name_pct = 100 * coverage["matched_names"] / max(coverage["our_names"], 1)
     row_pct = 100 * coverage["matched_rows"] / max(coverage["our_rows"], 1)
