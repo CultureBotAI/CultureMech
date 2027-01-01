@@ -245,7 +245,7 @@ curation_history:
 **Your Task**: Get next available CultureMech ID
 
 **Actions**:
-1. Use the `manage-identifiers` skill and run the collision check.
+1. Use the [`manage-identifiers`](../manage-identifiers/SKILL.md) skill and run the collision check.
 2. Preview the repository ID assigner.
 3. Apply only after reviewing the preview.
 
@@ -562,8 +562,8 @@ pH 7.3, autoclave 121°C for 15 min
 
 ## Related Skills
 
-- `manage-identifiers` - ID assignment and management
-- `review-recipes` - Recipe quality review, exact merge fingerprinting, and
+- [`manage-identifiers`](../manage-identifiers/SKILL.md) - ID assignment and management
+- [`review-recipes`](../review-recipes/SKILL.md) - Recipe quality review, exact merge fingerprinting, and
   candidate parent/child variant review
 
 ## Script Support

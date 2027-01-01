@@ -39,7 +39,7 @@ LINK_RE = re.compile(r"\]\(([^)]+)\)")
 
 
 def _markdown_files() -> list[Path]:
-    out: list[Path] = [REPO_ROOT / "README.md"]
+    out: list[Path] = [REPO_ROOT / "README.md", REPO_ROOT / "AGENTS.md"]
     for root in ROOTS:
         base = REPO_ROOT / root
         if not base.is_dir():

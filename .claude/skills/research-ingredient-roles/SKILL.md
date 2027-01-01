@@ -163,6 +163,6 @@ time or in a curator's manual review pass.
 
 ## Related Skills
 
-- `render-media-role-graph` — visualize what roles a recipe carries after apply
-- `deep-research-ingredient` (in MIM) — identity mapping (upstream of this skill)
-- `audit-schema-gaps` — post-apply verification that schema constraints hold
+- [`render-media-role-graph`](../render-media-role-graph/SKILL.md) — visualize what roles a recipe carries after apply
+- [`deep-research-ingredient`](https://github.com/CultureBotAI/MediaIngredientMech/blob/main/.claude/skills/deep-research-ingredient/SKILL.md) (in MIM) — identity mapping (upstream of this skill)
+- [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md) — post-apply verification that schema constraints hold

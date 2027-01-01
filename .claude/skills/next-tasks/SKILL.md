@@ -24,7 +24,7 @@ it verbatim.
 asks whether the backlog is current, or you've just closed a work thread.
 
 **When NOT to use**: to discover brand-new media from outside the repo — that's
-`scrape-jcm-media` (or `create-recipe` for a known recipe). This skill works the
+[`scrape-jcm-media`](../scrape-jcm-media/SKILL.md) (or [`create-recipe`](../create-recipe/SKILL.md) for a known recipe). This skill works the
 *existing* backlog.
 
 ## Workflow
@@ -124,9 +124,9 @@ Run them yourself if an item claims they do.
 
 ## Related
 
-- `scrape-jcm-media`, `create-recipe` — find/add *new* media (outside this skill).
-- `deep-research-medium`, `review-recipes`, `match-kg-microbe`,
-  `manage-identifiers`, `audit-schema-gaps` —
+- [`scrape-jcm-media`](../scrape-jcm-media/SKILL.md), [`create-recipe`](../create-recipe/SKILL.md) — find/add *new* media (outside this skill).
+- [`deep-research-medium`](../deep-research-medium/SKILL.md), [`review-recipes`](../review-recipes/SKILL.md), [`match-kg-microbe`](../match-kg-microbe/SKILL.md),
+  [`manage-identifiers`](../manage-identifiers/SKILL.md), [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md) —
   the skills a chosen backlog item is usually handed off to.
 
 ## Related files

@@ -122,24 +122,24 @@ arguments or `CMM_AUTOMATION_DATA_DIR`, `MICROBE_MEDIA_PARAM_DIR`, and
 
 ## Skill routing
 
-- New records/IDs: `create-recipe`, then `manage-identifiers`.
-- Recipe QA: `review-recipes`; broad schema/pipeline audits:
-  `audit-schema-gaps`; quick diagnosis: `schema-gap-analysis`.
-- Single-record scientific curation: `curate-yaml-record`.
+- New records/IDs: [`create-recipe`](.claude/skills/create-recipe/SKILL.md), then [`manage-identifiers`](.claude/skills/manage-identifiers/SKILL.md).
+- Recipe QA: [`review-recipes`](.claude/skills/review-recipes/SKILL.md); broad schema/pipeline audits:
+  [`audit-schema-gaps`](.claude/skills/audit-schema-gaps/SKILL.md); quick diagnosis: [`schema-gap-analysis`](.claude/skills/schema-gap-analysis/SKILL.md).
+- Single-record scientific curation: [`curate-yaml-record`](.claude/skills/curate-yaml-record/SKILL.md).
 - Growth-media causal mechanism edges (`causal_graphs`) and UniProtKB protein
-  examples (`protein_examples`): `curate-causal-graphs` and
-  `curate-protein-examples`.
+  examples (`protein_examples`): [`curate-causal-graphs`](.claude/skills/curate-causal-graphs/SKILL.md) and
+  [`curate-protein-examples`](.claude/skills/curate-protein-examples/SKILL.md).
 - Add a DOI/PMID paper to an existing record, with variant and organism
-  taxonomy accounting: `culturemech-add-paper-citation`.
+  taxonomy accounting: [`culturemech-add-paper-citation`](.claude/skills/culturemech-add-paper-citation/SKILL.md).
 - Ingredient concentrations, units, and DOI/PURL-backed amount evidence:
-  `review-ingredient-concentrations`.
-- Sources: `fetch-source` or `scrape-jcm-media`.
-- Grounding: `id-label-correspondence` and `match-kg-microbe`.
-- Research: `deep-research-medium` and `research-ingredient-roles`.
-- Visualization: `generate-ingredient-umap` and `render-media-role-graph`.
-- Reporting/backlog: `stats-report`, `list-ingredients` (corpus-wide
-  ingredient list), and `next-tasks`; full open-issue queue
-  triage: `review-open-issues`.
+  [`review-ingredient-concentrations`](.claude/skills/review-ingredient-concentrations/SKILL.md).
+- Sources: [`fetch-source`](.claude/skills/fetch-source/SKILL.md) or [`scrape-jcm-media`](.claude/skills/scrape-jcm-media/SKILL.md).
+- Grounding: [`id-label-correspondence`](.claude/skills/id-label-correspondence/SKILL.md) and [`match-kg-microbe`](.claude/skills/match-kg-microbe/SKILL.md).
+- Research: [`deep-research-medium`](.claude/skills/deep-research-medium/SKILL.md) and [`research-ingredient-roles`](.claude/skills/research-ingredient-roles/SKILL.md).
+- Visualization: [`generate-ingredient-umap`](.claude/skills/generate-ingredient-umap/SKILL.md) and [`render-media-role-graph`](.claude/skills/render-media-role-graph/SKILL.md).
+- Reporting/backlog: [`stats-report`](.claude/skills/stats-report/SKILL.md), [`list-ingredients`](.claude/skills/list-ingredients/SKILL.md) (corpus-wide
+  ingredient list), and [`next-tasks`](.claude/skills/next-tasks/SKILL.md); full open-issue queue
+  triage: [`review-open-issues`](.claude/skills/review-open-issues/SKILL.md).
 
 Run `uv run python scripts/validate_claude_skills.py` after changing a skill.
 

@@ -23,7 +23,7 @@ backlog; asks what is genuinely urgent; or a review pass has just filed a batch
 of issues that need sorting.
 
 **When NOT to use**: `NEXT_TASKS.md` upkeep, picking the next unit of work to
-implement, or acting on a single known issue. That is `next-tasks`, the lighter
+implement, or acting on a single known issue. That is [`next-tasks`](../next-tasks/SKILL.md), the lighter
 pass that runs one `gh issue list` as *context* for reconciling the backlog file
 and never assesses issue validity individually. This skill produces a ranking,
 not a fix, and is expensive enough that it should not run on every "what's next"
@@ -312,13 +312,13 @@ Before citing any of the following, confirm how it was obtained:
 
 ## Related
 
-- `next-tasks` — the lighter, `NEXT_TASKS.md`-scoped check; run that for
+- [`next-tasks`](../next-tasks/SKILL.md) — the lighter, `NEXT_TASKS.md`-scoped check; run that for
   "what's next" during active work, and this skill for a full-queue sweep.
-  Items promoted from this ranking are often logged there so `next-tasks` picks
+  Items promoted from this ranking are often logged there so [`next-tasks`](../next-tasks/SKILL.md) picks
   them up on the next reconcile.
-- `review-recipes` — per-record QA; an issue about one record's content is
+- [`review-recipes`](../review-recipes/SKILL.md) — per-record QA; an issue about one record's content is
   usually its job, not this one's.
-- `audit-schema-gaps` — broad schema and pipeline audits, when triage shows the
+- [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md) — broad schema and pipeline audits, when triage shows the
   queue is a symptom of a missing contract.
 
 ## Mutation boundary

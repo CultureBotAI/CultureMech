@@ -232,9 +232,9 @@ Typical post-audit work, in dependency order:
 - `reports/pipeline_gap_audit.md` — writer audit with safeguard table.
 - `scripts/validate_strict.py:infer_target_class` — the routing function; the place to extend when adding new root classes.
 - Existing complementary skills:
-  - `review-recipes` — per-recipe QA (semantic validation, ingredient linkages, etc.). Different layer.
-  - `match-kg-microbe` — term-grounding workflow. Different layer.
-  - `manage-identifiers` — ID minting hygiene. Different layer.
+  - [`review-recipes`](../review-recipes/SKILL.md) — per-recipe QA (semantic validation, ingredient linkages, etc.). Different layer.
+  - [`match-kg-microbe`](../match-kg-microbe/SKILL.md) — term-grounding workflow. Different layer.
+  - [`manage-identifiers`](../manage-identifiers/SKILL.md) — ID minting hygiene. Different layer.
 
 ## One-liner runbook
 

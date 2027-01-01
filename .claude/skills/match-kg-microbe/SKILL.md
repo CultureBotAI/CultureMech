@@ -168,6 +168,6 @@ expected when sources or formulations differ.
 - **Script (per category)**: `scripts/enrich_with_kg_microbe_matches.py`
 - **Matcher module**: `src/culturemech/match/kg_media_matcher.py`
 - **Schema field**: `src/culturemech/schema/culturemech.yaml` → `kg_microbe_match`
-- **MIM counterpart skill**: `match-kg-microbe` in MediaIngredientMech (uses `kg_microbe_node_id` field)
+- [MediaIngredientMech skill directory](https://github.com/CultureBotAI/MediaIngredientMech/tree/main/.claude/skills) for related work on `kg_microbe_node_id`
 - **Implementation notes**: `docs/archive/KG_MICROBE_MATCHER_IMPLEMENTATION.md`
 - **Ontology enrichment**: `just feba-enrich-ontology` in culturebotai-claw (adds CHEBI IDs to expand matchable media)
