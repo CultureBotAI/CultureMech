@@ -294,3 +294,31 @@ def test_real_workers_combine_complete_statement_coverage(tmp_path):
     data = coverage.CoverageData(basename=str(tmp_path / ".coverage"))
     data.read()
     assert set(data.lines(str((tmp_path / "probe.py").resolve()))) == {1, 2, 4, 5}
+
+
+@pytest.mark.parametrize("directory", ["normalized_yaml", "merge_yaml"])
+@pytest.mark.parametrize(
+    "source,tier",
+    [
+        ("# avoids PATH\n", "fast"),
+        ('"""PATH"""\n', "fast"),
+        ('class Sample:\n    """PATH"""\n', "fast"),
+        ('def test_case():\n    """PATH"""\n', "fast"),
+        ('async def test_case():\n    """PATH"""\n', "fast"),
+        ('root = Path("PATH")\n', "corpus"),
+        ('def test_case():\n    return f"PATH/{name}"\n', "corpus"),
+    ],
+)
+def test_corpus_tier_uses_executable_literals_only(guard, tmp_path, directory, source, tier):
+    path = tmp_path / "test_sample.py"
+    path.write_text(source.replace("PATH", "data/" + directory))
+    marks = []
+    item = SimpleNamespace(
+        nodeid="test_sample.py::test_case",
+        path=path,
+        get_closest_marker=lambda name: None,
+        fixturenames=(),
+        add_marker=marks.append,
+    )
+    guard.pytest_collection_modifyitems([item])
+    assert [mark.name for mark in marks] == [tier]

@@ -15,6 +15,7 @@ them as read-only** — mutating one would leak into every later test.
 
 from __future__ import annotations
 
+import ast
 import json
 import math
 import sys
@@ -54,6 +55,22 @@ INTEGRATION_TEST_FILES = {"test_kg_microbe_integration.py"}
 MAX_TEST_ID_BYTES = 4096
 
 
+def _uses_corpus_path(source: str) -> bool:
+    tokens = ("data/normalized_yaml", "data/merge_yaml")
+    if not any(token in source for token in tokens):
+        return False
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            if ast.get_docstring(node, clean=False) is not None:
+                del node.body[0]
+    return any(
+        any(token in node.value for token in tokens)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    )
+
+
 def pytest_collection_modifyitems(items) -> None:
     """Assign every test to exactly one documented execution tier."""
     corpus_source_cache: dict[Path, bool] = {}
@@ -64,9 +81,8 @@ def pytest_collection_modifyitems(items) -> None:
                 "use explicit pytest.param(..., id=...) names, not payload contents."
             )
         if item.path not in corpus_source_cache:
-            corpus_source_cache[item.path] = any(
-                token in item.path.read_text(errors="replace")
-                for token in ("data/normalized_yaml", "data/merge_yaml")
+            corpus_source_cache[item.path] = _uses_corpus_path(
+                item.path.read_text(errors="replace")
             )
         module_uses_corpus = corpus_source_cache[item.path]
         if (
