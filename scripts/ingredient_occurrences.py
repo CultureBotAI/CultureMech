@@ -476,7 +476,7 @@ def _inline_solution_compositions(
     reference: Callable[[Mapping[str, Any]], str | None],
     prefix: str = "",
     nearest: str | None = None,
-) -> list[tuple[str, Any, str | None]]:
+) -> list[tuple[str, Any, str | None, bool]]:
     """Retain the source coordinate and nearest scanned reference at every depth."""
     found = []
     solutions = owner.get("solutions")
@@ -486,9 +486,10 @@ def _inline_solution_compositions(
         if not isinstance(solution, Mapping):
             continue
         path = f"{prefix}solutions/{index}"
-        target = reference(solution) or nearest
+        direct = reference(solution)
+        target = direct or nearest
         if "composition" in solution:
-            found.append((f"{path}/composition", solution["composition"], target))
+            found.append((f"{path}/composition", solution["composition"], target, bool(direct)))
         found.extend(_inline_solution_compositions(solution, reference, f"{path}/", target))
     return found
 
@@ -532,7 +533,7 @@ def scan_ingredient_occurrences(
     # Every record whose components this scan collects, and the standalone
     # solution ``term.id`` values among them: built from the parsed records
     # themselves, not from a second index of the files.
-    scanned_records: dict[str, set[tuple[str, str]]] = {}
+    scanned_records: dict[str, recipe_ingredients.StockMembers] = {}
     solution_records: dict[str, str] = {}
     pending: list[tuple[dict[str, str], Mapping[str, Any]]] = []
 
@@ -541,7 +542,8 @@ def scan_ingredient_occurrences(
         component_field: str,
         components: Sequence[Any],
         scope: str,
-        covered: set[tuple[str, str]] | None = None,
+        covered: recipe_ingredients.StockMembers | None = None,
+        conflict_with: str | None = None,
     ) -> None:
         source_path = context["source_path"]
         for index, descriptor in enumerate(components):
@@ -558,7 +560,7 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
-            if covered and covered.intersection(recipe_ingredients.component_keys(descriptor)):
+            if covered and covered.covers(descriptor):
                 continue
             try:
                 occurrence = _occurrence_from_descriptor(
@@ -580,6 +582,13 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
+            if conflict_with:
+                occurrence = replace(
+                    occurrence,
+                    resolution_source=ResolutionSource.SOURCE_CONFLICT.value,
+                    resolved_identifier="",
+                    grounding_reason=f"Stock membership conflict: this copy omits a direct member of {conflict_with}",
+                )
             previous_path = seen_keys.get(occurrence.key)
             if previous_path is not None:
                 errors.append(
@@ -845,12 +854,7 @@ def scan_ingredient_occurrences(
         )
         emit_variant_changes(context, instance)
         emit_variant_mentions(context, instance)
-        scanned_records[recipe_id] = {
-            key
-            for row in components
-            if isinstance(row, Mapping)
-            for key in recipe_ingredients.component_keys(row)
-        }
+        scanned_records[recipe_id] = recipe_ingredients.StockMembers(components)
         if record_class == "SolutionRecipe":
             solution_records[instance["term"]["id"]] = recipe_id
         if instance.get("solutions"):
@@ -862,9 +866,11 @@ def scan_ingredient_occurrences(
             return local
         return solution_records.get((solution.get("term") or {}).get("id"))
 
-    copies = []
     for context, owner in pending:
-        for nested_field, nested, target in _inline_solution_compositions(owner, reference):
+        scanned_records[context["recipe_id"]].index_children(owner, reference)
+
+    for context, owner in pending:
+        for nested_field, nested, target, direct in _inline_solution_compositions(owner, reference):
             if not isinstance(nested, list):
                 errors.append(
                     _error(
@@ -875,19 +881,11 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
-            if target:
-                copies.append((context, nested_field, nested, target))
-                continue
-            emit(context, nested_field, nested, "inline_stock")
-            for row in nested:
-                if isinstance(row, Mapping):
-                    scanned_records[context["recipe_id"]].update(
-                        recipe_ingredients.component_keys(row)
-                    )
-
-    # Finish indexing each record's own inline stocks before comparing its copies.
-    for context, nested_field, nested, target in copies:
-        emit(context, nested_field, nested, "inline_stock", scanned_records[target])
+            covered = scanned_records.get(target) if target else None
+            conflict = (
+                target if direct and covered and covered.omits_direct_member(nested) else None
+            )
+            emit(context, nested_field, nested, "inline_stock", covered, conflict)
 
     occurrences.sort(key=lambda row: row.sort_key + (row.source_path,))
     variant_changes.sort(key=lambda row: row.sort_key + (row.descriptor_role, row.source_path))
