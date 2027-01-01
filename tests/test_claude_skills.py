@@ -213,3 +213,19 @@ def test_nested_headings_stay_inside_a_handoff_until_a_peer_heading(tmp_path, mo
     assert len(errors) == 2
     assert "retired-skill" in errors[0]
     assert "another-skill" in errors[1]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected_errors"),
+    [
+        ("## Related Skills\n### Use `retired-skill`\n", 1),
+        ("## Related Skills ### \t\nUse `retired-skill`.\n", 1),
+        ("## Related Skills##\nUse `retired-skill`.\n", 0),
+    ],
+)
+def test_skill_handoff_checks_nested_heading_text_and_closing_hashes(
+    tmp_path, monkeypatch, body, expected_errors
+):
+    errors = _skill_referencing(tmp_path, monkeypatch, body)
+    assert len(errors) == expected_errors
+    assert all("link retired-skill to its SKILL.md" in error for error in errors)

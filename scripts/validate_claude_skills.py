@@ -172,8 +172,9 @@ def handoff_errors(document: Path) -> list[str]:
         if heading:
             level = len(heading[1])
             if handoff_level is None or level <= handoff_level:
-                handoff_level = level if HANDOFF_SECTION.fullmatch(heading[2].strip()) else None
-            continue
+                title = re.sub(r"[ \t]+#+[ \t]*$", "", heading[2]).strip()
+                handoff_level = level if HANDOFF_SECTION.fullmatch(title) else None
+                continue
         if handoff_level is None and not re.search(r"\bhand[ -]?off to\b", line, re.I):
             continue
         for match in SKILL_NAME.finditer(line):

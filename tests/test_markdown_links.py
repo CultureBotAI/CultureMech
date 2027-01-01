@@ -123,22 +123,30 @@ def test_every_skill_dir_has_an_uppercase_skill_md():
 
 
 @pytest.mark.parametrize(
-    "source,skill",
+    "source,spelling,in_description",
     [
-        ("skills/schema-gap-analysis/SKILL.md", "audit-schema-gaps"),
-        ("commands/ground-or-propose-metpo.md", "deep-research-medium"),
+        ("skills/schema-gap-analysis/SKILL.md", "audit-schema-gaps", False),
+        ("skills/schema-gap-analysis/SKILL.md", "audit-schema-gaps", True),
+        ("skills/schema-gap-analysis/SKILL.md", "/audit-schema-gaps", False),
+        ("commands/ground-or-propose-metpo.md", "deep-research-medium", False),
+        ("commands/ground-or-propose-metpo.md", "/deep-research-medium", False),
     ],
 )
 def test_deleting_a_skill_breaks_its_comparison_or_command_links(
-    tmp_path, monkeypatch, source, skill
+    tmp_path, monkeypatch, source, spelling, in_description
 ):
     original = REPO_ROOT / ".claude" / source
     assert original in MARKDOWN_FILES
-    # Isolate the actual handoff lines. An unrelated working link elsewhere
-    # in the same document must not hide a bare mention here.
-    body = original.read_text().split("\n---\n", 1)[-1]
-    mentions = [line for line in body.splitlines() if f"`{skill}`" in line]
-    assert mentions
+    # Check the description, invocation and comparisons separately; a good
+    # link elsewhere must not hide a bare or renamed handoff.
+    text = original.read_text()
+    if in_description:
+        text = next(line for line in text.splitlines() if line.startswith("description:"))
+    else:
+        text = text.split("\n---\n", 1)[-1]
+    mentions = [line for line in text.splitlines() if f"`{spelling}`" in line]
+    assert mentions, f"missing reference to {spelling}"
+    skill = spelling.removeprefix("/")
     md = tmp_path / ".claude" / source
     md.parent.mkdir(parents=True)
     target = tmp_path / ".claude" / "skills" / skill / "SKILL.md"

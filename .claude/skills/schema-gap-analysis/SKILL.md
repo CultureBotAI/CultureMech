@@ -1,6 +1,6 @@
 ---
 name: schema-gap-analysis
-description: Lightweight linkml-validate-based check for CultureMech schema/data drift, classified along three axes (schema / instances / process). For the comprehensive audit (also scans pipeline/writers, emits TSV reports + re-runnable harness), use `audit-schema-gaps` instead.
+description: Lightweight linkml-validate-based check for CultureMech schema/data drift, classified along three axes (schema / instances / process). For the comprehensive audit (also scans pipeline/writers, emits TSV reports + re-runnable harness), hand off to [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md).
 category: quality
 requires_database: false
 requires_internet: false
@@ -135,7 +135,7 @@ find data/merge_yaml/merged -name "*.yaml" -print0 \
 | 119 | `'concentration' is a required property` in `ingredients[]` | Schema or instance — needs inspection | If solid-medium ingredients legitimately lack `concentration`, relax schema to `recommended`. If a writer drops it, fix the writer. |
 | 28 | `Additional properties are not allowed ('reference_id')` + `'reference' is a required property` in `references[]` | Process | Rename emit: `reference_id` → `reference`. |
 
-Total: 2,943 errors across 4,289 records (2026-05-17). Same data, deeper audit is in `reports/` (run `/audit-schema-gaps` for that).
+Total: 2,943 errors across 4,289 records (2026-05-17). Same data, deeper audit is in `reports/` (run [`/audit-schema-gaps`](../audit-schema-gaps/SKILL.md) for that).
 
 ## Pointers
 
