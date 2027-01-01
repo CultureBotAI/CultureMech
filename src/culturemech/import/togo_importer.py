@@ -14,41 +14,8 @@ from typing import Any
 
 import yaml
 
+from culturemech.ingredients.names import clean_component_name
 from culturemech.utils.volume_units import concentration
-
-# Characters that render as nothing and so survive every visual review while
-# being a different string to every matcher. TOGO serves at least one component
-# name containing a discretionary hyphen — `Trace metals 'Gaffron\xad+Se'`
-# (#406) — which is a soft-wrap artifact of the source page, not part of the
-# name. Stripping them is not a curation decision: none carries semantic content
-# inside a chemical name.
-_INVISIBLE = str.maketrans(
-    "",
-    "",
-    "".join(
-        chr(code)
-        for code in (
-            0x00AD,  # SOFT HYPHEN
-            0x200B,  # ZERO WIDTH SPACE
-            0x200C,  # ZERO WIDTH NON-JOINER
-            0x200D,  # ZERO WIDTH JOINER
-            0x2060,  # WORD JOINER
-            0xFEFF,  # ZERO WIDTH NO-BREAK SPACE / BOM
-        )
-    ),
-)
-
-
-def clean_component_name(name: str | None) -> str:
-    """A source component name with invisible characters removed.
-
-    NBSP (U+00A0) is deliberately NOT in the strip set: it is a visible space
-    and removing it would join two words. It is normalised to a plain space
-    instead, so the name still matches on whitespace.
-    """
-    if not name:
-        return ""
-    return str(name).translate(_INVISIBLE).replace("\u00a0", " ").strip()
 
 
 class TogoImporter:
@@ -228,9 +195,9 @@ class TogoImporter:
         }
 
     @staticmethod
-    def _solution_name(value: object) -> str:
+    def _solution_name(value: str | None) -> str:
         """Normalize TOGO's local section labels for exact matching."""
-        return str(value or "").strip().removesuffix(":").strip()
+        return clean_component_name(value).removesuffix(":").strip()
 
     @staticmethod
     def _decimal(value: object) -> Decimal | None:
@@ -444,7 +411,7 @@ class TogoImporter:
     def _looks_like_solution_item(item: dict) -> bool:
         if item.get("reference_media_id"):
             return True
-        name = str(item.get("component_name") or "")
+        name = clean_component_name(item.get("component_name"))
         properties = {
             str(row.get("label") or "").casefold()
             for row in item.get("properties", [])
@@ -763,7 +730,7 @@ class TogoImporter:
             CultureMech recipe dict or None if invalid
         """
         meta = medium.get("meta", {})
-        name = meta.get("name")
+        name = clean_component_name(meta.get("name"))
 
         if not name:
             return None
@@ -775,7 +742,7 @@ class TogoImporter:
         # Base recipe
         recipe = {
             "name": name,
-            "original_name": name,  # Store original name with all special characters
+            "original_name": meta["name"],
             "category": "imported",
             "medium_type": "COMPLEX",  # Default, could be refined
             "physical_state": "LIQUID",  # Default
@@ -901,7 +868,7 @@ class TogoImporter:
                 gm_id = source_info["gm_id"]
 
                 # Sanitize name for filename
-                clean_name = self._sanitize_filename(name)
+                clean_name = self._sanitize_filename(recipe["name"])
 
                 # Include source and ID for uniqueness (like MediaDive format)
                 filename = f"TOGO_{gm_id}_{clean_name}.yaml"

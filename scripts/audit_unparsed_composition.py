@@ -51,6 +51,9 @@ Scope and honesty about it:
     concentration field is wrong wherever it appears. The `location` column says
     which of the three places each finding came from.
 
+Named rows also get an informational concentration summary (#301). It lists
+unclassified values for inspection without adding anything to the gated TSV.
+
 Usage::
 
     just audit-unparsed-composition
@@ -223,7 +226,27 @@ def _reagent_rows(doc: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
                 yield "solutions[].composition", row
 
 
-def audit_record(doc: dict[str, Any], path: Path) -> Iterator[dict[str, str]]:
+def _value_shape(value: str) -> str | None:
+    """Classify unusual values, leaving ordinary decimals and missing values out."""
+    text = value.strip().lower()
+    if not text:
+        return None
+    if text in _PLACEHOLDERS:
+        return "placeholder"
+    if not re.fullmatch(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?", text):
+        return "other"
+    mantissa, marker, _ = text.partition("e")
+    digits = mantissa.lstrip("+-").replace(".", "").strip("0")
+    # A long fractional tail of zeros or nines suggests conversion noise.
+    # This is a shape heuristic only. Never round or reject a value here.
+    if "." in mantissa and len(digits) >= 16 and re.search(r"(?:0{6,}|9{6,})\d{1,2}$", digits):
+        return "float-noise"
+    return "scientific" if marker else None
+
+
+def audit_record(
+    doc: dict[str, Any], path: Path, *, values: list[dict[str, str]] | None = None
+) -> Iterator[dict[str, str]]:
     """Every finding in one record."""
     record_id = str(doc.get("id") or "")
     rel = str(path.relative_to(REPO_ROOT)) if path.is_relative_to(REPO_ROOT) else str(path)
@@ -240,6 +263,11 @@ def audit_record(doc: dict[str, Any], path: Path) -> Iterator[dict[str, str]]:
             "value": "" if value is None else str(value),
             "unit": "" if unit is None else str(unit),
         }
+
+        if values is not None and isinstance(name, str) and name.strip():
+            shape = _value_shape(base["value"])
+            if shape:
+                values.append({**base, "name": name, "shape": shape})
 
         if isinstance(name, str) and not name.strip():
             if _holds_a_name(value):
@@ -291,7 +319,9 @@ def audit_record(doc: dict[str, Any], path: Path) -> Iterator[dict[str, str]]:
             }
 
 
-def audit(normalized_dir: Path) -> list[dict[str, str]]:
+def audit(
+    normalized_dir: Path, *, values: list[dict[str, str]] | None = None
+) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     for path in sorted(normalized_dir.glob("*/*.yaml")):
         try:
@@ -299,7 +329,7 @@ def audit(normalized_dir: Path) -> list[dict[str, str]]:
         except (OSError, yaml.YAMLError):
             continue
         if isinstance(doc, dict):
-            rows.extend(audit_record(doc, path))
+            rows.extend(audit_record(doc, path, values=values))
     return rows
 
 
@@ -336,7 +366,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = ap.parse_args(argv if argv is not None else sys.argv[1:])
 
-    rows = audit(args.normalized_dir)
+    values: list[dict[str, str]] = []
+    rows = audit(args.normalized_dir, values=values)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", newline="", encoding="utf-8") as fh:
@@ -363,6 +394,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Findings: {len(rows)} across {records} records\n")
     for finding in FINDINGS:
         print(f"  {finding:24s} {tally.get(finding, 0)}")
+
+    counts = Counter(row["shape"] for row in values)
+    print("\nNamed concentration values (informational, possible float noise):")
+    for shape in ("scientific", "placeholder", "float-noise", "other"):
+        print(f"  {shape}: {counts[shape]}")
+    for row in values:
+        if row["shape"] == "other":
+            print(f"  {row['file_path']} {row['location']} {row['name']!r}: {row['value']!r}")
 
     exported = tally.get("UNPARSED_SOLUTION_TABLE", 0)
     print(

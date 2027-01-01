@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib
 from pathlib import Path
 
+import yaml
+
 TogoImporter = importlib.import_module("culturemech.import.togo_importer").TogoImporter
 
 
@@ -52,6 +54,24 @@ def assembled_payload() -> dict:
             {"paragraph_index": 7, "comment": "Combine both solutions."},
         ],
     }
+
+
+def test_import_cleans_names_before_filename_and_local_stock_matching(tmp_path, monkeypatch):
+    payload = assembled_payload()
+    payload["meta"]["name"] = "A\u00adB"
+    payload["components"][0]["items"][0]["component_name"] = "Solu\u00adtion A:"
+    payload["components"][2]["subcomponent_name"] = "Solution\u200b B"
+    reader = TogoImporter(tmp_path, tmp_path / "out")
+    monkeypatch.setattr(reader, "load_media_data", lambda: [payload])
+
+    assert reader.import_all()["success"] == 1
+    (path,) = reader.output_dir.glob("*/*.yaml")
+    recipe = yaml.safe_load(path.read_text())
+    assert path.name == "TOGO_M1_AB.yaml"
+    assert recipe["name"] == recipe["media_term"]["term"]["label"] == "AB"
+    assert recipe["original_name"] == payload["meta"]["name"]
+    assert [row["preferred_term"] for row in recipe["solutions"]] == ["Solution A", "Solution B"]
+    assert recipe["solutions"][0]["concentration"] == {"value": "333.333", "unit": "ML_PER_L"}
 
 
 def test_absolute_volume_and_explicit_concentration_have_distinct_units() -> None:

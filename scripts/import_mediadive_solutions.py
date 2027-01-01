@@ -29,6 +29,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from culturemech.curate.curation_event import record_curation_event
+from culturemech.ingredients.names import clean_component_name
 from culturemech.utils.volume_units import concentration, positive_batch_ml
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -113,10 +114,11 @@ class MediaDiveSolutionImporter:
           }
         }
         """
-        if not recipe_item.get("compound"):
+        compound = clean_component_name(recipe_item.get("compound"))
+        if not compound:
             return None
 
-        ingredient = {"preferred_term": recipe_item["compound"]}
+        ingredient = {"preferred_term": compound}
         amount = recipe_item.get("g_l")
         unit = "g/L"
         if amount is None:
@@ -139,7 +141,7 @@ class MediaDiveSolutionImporter:
         if recipe_item.get("compound_id"):
             ingredient["term"] = {
                 "id": f"mediadive.compound:{recipe_item['compound_id']}",
-                "label": recipe_item["compound"],
+                "label": compound,
             }
 
         return ingredient
@@ -170,11 +172,11 @@ class MediaDiveSolutionImporter:
           "shelf_life": null
         }
         """
-        if not solution.get("name") or not solution.get("recipe"):
+        name = clean_component_name(solution.get("name"))
+        if not name or not solution.get("recipe"):
             return None
 
         solution_id = solution["id"]
-        name = solution["name"]
         volume_ml = positive_batch_ml(solution.get("volume"))
 
         # Convert ingredients
@@ -244,13 +246,13 @@ class MediaDiveSolutionImporter:
 
             # Generate filename
             solution_id = solution["id"]
-            safe_name = self._sanitize_filename(solution["name"])
+            safe_name = self._sanitize_filename(descriptor["preferred_term"])
             filename = f"mediadive_{solution_id}_{safe_name}.yaml"
 
             # Add to index
             solution_index[f"mediadive.solution:{solution_id}"] = {
                 "id": f"mediadive.solution:{solution_id}",
-                "name": solution["name"],
+                "name": descriptor["preferred_term"],
                 "filename": filename,
                 "ingredient_count": len(descriptor["composition"]),
             }
