@@ -124,3 +124,30 @@ def test_yeast_and_hydrates_keep_the_source_name(source, name, wrong_id, stock, 
 def test_phosphate_or_citrate_has_no_unrelated_manual_mapping(path, name, wrong_id, tmp_path):
     row, _ = check_withdrawn(path, name, wrong_id, tmp_path)
     assert "curation_metadata" not in row or row.get("term")
+
+
+@pytest.mark.parametrize(
+    ("path", "stock"),
+    [
+        (NORMALIZED / "bacterial/TOGO_M969_Peat_Medium_1_For_Methanoregura_Boonei.yaml", None),
+        (MERGED / "PEAT_MEDIUM_1_FOR_METHANOREGURA_BOONEI.yaml", None),
+        (NORMALIZED / "archaea/TOGO_M970_Peat_Medium_2_For_Methanobacteria.yaml", 2),
+    ],
+)
+def test_disodium_nitrilotriacetic_stock_keeps_its_qualifier(path, stock, tmp_path):
+    name = "0.5 M Nitrilotriacetic acid, disodium salt"
+    check_withdrawn(path, name, "CHEBI:132766", tmp_path, stock=stock)
+
+
+def test_trisodium_nitrilotriacetic_entry_keeps_its_link(tmp_path):
+    path = NORMALIZED / "bacterial/TOGO_M513_A1_Medium.yaml"
+    status, record, slug = render_one(make_env(), path, tmp_path, tmp_path, "test")
+    assert status == "rendered"
+    (row,) = [
+        item
+        for item in record["ingredients"]
+        if item["preferred_term"] == "Nitrilotriacetic acid, trisodium salt"
+    ]
+    for field in TERMS:
+        assert row[field]["id"] == "CHEBI:132766"
+    assert curie_to_url("CHEBI:132766") in (tmp_path / f"{slug}.html").read_text()
