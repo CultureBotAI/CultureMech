@@ -59,6 +59,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from culturemech import recipe_ingredients
 from culturemech.ingredients.mim_label_index import GroundingDecision, resolve_ingredient
 
 try:
@@ -193,21 +194,8 @@ def transform(
             if edge:
                 yield edge
 
-    # Edge Type 4: Medium → Ingredient (has_part)
-    for ingredient in record.get("ingredients", []):
-        edge = medium_to_ingredient_edge(
-            medium_id, ingredient, ingredient_resolver=ingredient_resolver
-        )
-        if edge:
-            yield edge
-
-    # Edge Type 4b: a stock-solution record's own composition (has_part). A
-    # SolutionRecipe-shaped record keeps its reagents in top-level `composition`,
-    # not `ingredients`; the 4,784 MediaDive solution records carry 35,009 such
-    # rows, all grounded, and until #442 none reached the graph. Their
-    # `ingredients` list is a single ungrounded placeholder, so walking both
-    # emits nothing twice.
-    for ingredient in record.get("composition", []) or []:
+    # Edge Type 4: direct medium ingredients or the stock's own composition (#442, #444).
+    for ingredient in recipe_ingredients.ingredient_rows(record):
         edge = medium_to_ingredient_edge(
             medium_id, ingredient, ingredient_resolver=ingredient_resolver
         )
@@ -956,7 +944,7 @@ def _iter_protein_examples_for_export(
             if isinstance(example, dict):
                 yield example, None, substrate_id
 
-    for ing in record.get("ingredients") or []:
+    for ing in recipe_ingredients.ingredient_rows(record):
         if not isinstance(ing, dict):
             continue
         for cof in ing.get("cofactors_provided") or []:

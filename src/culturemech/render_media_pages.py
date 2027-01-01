@@ -32,6 +32,7 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
+from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.record_links import normalized_records
 
 # Make the shared kg_microbe_browser package importable. PYTHONPATH may
@@ -276,7 +277,7 @@ def cross_mech_medium_links(medium: dict | None) -> Markup:
         cand = str(orgs[0].get("preferred_term") or "").strip()
         if cand and not any(c in cand for c in "<>\"'"):
             first_org = cand
-    ings = medium.get("ingredients") or medium.get("composition") or []
+    ings = ingredient_rows(medium)
     first_ing = ""
     if isinstance(ings, list) and ings and isinstance(ings[0], dict):
         cand = str(ings[0].get("preferred_term") or "").strip()
@@ -301,6 +302,7 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.globals["ingredient_rows"] = ingredient_rows
     env.globals["curie_to_url"] = curie_to_url
     env.globals["chebi_structure"] = chebi_structure
     env.globals["cross_mech_ingredient_links"] = cross_mech_ingredient_links
@@ -354,6 +356,7 @@ def build_signature(templates_dir: Path = TEMPLATES_DIR) -> str:
         if path.is_file():
             h.update(path.read_bytes())
     h.update(Path(__file__).with_name("record_links.py").read_bytes())
+    h.update(Path(__file__).with_name("recipe_ingredients.py").read_bytes())
     h.update(Path(__file__).resolve().read_bytes())
     return h.hexdigest()[:12]
 
@@ -413,7 +416,9 @@ def render_one(
         src_display = str(abs_source)
     html = template.render(
         medium=medium,
-        composition_graph=build_ingredient_composition_graph(medium),
+        composition_graph=build_ingredient_composition_graph(
+            {**medium, "ingredients": ingredient_rows(medium)}
+        ),
         source_path=src_display,
         index_href=relative_href(out_path.parent, index_dir / "index.html"),
         style_href=relative_href(out_path.parent, index_dir / "style.css"),

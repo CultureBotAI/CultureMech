@@ -18,6 +18,9 @@ from typing import Any, Dict, List, Set
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -124,7 +127,7 @@ class HierarchyReporter:
             recipe_name = data.get('name', recipe_path.stem)
 
             # Analyze direct ingredients
-            ingredients = data.get('ingredients', [])
+            ingredients = ingredient_rows(data)
             if isinstance(ingredients, list):
                 for ingredient in ingredients:
                     if isinstance(ingredient, dict):

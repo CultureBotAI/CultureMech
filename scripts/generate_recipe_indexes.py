@@ -23,6 +23,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 
 def find_all_recipes(directory: Path) -> list[Path]:
     """Find all recipe YAML files."""
@@ -80,11 +83,8 @@ def extract_recipe_metadata(recipe: dict, filepath: Path) -> dict:
     # Get CultureMech ID if present
     culturemech_id = recipe.get("id")
 
-    # Count reagents. A solution record keeps them in `composition`; its
-    # `ingredients` is at most the documented "See source for composition"
-    # placeholder, which is not a reagent (#452, #444).
-    composition = recipe.get("composition") or []
-    ingredient_count = len(composition) if composition else len(recipe.get("ingredients") or [])
+    ingredients = ingredient_rows(recipe)
+    ingredient_count = len(ingredients)
     solution_count = len(recipe.get("solutions", []))
 
     # Get categories
@@ -102,10 +102,7 @@ def extract_recipe_metadata(recipe: dict, filepath: Path) -> dict:
     organism_culture_type = recipe.get("organism_culture_type")
 
     # Check for enrichment
-    # Reagents live in `composition` on a solution record (#452, #453 review).
-    has_hierarchy = "mediaingredientmech_term" in str(
-        (recipe.get("ingredients") or []) + composition
-    )
+    has_hierarchy = "mediaingredientmech_term" in str(ingredients)
 
     metadata = {
         # A solution record has no `name`; its label is `preferred_term` (#452).

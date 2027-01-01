@@ -21,6 +21,8 @@ from typing import Dict, List, Optional
 # Import ChemicalMapper
 from importlib import import_module
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 ChemicalMapper = import_module('culturemech.import.chemical_mappings').ChemicalMapper
 
 
@@ -99,7 +101,7 @@ class RecipeStatisticsCollector:
             self.stats['physical_state'][physical_state] += 1
 
             # Analyze ingredients
-            ingredients = recipe.get('ingredients', [])
+            ingredients = ingredient_rows(recipe)
             solutions = recipe.get('solutions', [])
 
             # Count recipes with ingredients

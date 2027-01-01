@@ -22,6 +22,9 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 
 def create_curie(ingredient_name: str) -> str:
     """
@@ -168,7 +171,7 @@ def generate_sssom_mappings(
             mapping_tool = extract_mapping_tool(recipe.get("curation_history", []))
 
             # Process direct ingredients
-            for ingredient in recipe.get("ingredients", []):
+            for ingredient in ingredient_rows(recipe):
                 preferred_term = ingredient.get("preferred_term", "").strip()
                 if not preferred_term:
                     continue

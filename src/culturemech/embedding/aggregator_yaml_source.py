@@ -14,6 +14,8 @@ import numpy as np
 import yaml
 from tqdm import tqdm
 
+from culturemech.recipe_ingredients import ingredient_rows
+
 
 @dataclass
 class MediaEmbedding:
@@ -168,7 +170,7 @@ class MediaVectorAggregatorYAML:
             is_solution = solution_id.startswith("mediadive.solution:")
 
         # Extract from main ingredients or composition
-        ingredients = media_data.get("ingredients", []) or media_data.get("composition", [])
+        ingredients = ingredient_rows(media_data)
 
         for ing in ingredients:
             if not isinstance(ing, dict):

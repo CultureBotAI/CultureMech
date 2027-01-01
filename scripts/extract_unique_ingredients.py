@@ -18,6 +18,9 @@ from typing import Dict, Set
 
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 
 def extract_source_from_path(yaml_file: Path) -> str:
     """
@@ -61,7 +64,7 @@ def extract_ingredients_from_recipe(recipe: Dict) -> Set[str]:
     ingredients = set()
 
     # Direct ingredients
-    for ing in recipe.get('ingredients', []):
+    for ing in ingredient_rows(recipe):
         preferred_term = ing.get('preferred_term', '').strip()
         if preferred_term:
             ingredients.add(preferred_term)
@@ -134,7 +137,7 @@ def extract_unique_ingredients(
                     # Check for CHEBI mapping in normalized_yaml files
                     if 'normalized_yaml' in str(yaml_file):
                         # Find this ingredient in the recipe to check for term
-                        for ing in recipe.get('ingredients', []) + \
+                        for ing in ingredient_rows(recipe) + \
                                    [i for s in recipe.get('solutions', [])
                                     for i in s.get('composition', [])]:
                             if ing.get('preferred_term', '').strip() == ing_name:

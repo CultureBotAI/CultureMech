@@ -339,7 +339,10 @@ def test_shape_selects_the_root_field_and_inline_stocks_add_their_composition(
             "record_kind": "SOLUTION",
             "name": "Curated solution retaining media shape",
             "physical_state": "LIQUID",
-            "ingredients": [{"preferred_term": "PABA"}],
+            "ingredients": [
+                {"preferred_term": "See source for composition"},
+                {"preferred_term": "PABA"},
+            ],
         },
     )
 
@@ -354,6 +357,7 @@ def test_shape_selects_the_root_field_and_inline_stocks_add_their_composition(
         ("CultureMech:000003", "composition", "Nicotinic acid"),
         ("CultureMech:000004", "ingredients", "PABA"),
     ]
+    assert rows[-1]["component_index"] == 1  # keep the source coordinate across a stub
     assert {row["recipe_label"] for row in rows if row["recipe_id"] == "CultureMech:000001"} == {
         "legacy_medium_name"
     }
