@@ -2,22 +2,29 @@
 (() => {
   "use strict";
   const PAGE_SIZE = 50;
-  let manifest, locations;
-  const shards = new Map();
+  let manifest;
+  const requests = new Map();
   const recordsById = new Map();
   async function read(name) {
     const response = await fetch(name);
     if (!response.ok) throw new Error("The tree index could not be loaded.");
     return response.json();
   }
-  async function loadShard(index) {
-    if (!shards.has(index)) {
-      const rows = await read("tree-rows-" + String(index).padStart(2, "0") + ".json");
+  function cached(name, decode = value => value) {
+    if (!requests.has(name)) {
+      requests.set(name, read(name).then(decode).catch(error => {
+        requests.delete(name);
+        throw error;
+      }));
+    }
+    return requests.get(name);
+  }
+  function loadShard(index) {
+    return cached("tree-rows-" + String(index).padStart(2, "0") + ".json", rows => {
       const records = rows.map(([id, label, path]) => ({id, label, url: "../pages/" + path, relations: []}));
       for (const record of records) recordsById.set(record.id, record);
-      shards.set(index, records);
-    }
-    return shards.get(index);
+      return records;
+    });
   }
   const adapter = {
     title: "Normalized recipes",
@@ -44,7 +51,7 @@
     },
     async record(id) {
       if (!recordsById.has(id)) {
-        if (!locations) locations = await read("tree-lookup.json");
+        const locations = await cached("tree-lookup.json");
         if (!Object.hasOwn(locations, id)) return null;
         await loadShard(locations[id]);
       }
