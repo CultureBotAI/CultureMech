@@ -242,6 +242,25 @@ runpy.run_path(sys.argv[0], run_name="__main__")
     return request, receipt, (run / "stdout.log").read_bytes()
 
 
+@pytest.mark.parametrize("command", ["", ".", "..", "marker"])
+def test_bare_command_cannot_select_a_path_entry_itself(tmp_path, monkeypatch, command):
+    marker = tmp_path / "marker"
+    marker.write_text("#!/bin/sh\necho ran > launched\necho marker\n")
+    marker.chmod(0o755)
+    monkeypatch.setenv("PATH", os.pathsep.join(("marker", ".")))
+
+    request, receipt, stdout = run_marker(tmp_path, command)
+    launched = command == "marker"
+    assert (tmp_path / "attempt").exists() == launched
+    assert (tmp_path / "launched").exists() == launched
+    assert receipt["returncode"] == (0 if launched else 127)
+    assert receipt["child_returncode"] == (0 if launched else None)
+    assert bool(receipt["launch_error"]) == (not launched)
+    assert stdout == (b"marker\n" if launched else b"")
+    expected = {"path": str(marker.resolve()), **report.fingerprint(marker)} if launched else None
+    assert request["executable"] == receipt["executable"] == receipt["executable_after"] == expected
+
+
 def test_executable_missing_after_success(tmp_path):
     marker = tmp_path / "marker"
     marker.write_text("#!/bin/sh\nmv marker moved\n")

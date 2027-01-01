@@ -93,10 +93,12 @@ def main() -> int:
     run_dir.mkdir()  # Exclusive reservation: an existing attempt is never overwritten.
     executable = command[0]
     explicit = os.sep in executable
-    if explicit:
-        # Path would silently discard a trailing slash or dot component.
-        directory_only = os.path.basename(executable) in ("", ".", "..")
-        executable_path = None if directory_only else cwd / executable
+    # Joining an empty name or "." can turn a PATH entry itself into the command.
+    # Check the original spelling before joining either kind of path.
+    if os.path.basename(executable) in ("", ".", ".."):
+        executable_path = None
+    elif explicit:
+        executable_path = cwd / executable
     else:
         # Keep resolved directories intact even when cwd contains the PATH separator.
         executable_path = None
