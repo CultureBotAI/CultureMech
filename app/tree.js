@@ -28,7 +28,9 @@
       return [{id: "recipes", label: "Normalized recipes", count: manifest.count, children: manifest.categories}];
     },
     async records(group, category, requestedPage) {
-      const {start, count} = manifest.categories.find(c => c.id === category);
+      const match = manifest.categories.find(c => c.id === category);
+      if (!match) return {items: [], page: 1, pages: 0, total: 0};
+      const {start, count} = match;
       const pages = Math.ceil(count / PAGE_SIZE);
       const page = Math.max(1, Math.min(requestedPage, pages));
       const first = start + (page - 1) * PAGE_SIZE;

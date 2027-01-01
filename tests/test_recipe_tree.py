@@ -1,6 +1,7 @@
 import json
 import re
 import shutil
+import subprocess
 from html import unescape
 from pathlib import Path
 
@@ -172,3 +173,15 @@ def test_staged_tree_routes_and_static_fallback(tmp_path):
     assert f'href="{detail.name}"' in index.read_text()
     for page in ("browser.html", "index.html"):
         assert '<a href="tree.html">Recipe Tree</a>' in (app / page).read_text()
+
+
+def test_tree_adapter_with_staged_export(tmp_path):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to exercise the tree adapter")
+    site = stage_recipe_site(tmp_path, [{"id": "CultureMech:000042", "name": "Example"}])
+    subprocess.run(
+        [node, "--test", Path(__file__).with_name("test_tree_adapter.js")],
+        cwd=site / "app",
+        check=True,
+    )
