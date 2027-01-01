@@ -207,10 +207,35 @@ def test_native_solution_uses_composition_and_ignores_placeholder_ingredients(ma
 
     assert row["record_kind"] == "SOLUTION"
     assert row["record_shape"] == "SOLUTION_RECIPE"
+    assert row["ingredient_count"] == 0  # the stub contributes no separate ingredient
     assert row["top_level_solution_component_count"] == 2
     assert row["total_component_count"] == 2
     assert row["variable_concentration_count"] == 0
     assert row["review_status"] == "PASS"
+
+
+def test_marker_only_solution_has_no_variable_component(manifest, tmp_path):
+    doc = {
+        "id": "CultureMech:000062",
+        "record_kind": "SOLUTION",
+        "name": "solution_stub",
+        "ingredients": [{
+            "preferred_term": "See source for composition",
+            "concentration": {"value": "variable", "unit": "VARIABLE"},
+        }],
+    }
+    row = _summarize(manifest, tmp_path, doc)
+    assert row["ingredient_count"] == row["total_component_count"] == 0
+    assert row["variable_concentration_count"] == 0
+    assert row["issue_codes"] == "SOLUTION_STUB"
+
+
+def test_skipping_the_marker_preserves_source_positions(manifest, tmp_path):
+    doc = _healthy_media()
+    doc["ingredients"] = [{"preferred_term": "See source for composition"}, "malformed"]
+    row = _summarize(manifest, tmp_path, doc)
+    assert row["ingredient_count"] == row["total_component_count"] == 1
+    assert "MALFORMED_COMPONENT@ingredients[1]" in row["issue_locations"]
 
 
 def test_empty_native_solution_composition_is_blocking(manifest, tmp_path):

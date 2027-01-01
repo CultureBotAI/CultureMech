@@ -12,6 +12,8 @@ from typing import Dict, Optional, Set, List
 from collections import defaultdict
 import math
 
+from culturemech.recipe_ingredients import ingredient_rows
+
 from .unit_converter import UnitConverter
 
 
@@ -89,7 +91,7 @@ class SimilarityCalculator:
         Uses CHEBI ID as ingredient identifier when available,
         falls back to preferred_term for non-chemical ingredients.
         """
-        ingredients = recipe.get('ingredients', [])
+        ingredients = ingredient_rows(recipe)
         if not ingredients:
             return None
 
@@ -334,7 +336,7 @@ class SimilarityCalculator:
                 'ingredient_ids': List[str]
             }
         """
-        ingredients = recipe.get('ingredients', [])
+        ingredients = ingredient_rows(recipe)
         vec = self._build_concentration_vector(recipe)
 
         if not vec:

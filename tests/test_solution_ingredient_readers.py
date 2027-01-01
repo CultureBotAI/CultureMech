@@ -107,3 +107,37 @@ def test_yaml_embedding_inputs_use_the_stock_component():
     assert MediaVectorAggregator({})._extract_ingredient_ids(stock) == ["CHEBI:2509"]
     ids, _ = MediaVectorAggregatorYAML({})._extract_ingredient_ids_yaml_source(stock)
     assert ids == ["CHEBI:2509"]
+
+
+def test_similarity_uses_the_actual_ingredient_sets():
+    from culturemech.taxonomy.similarity import SimilarityCalculator
+
+    agar = yaml.safe_load(STOCK.with_name("mediadive_1136_Main_sol_514b.yaml").read_text())
+    vitamins = yaml.safe_load(STOCK.read_text())
+    calc = SimilarityCalculator(metric="jaccard")
+    assert calc.calculate_similarity(agar, vitamins) == 0.0
+    assert calc.calculate_similarity(agar, agar) == 1.0
+    assert calc.get_concentration_vector_stats(vitamins)["total_ingredients"] == 6
+    assert calc.get_concentration_vector_stats(agar)["total_ingredients"] == 1
+
+
+def test_ingredient_map_collects_the_five_explicit_stock_ids():
+    from culturemech.visualization.ingredient_umap_generator import IngredientUMAPGenerator
+
+    directory = Mock()
+    directory.rglob.return_value = [STOCK]
+    found = IngredientUMAPGenerator().collect_ingredients(directory)
+    expected = {"CHEBI:30753", "CHEBI:15956", "CHEBI:15940", "CHEBI:31345", "CHEBI:30961"}
+    assert set(found) == expected
+    assert all(item.example_media == ["CultureMech:012616"] for item in found.values())
+
+
+def test_text_map_describes_the_named_composition():
+    from embed_records import extract_record
+
+    record = extract_record(STOCK)
+    names = [row["preferred_term"] for row in yaml.safe_load(STOCK.read_text())["composition"]]
+    assert record["facets"]["top_ingredients"] == names
+    assert record["facets"]["num_ingredients"] == len(names)
+    assert "Ingredients: " + ", ".join(names) in record["passage"]
+    assert MARKER not in record["passage"]
