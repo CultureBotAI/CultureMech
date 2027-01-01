@@ -161,17 +161,20 @@ SKILL_NAME = re.compile(r"`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
 def handoff_errors(document: Path) -> list[str]:
     """Check names even after their skill directories have disappeared."""
     errors = []
-    in_handoff = False
+    handoff_level = None
     fenced = False
     for number, line in enumerate(document.read_text().splitlines(), 1):
         if line.lstrip().startswith(("```", "~~~")):
             fenced = not fenced
         if fenced:
             continue
-        if line.startswith("#"):
-            in_handoff = bool(HANDOFF_SECTION.fullmatch(line.lstrip("# ").strip()))
+        heading = re.match(r"^ {0,3}(#{1,6})(?:\s+|$)(.*)", line)
+        if heading:
+            level = len(heading[1])
+            if handoff_level is None or level <= handoff_level:
+                handoff_level = level if HANDOFF_SECTION.fullmatch(heading[2].strip()) else None
             continue
-        if not in_handoff and not re.search(r"\bhand[ -]?off to\b", line, re.I):
+        if handoff_level is None and not re.search(r"\bhand[ -]?off to\b", line, re.I):
             continue
         for match in SKILL_NAME.finditer(line):
             name = match[1]

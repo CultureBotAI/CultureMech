@@ -38,10 +38,10 @@ https://github.com/CultureBotAI/culturebotai-claw/blob/main/.claude/skills/schem
 
 This file is the CultureMech-specific operational version. Every command below runs as-is.
 
-## When to use this skill vs. `audit-schema-gaps`
+## When to use this skill vs. [`audit-schema-gaps`](../audit-schema-gaps/SKILL.md)
 
-- **`schema-gap-analysis`** (this skill): quick `linkml-validate` pass + error histogram + three-axis classification. ~5–10 min start to finish. Good for "did my recent commit break something?" or onboarding.
-- **`audit-schema-gaps`** (CultureMech's deeper skill): also scans `src/`/`scripts/` for writer/pipeline drift, uses the existing strict harness, and saves assessed findings through the same structured contract. Run when you suspect systemic drift or before a major release.
+- **[`schema-gap-analysis`](SKILL.md)** (this skill): quick `linkml-validate` pass + error histogram + three-axis classification. ~5–10 min start to finish. Good for "did my recent commit break something?" or onboarding.
+- **[`audit-schema-gaps`](../audit-schema-gaps/SKILL.md)** (CultureMech's deeper skill): also scans `src/`/`scripts/` for writer/pipeline drift, uses the existing strict harness, and saves assessed findings through the same structured contract. Run when you suspect systemic drift or before a major release.
 
 Same three-axis framework underneath; the deep version just covers more surface.
 

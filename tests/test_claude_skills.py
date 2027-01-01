@@ -196,3 +196,20 @@ def test_agent_routing_requires_links(tmp_path, monkeypatch):
     (tmp_path / "AGENTS.md").write_text("## Skill routing\n- Review with `retired-skill`.\n")
     errors = _skill_referencing(tmp_path, monkeypatch, "")
     assert len(errors) == 1 and "retired-skill" in errors[0]
+
+
+def test_nested_headings_stay_inside_a_handoff_until_a_peer_heading(tmp_path, monkeypatch):
+    body = (
+        "## Related Skills\n"
+        "### More choices\n"
+        "#### By category\n"
+        "Use `retired-skill`.\n"
+        "### Other tools\n"
+        "Use `another-skill`.\n"
+        "## Commands\n"
+        "Run `non-skill`.\n"
+    )
+    errors = _skill_referencing(tmp_path, monkeypatch, body)
+    assert len(errors) == 2
+    assert "retired-skill" in errors[0]
+    assert "another-skill" in errors[1]

@@ -15,7 +15,7 @@ For **each recurring condition term**, either (a) ground it to an existing ontol
 
 > **Scope guardrail — this command is conditions only.** Ingredient/compound grounding is
 > *not* in scope: it already has a pipeline (`scripts/aggregate_unmapped_ingredients.py` →
-> `output/unmapped_ingredients.sssom.tsv`, the `match-kg-microbe` skill) and MIM is the
+> `output/unmapped_ingredients.sssom.tsv`, the [`match-kg-microbe`](../skills/match-kg-microbe/SKILL.md) skill) and MIM is the
 > ingredient source of truth. Do not re-ground ingredients here.
 
 `$ARGUMENTS` selects which condition family to work (default: `all`, only values with count
@@ -46,7 +46,7 @@ non-/slight-/moderate-/extreme-halophile) — don't ground every distinct "37°C
   classes already exist there; reuse them.
 - **Where groundings/proposals go:** new groundings → `output/condition_grounding.sssom.tsv`
   (create if absent); a proposal cohort under `proposals/` if anything has to be minted.
-- **Conventions:** the `manage-identifiers` skill (ID reservation). CultureMech has no
+- **Conventions:** the [`manage-identifiers`](../skills/manage-identifiers/SKILL.md) skill (ID reservation). CultureMech has no
   `metpo-proposal` skill of its own — for the proposal format, follow CommunityMech's
   `metpo-proposal` skill (ROBOT-template TSVs) and reserve IDs in the KG-Microbe range.
 
@@ -74,7 +74,7 @@ them there. Raw numeric magnitudes are UO/PATO, **not** METPO; don't force "37" 
 
 ### 3. Deep-research the ambiguous remainder
 For each *cluster* that survives Tier-0 (e.g. an unusual atmosphere mix, a borderline
-temperature bin), invoke the `deep-research-medium` skill with a tightly-scoped query:
+temperature bin), invoke the [`deep-research-medium`](../skills/deep-research-medium/SKILL.md) skill with a tightly-scoped query:
 
 > Deep-research the microbial growth-condition concept **"<term>"** (a culture-medium
 > <atmosphere | temperature | pH | salinity | light> condition; context: <one line from the
@@ -106,7 +106,7 @@ Verify every chosen CURIE resolves to that label; the `id-label-correspondence` 
 - **Proposals** → only if a real, recurring preference has no METPO/PATO term. Write a cohort
   `proposals/metpo_culturemech_v1/` in the `metpo-proposal` ROBOT-template format (see
   CommunityMech's skill), `definition_source` = `CultureMech:data/normalized_yaml/<…>` (citations
-  only), placeholder IDs reserved via `manage-identifiers` in the KG-Microbe METPO block,
+  only), placeholder IDs reserved via [`manage-identifiers`](../skills/manage-identifiers/SKILL.md) in the KG-Microbe METPO block,
   collision-free against the latest release. Ground the motivating media to the placeholder CURIE.
 
 ### 6. Verify + report
@@ -125,8 +125,8 @@ Report, against the prior coverage (conditions are ungrounded today — baseline
 - **Right layer:** categorical oxygen/temperature/pH/salinity *preferences* → METPO; raw
   numeric magnitudes and units → UO/PATO; habitats → ENVO.
 - **Conditions only:** never touch ingredient/compound grounding here (that's
-  `aggregate_unmapped_ingredients` + `match-kg-microbe`, MIM as source of truth).
+  `aggregate_unmapped_ingredients` + [`match-kg-microbe`](../skills/match-kg-microbe/SKILL.md), MIM as source of truth).
 - **Conservative proposals:** propose only genuinely reusable preference concepts; one-off
   free-text conditions are not ontology terms.
-- **Don't over-research:** Tier-0 the categorical head; spend `/deep-research-medium` only on the
+- **Don't over-research:** Tier-0 the categorical head; spend [`/deep-research-medium`](../skills/deep-research-medium/SKILL.md) only on the
   ambiguous middle. Work in batches, commit per condition family, keep the diff reviewable.

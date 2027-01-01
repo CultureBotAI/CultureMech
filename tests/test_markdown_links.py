@@ -27,7 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Directories whose links are enforced. `docs/archive/` is deliberately excluded:
 # it is a historical record, and its links pointing at since-renamed files is
 # accurate rather than broken — the same call the SKILL.md rename made.
-ROOTS = (".claude/skills", "docs")
+ROOTS = (".claude/skills", ".claude/commands", "docs")
 EXCLUDED = ("docs/archive",)
 ALL_LOCAL_TARGETS = {
     "README.md",
@@ -83,6 +83,10 @@ def test_markdown_files_were_discovered():
 
 @pytest.mark.parametrize("md", MARKDOWN_FILES, ids=lambda p: p.relative_to(REPO_ROOT).as_posix())
 def test_relative_markdown_links_resolve_case_sensitively(md: Path):
+    _assert_links_resolve(md)
+
+
+def _assert_links_resolve(md: Path):
     """Two distinct failures, reported separately because their causes differ.
 
     A wrong-CASE link works locally and only breaks on Linux — insidious, and the
@@ -116,3 +120,36 @@ def test_every_skill_dir_has_an_uppercase_skill_md():
         if "SKILL.md" not in names and "skill.md" in names:
             offenders.append(d.name)
     assert not offenders, f"skill dir(s) still using lowercase skill.md: {offenders}"
+
+
+@pytest.mark.parametrize(
+    "source,skill",
+    [
+        ("skills/schema-gap-analysis/SKILL.md", "audit-schema-gaps"),
+        ("commands/ground-or-propose-metpo.md", "deep-research-medium"),
+    ],
+)
+def test_deleting_a_skill_breaks_its_comparison_or_command_links(
+    tmp_path, monkeypatch, source, skill
+):
+    original = REPO_ROOT / ".claude" / source
+    assert original in MARKDOWN_FILES
+    # Isolate the actual handoff lines. An unrelated working link elsewhere
+    # in the same document must not hide a bare mention here.
+    body = original.read_text().split("\n---\n", 1)[-1]
+    mentions = [line for line in body.splitlines() if f"`{skill}`" in line]
+    assert mentions
+    md = tmp_path / ".claude" / source
+    md.parent.mkdir(parents=True)
+    target = tmp_path / ".claude" / "skills" / skill / "SKILL.md"
+    target.parent.mkdir(parents=True)
+    target.touch()
+    monkeypatch.setitem(globals(), "REPO_ROOT", tmp_path)
+    for line in mentions:
+        md.write_text(line)
+        assert target in {(md.parent / link).resolve() for link in _relative_link_targets(md)}
+    md.write_text("\n".join(mentions))
+    _assert_links_resolve(md)
+    target.unlink()
+    with pytest.raises(AssertionError, match="target does not exist"):
+        _assert_links_resolve(md)
