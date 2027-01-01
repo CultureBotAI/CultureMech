@@ -17,22 +17,20 @@ Usage:
 """
 
 import json
-import sys
-import yaml
-import re
-from pathlib import Path
-from datetime import datetime, timezone
-from typing import Dict, List, Optional, Any
-from collections import Counter
 import logging
+import re
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from culturemech.curate.curation_event import record_curation_event
+from culturemech.ingredients.names import clean_component_name
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(levelname)s: %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -42,59 +40,54 @@ class MediaDiveSolutionImporter:
     # Unit mapping from MediaDive to CultureMech schema
     # Only includes units that exist in ConcentrationUnitEnum
     UNIT_MAP = {
-        'g': 'G_PER_L',
-        'g/l': 'G_PER_L',
-        'mg': 'MG_PER_L',
-        'mg/l': 'MG_PER_L',
-        'mg/ml': 'G_PER_L',  # mg/ml = g/L
-        'µg': 'MICROG_PER_L',
-        'µg/l': 'MICROG_PER_L',
-        'ug': 'MICROG_PER_L',
-        'ug/l': 'MICROG_PER_L',
-        'ml': 'PERCENT_V_V',  # mL per L is volume/volume
-        'ml/l': 'PERCENT_V_V',
-        'mL': 'PERCENT_V_V',
-        'µl': 'PERCENT_V_V',  # μL per L (very small volume fraction)
-        'μl': 'PERCENT_V_V',  # Different Unicode
-        'ul': 'PERCENT_V_V',
-        'M': 'MOLAR',
-        'mM': 'MILLIMOLAR',
-        'µM': 'MICROMOLAR',
-        'μM': 'MICROMOLAR',  # Different Unicode
-        'uM': 'MICROMOLAR',
-        '%': 'PERCENT_W_V',
-        '%(v/v)': 'PERCENT_V_V',
-        '%(w/v)': 'PERCENT_W_V',
+        "g": "G_PER_L",
+        "g/l": "G_PER_L",
+        "mg": "MG_PER_L",
+        "mg/l": "MG_PER_L",
+        "mg/ml": "G_PER_L",  # mg/ml = g/L
+        "µg": "MICROG_PER_L",
+        "µg/l": "MICROG_PER_L",
+        "ug": "MICROG_PER_L",
+        "ug/l": "MICROG_PER_L",
+        "ml": "PERCENT_V_V",  # mL per L is volume/volume
+        "ml/l": "PERCENT_V_V",
+        "mL": "PERCENT_V_V",
+        "µl": "PERCENT_V_V",  # μL per L (very small volume fraction)
+        "μl": "PERCENT_V_V",  # Different Unicode
+        "ul": "PERCENT_V_V",
+        "M": "MOLAR",
+        "mM": "MILLIMOLAR",
+        "µM": "MICROMOLAR",
+        "μM": "MICROMOLAR",  # Different Unicode
+        "uM": "MICROMOLAR",
+        "%": "PERCENT_W_V",
+        "%(v/v)": "PERCENT_V_V",
+        "%(w/v)": "PERCENT_W_V",
         # Special units that don't map cleanly - use VARIABLE
-        'Units': 'VARIABLE',  # International Units (enzyme activity)
-        'piece': 'VARIABLE',  # Counted items (e.g., tablets)
-        'drops': 'VARIABLE',  # Imprecise volume measure
+        "Units": "VARIABLE",  # International Units (enzyme activity)
+        "piece": "VARIABLE",  # Counted items (e.g., tablets)
+        "drops": "VARIABLE",  # Imprecise volume measure
     }
 
-    def __init__(
-        self,
-        input_file: Path,
-        output_dir: Path,
-        dry_run: bool = False
-    ):
+    def __init__(self, input_file: Path, output_dir: Path, dry_run: bool = False):
         self.input_file = Path(input_file)
         self.output_dir = Path(output_dir)
         self.dry_run = dry_run
 
         self.stats = {
-            'total_solutions': 0,
-            'solutions_written': 0,
-            'solutions_with_composition': 0,
-            'solutions_skipped': 0,
-            'total_ingredients': 0,
-            'unit_conversions': Counter(),
+            "total_solutions": 0,
+            "solutions_written": 0,
+            "solutions_with_composition": 0,
+            "solutions_skipped": 0,
+            "total_ingredients": 0,
+            "unit_conversions": Counter(),
         }
 
         # Load solution data
         with open(self.input_file) as f:
             data = json.load(f)
-            self.solutions = data.get('data', [])
-            self.stats['total_solutions'] = len(self.solutions)
+            self.solutions = data.get("data", [])
+            self.stats["total_solutions"] = len(self.solutions)
 
         logger.info(f"Loaded {len(self.solutions)} solutions from {self.input_file}")
 
@@ -107,13 +100,13 @@ class MediaDiveSolutionImporter:
             "Trace metal solution (SL-6)" -> "Trace_metal_solution_SL_6"
         """
         # Replace problematic characters with underscore
-        name = re.sub(r'[^\w\s\-]', '_', name)
+        name = re.sub(r"[^\w\s\-]", "_", name)
         # Replace whitespace with underscore
-        name = re.sub(r'\s+', '_', name)
+        name = re.sub(r"\s+", "_", name)
         # Remove consecutive underscores
-        name = re.sub(r'_+', '_', name)
+        name = re.sub(r"_+", "_", name)
         # Remove leading/trailing underscores
-        name = name.strip('_')
+        name = name.strip("_")
         # Limit length
         if len(name) > 100:
             name = name[:100]
@@ -133,23 +126,20 @@ class MediaDiveSolutionImporter:
         Returns:
             CultureMech unit enum value
         """
-        unit_clean = unit.strip() if unit else 'g'
+        unit_clean = unit.strip() if unit else "g"
 
         # Direct mapping if available
         if unit_clean in self.UNIT_MAP:
-            self.stats['unit_conversions'][unit_clean] += 1
+            self.stats["unit_conversions"][unit_clean] += 1
             return self.UNIT_MAP[unit_clean]
 
         # Default to G_PER_L
         logger.warning(f"Unknown unit '{unit}', defaulting to G_PER_L")
-        self.stats['unit_conversions']['unknown'] += 1
-        return 'G_PER_L'
+        self.stats["unit_conversions"]["unknown"] += 1
+        return "G_PER_L"
 
     def _normalize_concentration(
-        self,
-        amount: float,
-        unit: str,
-        volume_ml: float = 1000.0
+        self, amount: float, unit: str, volume_ml: float = 1000.0
     ) -> float:
         """
         Normalize concentration to per-liter basis.
@@ -173,11 +163,7 @@ class MediaDiveSolutionImporter:
 
         return amount
 
-    def _convert_ingredient(
-        self,
-        recipe_item: dict,
-        solution_volume_ml: float
-    ) -> Optional[dict]:
+    def _convert_ingredient(self, recipe_item: dict, solution_volume_ml: float) -> dict | None:
         """
         Convert MediaDive recipe item to CultureMech IngredientDescriptor.
 
@@ -207,53 +193,50 @@ class MediaDiveSolutionImporter:
           }
         }
         """
-        if not recipe_item.get('compound'):
+        compound = clean_component_name(recipe_item.get("compound"))
+        if not compound:
             return None
 
         # Normalize concentration if needed
-        amount = recipe_item.get('amount', 0)
-        unit = recipe_item.get('unit', 'g')
+        amount = recipe_item.get("amount", 0)
+        unit = recipe_item.get("unit", "g")
 
         # Use g_l if available (already normalized)
-        if recipe_item.get('g_l') is not None:
-            amount = recipe_item['g_l']
-            unit = 'g'
+        if recipe_item.get("g_l") is not None:
+            amount = recipe_item["g_l"]
+            unit = "g"
         else:
             # Normalize to per-liter
-            amount = self._normalize_concentration(
-                amount, unit, solution_volume_ml
-            )
+            amount = self._normalize_concentration(amount, unit, solution_volume_ml)
 
-        ingredient = {
-            'preferred_term': recipe_item['compound']
-        }
+        ingredient = {"preferred_term": compound}
 
         # Add concentration
         if amount > 0:
-            ingredient['concentration'] = {
-                'value': str(amount),
-                'unit': self._convert_unit(unit, solution_volume_ml)
+            ingredient["concentration"] = {
+                "value": str(amount),
+                "unit": self._convert_unit(unit, solution_volume_ml),
             }
 
         # Add notes (condition)
         notes_parts = []
-        if recipe_item.get('condition'):
-            notes_parts.append(recipe_item['condition'])
-        if recipe_item.get('optional') == 1:
-            notes_parts.append('optional')
+        if recipe_item.get("condition"):
+            notes_parts.append(recipe_item["condition"])
+        if recipe_item.get("optional") == 1:
+            notes_parts.append("optional")
         if notes_parts:
-            ingredient['notes'] = '; '.join(notes_parts)
+            ingredient["notes"] = "; ".join(notes_parts)
 
         # Add term reference
-        if recipe_item.get('compound_id'):
-            ingredient['term'] = {
-                'id': f"mediadive.compound:{recipe_item['compound_id']}",
-                'label': recipe_item['compound']
+        if recipe_item.get("compound_id"):
+            ingredient["term"] = {
+                "id": f"mediadive.compound:{recipe_item['compound_id']}",
+                "label": compound,
             }
 
         return ingredient
 
-    def _convert_solution(self, solution: dict) -> Optional[dict]:
+    def _convert_solution(self, solution: dict) -> dict | None:
         """
         Convert MediaDive solution to CultureMech SolutionDescriptor.
 
@@ -279,12 +262,12 @@ class MediaDiveSolutionImporter:
           "shelf_life": null
         }
         """
-        if not solution.get('name') or not solution.get('recipe'):
+        name = clean_component_name(solution.get("name"))
+        if not name or not solution.get("recipe"):
             return None
 
-        solution_id = solution['id']
-        name = solution['name']
-        volume_ml = solution.get('volume', 1000.0)
+        solution_id = solution["id"]
+        volume_ml = solution.get("volume", 1000.0)
 
         # Handle invalid volumes
         if not volume_ml or volume_ml <= 0:
@@ -293,11 +276,11 @@ class MediaDiveSolutionImporter:
 
         # Convert ingredients
         composition = []
-        for recipe_item in solution['recipe']:
+        for recipe_item in solution["recipe"]:
             ingredient = self._convert_ingredient(recipe_item, volume_ml)
             if ingredient:
                 composition.append(ingredient)
-                self.stats['total_ingredients'] += 1
+                self.stats["total_ingredients"] += 1
 
         if not composition:
             logger.warning(f"Solution {solution_id} '{name}' has no valid ingredients")
@@ -305,34 +288,30 @@ class MediaDiveSolutionImporter:
 
         # Build SolutionDescriptor
         descriptor = {
-            'preferred_term': name,
-            'term': {
-                'id': f'mediadive.solution:{solution_id}',
-                'label': name
-            },
-            'composition': composition
+            "preferred_term": name,
+            "term": {"id": f"mediadive.solution:{solution_id}", "label": name},
+            "composition": composition,
         }
 
         # Add preparation notes from steps
-        if solution.get('steps'):
-            steps_text = '\n'.join([
-                step.get('step', '') for step in solution['steps']
-                if step.get('step')
-            ])
+        if solution.get("steps"):
+            steps_text = "\n".join(
+                [step.get("step", "") for step in solution["steps"] if step.get("step")]
+            )
             if steps_text:
-                descriptor['preparation_notes'] = steps_text
+                descriptor["preparation_notes"] = steps_text
 
         # Add volume note if not standard 1L
         if volume_ml != 1000.0:
             volume_note = f"Original volume: {volume_ml} mL"
-            if descriptor.get('preparation_notes'):
-                descriptor['preparation_notes'] += f"\n\n{volume_note}"
+            if descriptor.get("preparation_notes"):
+                descriptor["preparation_notes"] += f"\n\n{volume_note}"
             else:
-                descriptor['preparation_notes'] = volume_note
+                descriptor["preparation_notes"] = volume_note
 
         return descriptor
 
-    def import_solutions(self, limit: Optional[int] = None):
+    def import_solutions(self, limit: int | None = None):
         """
         Import all solutions to YAML files.
 
@@ -355,22 +334,22 @@ class MediaDiveSolutionImporter:
             # Convert to SolutionDescriptor
             descriptor = self._convert_solution(solution)
             if not descriptor:
-                self.stats['solutions_skipped'] += 1
+                self.stats["solutions_skipped"] += 1
                 continue
 
-            self.stats['solutions_with_composition'] += 1
+            self.stats["solutions_with_composition"] += 1
 
             # Generate filename
-            solution_id = solution['id']
-            safe_name = self._sanitize_filename(solution['name'])
+            solution_id = solution["id"]
+            safe_name = self._sanitize_filename(descriptor["preferred_term"])
             filename = f"mediadive_{solution_id}_{safe_name}.yaml"
 
             # Add to index
             solution_index[f"mediadive.solution:{solution_id}"] = {
-                'id': f"mediadive.solution:{solution_id}",
-                'name': solution['name'],
-                'filename': filename,
-                'ingredient_count': len(descriptor['composition'])
+                "id": f"mediadive.solution:{solution_id}",
+                "name": descriptor["preferred_term"],
+                "filename": filename,
+                "ingredient_count": len(descriptor["composition"]),
             }
 
             # Write YAML
@@ -383,31 +362,27 @@ class MediaDiveSolutionImporter:
                     source=f"mediadive.solution:{solution_id}",
                 )
                 output_path = self.output_dir / filename
-                with open(output_path, 'w') as f:
+                with open(output_path, "w") as f:
                     yaml.dump(
-                        descriptor,
-                        f,
-                        default_flow_style=False,
-                        sort_keys=False,
-                        allow_unicode=True
+                        descriptor, f, default_flow_style=False, sort_keys=False, allow_unicode=True
                     )
-                self.stats['solutions_written'] += 1
+                self.stats["solutions_written"] += 1
             else:
                 logger.debug(f"Would write: {filename}")
 
         # Write index file
-        index_path = self.output_dir.parent / 'mediadive_solution_index.json'
+        index_path = self.output_dir.parent / "mediadive_solution_index.json"
         if not self.dry_run:
-            with open(index_path, 'w') as f:
+            with open(index_path, "w") as f:
                 json.dump(
                     {
-                        'generated': datetime.now(timezone.utc).isoformat(),
-                        'source': str(self.input_file),
-                        'count': len(solution_index),
-                        'solutions': solution_index
+                        "generated": datetime.now(timezone.utc).isoformat(),
+                        "source": str(self.input_file),
+                        "count": len(solution_index),
+                        "solutions": solution_index,
                     },
                     f,
-                    indent=2
+                    indent=2,
                 )
             logger.info(f"Wrote solution index to {index_path}")
 
@@ -425,7 +400,7 @@ class MediaDiveSolutionImporter:
         logger.info(f"Total ingredients:           {self.stats['total_ingredients']}")
         logger.info("")
         logger.info("Unit conversions:")
-        for unit, count in self.stats['unit_conversions'].most_common():
+        for unit, count in self.stats["unit_conversions"].most_common():
             logger.info(f"  {unit:15s} → {count:5d}")
         logger.info("=" * 60)
 
@@ -437,27 +412,21 @@ def main():
         description="Import MediaDive API solutions to CultureMech YAML format"
     )
     parser.add_argument(
-        '--input',
+        "--input",
         type=Path,
-        default=Path('data/raw/mediadive_api/mediadive_api_solutions.json'),
-        help='Input MediaDive solutions JSON file'
+        default=Path("data/raw/mediadive_api/mediadive_api_solutions.json"),
+        help="Input MediaDive solutions JSON file",
     )
     parser.add_argument(
-        '--output',
+        "--output",
         type=Path,
-        default=Path('data/normalized_yaml/solutions/mediadive'),
-        help='Output directory for solution YAML files'
+        default=Path("data/normalized_yaml/solutions/mediadive"),
+        help="Output directory for solution YAML files",
     )
     parser.add_argument(
-        '--limit',
-        type=int,
-        help='Limit number of solutions to import (for testing)'
+        "--limit", type=int, help="Limit number of solutions to import (for testing)"
     )
-    parser.add_argument(
-        '--dry-run',
-        action='store_true',
-        help='Preview without writing files'
-    )
+    parser.add_argument("--dry-run", action="store_true", help="Preview without writing files")
 
     args = parser.parse_args()
 
@@ -468,13 +437,11 @@ def main():
 
     # Create importer
     importer = MediaDiveSolutionImporter(
-        input_file=args.input,
-        output_dir=args.output,
-        dry_run=args.dry_run
+        input_file=args.input, output_dir=args.output, dry_run=args.dry_run
     )
 
     # Import solutions
-    solution_index = importer.import_solutions(limit=args.limit)
+    importer.import_solutions(limit=args.limit)
 
     # Print statistics
     importer.print_stats()
@@ -487,5 +454,5 @@ def main():
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     exit(main())
