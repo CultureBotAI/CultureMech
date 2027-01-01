@@ -110,3 +110,17 @@ def test_b12_label_has_the_specificity_of_the_source():
 )
 def test_yeast_and_hydrates_keep_the_source_name(source, name, wrong_id, stock, tmp_path):
     check_withdrawn(NORMALIZED / f"{source}.yaml", name, wrong_id, tmp_path, stock=stock)
+
+
+@pytest.mark.parametrize(
+    ("path", "name", "wrong_id"),
+    [
+        (NORMALIZED / "algae/pe.yaml", "Disodium hydrogen phosphate dodecahydrate", "CHEBI:86416"),
+        (MERGED / "PE.yaml", "Disodium hydrogen phosphate dodecahydrate", "CHEBI:86416"),
+        (NORMALIZED / "bacterial/lowenstein_jensen_medium.yaml", "Magnesium citrate", "CHEBI:6637"),
+        (MERGED / "lowenstein_jensen_medium__f8a67c53.yaml", "Magnesium citrate", "CHEBI:6637"),
+    ],
+)
+def test_phosphate_or_citrate_has_no_unrelated_manual_mapping(path, name, wrong_id, tmp_path):
+    row, _ = check_withdrawn(path, name, wrong_id, tmp_path)
+    assert "curation_metadata" not in row or row.get("term")
