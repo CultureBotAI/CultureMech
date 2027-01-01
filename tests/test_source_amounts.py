@@ -68,3 +68,20 @@ def test_stock_input_volumes_are_not_percentages(name, volumes):
         assert row["evidence"][-1]["reference"].endswith("/solution/" + name.split("_")[0])
         if amount["unit"] in {"VARIABLE", "L"}:
             assert _quantity(amount)[1:] == (None, None)
+
+
+def test_benzene_is_an_optional_substitution_only():
+    doc = record("TOGO_M2474_Medium_Modified_For_Dechloromonas_SPP.")
+    for field in ("ingredients", "solutions"):
+        assert all("benzene" not in row["preferred_term"].lower() for row in doc[field])
+    variant = next(v for v in doc["variants"] if "DSM 18852" in v["name"])
+    (change,) = variant["ingredient_changes"]
+    assert change["action"] == "REPLACE"
+    assert change["replaced_ingredient"]["preferred_term"] == "Na-acetate"
+    assert change["ingredient"]["term"]["id"] == "CHEBI:16716"
+    amount = change["ingredient"]["concentration"]
+    assert (amount["value"], amount["unit"]) == ("31.2", "MG_PER_L")
+    assert "nominal" in amount["per_volume"]
+    assert _quantity(amount)[1:] == (None, None)
+    assert "1.56 mg/mL" in change["notes"] and "20 mL/L" in change["notes"]
+    assert change["evidence"][0]["reference"].endswith("DSMZ_Medium944a.pdf")

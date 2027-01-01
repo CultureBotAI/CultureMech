@@ -400,11 +400,6 @@ ingredients:
   mediaingredientmech_chebi_term:
     id: CHEBI:43796
     label: (S)-lipoic acid
-- preferred_term: benzene
-  concentration:
-    value: '31.2'
-    unit: G_PER_L
-  notes: 'Role: Carbon source; Properties: Defined component, Organic compound, Solution'
 media_term:
   preferred_term: TOGO Medium M2474
   term:
@@ -473,10 +468,24 @@ curation_history:
   curator: primary-term-label-canonicalization-v1.0
   action: Canonicalized primary term label to OBO canonical (OAK)
   notes: 3 primary term(s); ingredient name resolved by OAK sqlite:obo:chebi.
-- timestamp: '2026-08-06T03:05:11.949537+00:00'
+- timestamp: '2026-08-20T19:01:22.542168+00:00'
+  curator: apply_mim_groundings.py
+  action: Adopted MIM published grounding
+  notes: Grounded 1 ingredient(s) from MIM's ingredient_mappings.sssom.tsv (2026-08-18),
+    exactMatch only, where this record carried no CHEBI term (#308).
+- timestamp: '2027-01-01T14:49:09.313298+00:00'
+  curator: codex
+  action: SCOPED_OPTIONAL_SUBSTITUTION
+  notes: '#793 The stock and its contribution belong to a single optional substitution.'
+  source: https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium944a.pdf
+  changes: Replaced the unconditional benzene and benzene solution mass entries with
+    one DSM 18852 variant. Corrected g/L to mg/L for the nominal contribution and
+    separated stock strength from added volume.
+- timestamp: '2027-01-01T14:49:24.615166+00:00'
   curator: merge_recipes.py
   action: MERGED_RECIPES
-  notes: merged 1 source recipe(s) on fingerprint 1a4d4c54558ffefa76bac095d43a5d2241f6f36d84e54a1cbb3737dc57cc5e6d
+  notes: merged 1 source recipe(s) on ingredient fingerprint e972b9c8405561828a777aaa73704f65901b97b2105f4796422bf738db21a071;
+    formulation group ee1d183baa8751207f09539c941b83515f6c57d4655cc77ce7fc796ee404afc5
   source: TOGO_M2474_Medium_Modified_For_Dechloromonas_SPP..yaml
 high_metal: true
 solutions:
@@ -504,12 +513,6 @@ solutions:
     value: '1'
     unit: G_PER_L
   name: Unknown solution
-- preferred_term: benzene solution
-  composition: []
-  concentration:
-    value: '20'
-    unit: G_PER_L
-  name: Unknown solution
 - preferred_term: Trace element solution SL-10
   term:
     id: mediadive.solution:4178
@@ -528,6 +531,45 @@ solutions:
     unit: G_PER_L
   notes: See mediadive_5543_Selenite-tungstate_solution.yaml for composition
   name: Unknown solution
-merge_fingerprint: 1a4d4c54558ffefa76bac095d43a5d2241f6f36d84e54a1cbb3737dc57cc5e6d
+variants:
+- name: DSM 18852 optional benzene substitution
+  relationship: SUBSTITUTED_COMPONENT_VARIANT
+  modifications:
+  - Na-acetate may be replaced by benzene
+  ingredient_changes:
+  - action: REPLACE
+    ingredient:
+      preferred_term: benzene
+      concentration:
+        value: '31.2'
+        unit: MG_PER_L
+        per_volume: nominal contribution per litre of receiving medium for this substitution
+          only
+      notes: 'Role: Carbon source; Properties: Defined component, Organic compound,
+        Solution'
+      term:
+        id: CHEBI:16716
+        label: benzene
+    replaced_ingredient:
+      preferred_term: Na-acetate
+    stage: Optional substitution in the receiving medium for DSM 18852
+    source_modification_index: 0
+    source_text: Na-acetate may be replaced by benzene
+    notes: Benzene solution strength 1.56 mg/mL. The stated stock addition is 20 mL/L.
+      Their product is a nominal 31.2 mg/L, without a measured final volume or a growth
+      claim.
+    evidence:
+    - reference: https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium944a.pdf
+      supports: SUPPORT
+      snippet: 1.56 mg benzene per ml distilled water
+      explanation: Page 1, DSM 18852 exception. The source says “Na-acetate may be
+        replaced” and the separate addition reads “Add 20 ml per liter”. The mass
+        per receiving litre is specific to the optional replacement.
+references:
+- reference: https://www.dsmz.de/microorganisms/medium/pdf/DSMZ_Medium944a.pdf
+  title: 944a. MEDIUM MODIFIED FOR DECHLOROMONAS SPP.
+  notes: source_type=culture_collection_page, discovery_mode=existing_record_reference,
+    accessed_on=2027-01-01, page 1
+merge_fingerprint: e972b9c8405561828a777aaa73704f65901b97b2105f4796422bf738db21a071
 merged_from:
 - TOGO_M2474_Medium_Modified_For_Dechloromonas_SPP.
