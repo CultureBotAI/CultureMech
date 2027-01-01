@@ -183,3 +183,27 @@ def test_a_solution_record_indexes_with_its_label_reagents_and_source():
     }
     m = gen.extract_recipe_metadata(medium, Path("canary.yaml"))
     assert (m["name"], m["ingredient_count"], m["source"]) == ("Canary", 1, "TOGO")
+
+
+def test_cross_category_indexes_match_the_category_entries(tmp_path):
+    """Rebuild the derived indexes from the category entries checked against disk above."""
+    gen = _generator()
+    categories = {doc["category"]: doc for doc, _ in map(_load, CATEGORY_INDEXES)}
+    master = gen.generate_master_index(categories, tmp_path / "recipe_index.json")
+    gen.generate_source_indexes(master, tmp_path)
+    gen.generate_statistics(master, tmp_path / "recipe_statistics.json")
+
+    expected = {path.name for path in tmp_path.glob("*.json")}
+    committed = {path.name for path in NORMALIZED.glob("by_source_*_index.json")}
+    committed.update(path.name for path in NORMALIZED.glob("recipe_*.json"))
+    assert committed == expected, STALE_HINT
+
+    stale = []
+    for name in sorted(expected):
+        actual = json.loads((NORMALIZED / name).read_text())
+        fresh = json.loads((tmp_path / name).read_text())
+        actual.pop("generated")
+        fresh.pop("generated")
+        if actual != fresh:
+            stale.append(name)
+    assert not stale, f"{stale} — {STALE_HINT}"
