@@ -186,6 +186,7 @@ class IngredientOccurrence:
     source_text: str = ""
     evidence_json: str = ""
     change_json: str = ""
+    concentration_withheld: bool = False  # Reader status; the TSV keeps the source descriptor.
 
     @property
     def key(self) -> tuple[str, str, int]:
@@ -414,7 +415,12 @@ def _occurrence_from_descriptor(
     decision = resolver(descriptor)
     concentration = descriptor.get("concentration")
     # The full source quantity remains in ingredient_json.
-    if not isinstance(concentration, Mapping) or unsupported_volume_fraction(concentration):
+    withheld = isinstance(concentration, Mapping) and unsupported_volume_fraction(
+        concentration,
+        recipe_id if component_field == "composition" else None,
+        descriptor.get("term"),
+    )
+    if not isinstance(concentration, Mapping) or withheld:
         concentration = {}
     coordinate = (recipe_id, component_field, component_index)
     if coordinate == JCM1503_HOLD:
@@ -460,6 +466,7 @@ def _occurrence_from_descriptor(
         concentration_unit=_cell(concentration.get("unit")),
         ingredient_json=_cell(dict(descriptor)),
         concentration_scope=concentration_scope,
+        concentration_withheld=withheld,
     )
 
 
@@ -1203,14 +1210,25 @@ def _ingredient(row: IngredientOccurrence) -> dict[str, Any]:
 
 
 def _concentration_rows(rows: Sequence[IngredientOccurrence]) -> list[dict[str, str]]:
-    unique: dict[tuple[str, str, str, str], dict[str, str]] = {}
+    unique: dict[tuple[str, ...], dict[str, str]] = {}
     for row in rows:
         ingredient = _ingredient(row)
         notes = _cell(ingredient.get("notes"))
-        if not row.concentration_value and not row.concentration_unit and not notes:
+        locator = ""
+        if row.concentration_withheld:
+            path = row.descriptor_path or f"/{row.component_field}/{row.component_index}"
+            locator = f"{row.source_path}#{path}/concentration"
+        elif not row.concentration_value and not row.concentration_unit and not notes:
             continue
-        key = row.concentration_value, row.concentration_unit, notes, row.concentration_scope
+        key = (
+            row.concentration_value,
+            row.concentration_unit,
+            notes,
+            row.concentration_scope,
+            locator,
+        )
         unique[key] = {
+            **({"status": "withheld", "source_locator": locator} if locator else {}),
             "scope": row.concentration_scope,
             "value": row.concentration_value,
             "unit": row.concentration_unit,

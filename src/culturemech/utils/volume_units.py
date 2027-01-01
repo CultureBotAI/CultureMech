@@ -21,12 +21,20 @@ _RATIOS = {
 }
 
 
-def unsupported_volume_fraction(quantity: Mapping) -> bool:
-    """Retain impossible legacy volume percentages only as source text (#855)."""
+def unsupported_volume_fraction(quantity: Mapping, stock_id=None, term=None) -> bool:
+    """Withhold impossible percentages and the specific reviewed legacy assertion (#855)."""
     if quantity.get("unit") != "PERCENT_V_V":
         return False
     try:
-        return Decimal(str(quantity.get("value"))) > 100
+        value = Decimal(str(quantity.get("value")))
+        # The saved review of MediaDive solution 1567, compound 717, rejects this
+        # legacy value even though it is below 100. Do not extrapolate to other rows.
+        return value > 100 or (
+            stock_id == "CultureMech:011026"
+            and isinstance(term, Mapping)
+            and term.get("id") == "mediadive.compound:717"
+            and value == Decimal("19.980019980019982")
+        )
     except InvalidOperation:
         return False
 

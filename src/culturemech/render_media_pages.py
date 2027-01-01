@@ -34,6 +34,7 @@ from markupsafe import Markup, escape
 
 from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.record_links import normalized_records
+from culturemech.utils.volume_units import unsupported_volume_fraction
 
 # Make the shared kg_microbe_browser package importable. PYTHONPATH may
 # already provide it; sibling-dir fallback covers default `python -m` runs.
@@ -323,6 +324,7 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
         lstrip_blocks=True,
     )
     env.globals["ingredient_rows"] = ingredient_rows
+    env.globals["unsupported_volume_fraction"] = unsupported_volume_fraction
     env.globals["curie_to_url"] = curie_to_url
     env.globals["chebi_structure"] = chebi_structure
     env.globals["cross_mech_ingredient_links"] = cross_mech_ingredient_links

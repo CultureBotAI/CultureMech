@@ -107,3 +107,51 @@ def test_graph_keeps_only_supported_memberships(target, saved_records, monkeypat
         elif target == "011213":
             assert (shared["id"], "CHEBI:75228") in shared_parts
             assert not any(a == shared["id"] for a, b in edges)
+
+
+@pytest.mark.parametrize(
+    "name,index",
+    [
+        ("mediadive_3507_Vitamin_Mix_solution", 0),
+        ("mediadive_1567_Main_sol_769", 6),
+    ],
+)
+def test_withheld_volume_remains_visible_with_a_source(name, index, tmp_path):
+    from bs4 import BeautifulSoup
+    from ingredient_occurrences import _concentration_rows
+
+    from culturemech.export.kgx_export import medium_to_ingredient_edge
+    from culturemech.render_media_pages import make_env, render_one
+
+    source = SOURCE / f"{name}.yaml"
+    folder = tmp_path / "bacterial"
+    folder.mkdir()
+    (folder / source.name).symlink_to(source)
+    result = scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    row = next(row for row in result.occurrences if row.component_index == index)
+    (summary,) = _concentration_rows([row])
+    assert summary["status"] == "withheld"
+    assert summary["source_locator"] == f"bacterial/{name}.yaml#/composition/{index}/concentration"
+    assert (summary["value"], summary["unit"]) == ("", "")
+    original = json.loads(row.ingredient_json)
+    assert original == read(name)["composition"][index]
+
+    status, _, slug = render_one(make_env(), source, tmp_path, tmp_path, "test")
+    assert status == "rendered"
+    page = BeautifulSoup((tmp_path / f"{slug}.html").read_text(), "html.parser")
+    cells = page.select("#ingredients tbody tr")[index].find_all("td")
+    assert "withheld" in cells[2].get_text().lower()
+    assert original["concentration"]["value"] not in cells[2].get_text()
+    assert original["term"]["id"] in cells[3].get_text()
+    assert source.name in page.get_text()
+
+    edge = medium_to_ingredient_edge(row.recipe_id, original)
+    assert (edge["value"], edge["unit"]) == (None, None)
+    assert any(
+        original["concentration"]["value"] in q["qualifier_value"] for q in edge["qualifiers"]
+    )
+    if index == 6:
+        # The below-threshold hold belongs only to the reviewed stock and compound.
+        other = medium_to_ingredient_edge("CultureMech:999999", original)
+        assert other["value"] == original["concentration"]["value"]

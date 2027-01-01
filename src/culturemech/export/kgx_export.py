@@ -680,7 +680,9 @@ def medium_to_ingredient_edge(
     if not chem_id:
         return None
 
-    qualifiers, value, unit = _quantity(ingredient.get("concentration"))
+    qualifiers, value, unit = _quantity(
+        ingredient.get("concentration"), medium_id, ingredient.get("term")
+    )
 
     # Combine role tokens across the three facet slots (facet vocabulary
     # replaced the retired flat `role: IngredientRoleEnum` slot). Preserves
@@ -1488,7 +1490,9 @@ def _create_solution_id(solution_name: str) -> str:
     return f"{PREFIX}:solution_{sanitized}"
 
 
-def _quantity(concentration: Any) -> tuple[list[dict], str | None, str | None]:
+def _quantity(
+    concentration: Any, stock_id=None, term=None
+) -> tuple[list[dict], str | None, str | None]:
     """The concentration of one row as (qualifiers, value, unit).
 
     `value` and `unit` are the typed columns kg-microbe reads from the MediaDive
@@ -1509,7 +1513,7 @@ def _quantity(concentration: Any) -> tuple[list[dict], str | None, str | None]:
         # The arithmetic pair cannot carry a carrier/preparation-stage basis.
         # Preserve the qualified dose as text, never as a bare final concentration.
         return [qualifier], None, None
-    if unsupported_volume_fraction(concentration):
+    if unsupported_volume_fraction(concentration, stock_id, term):
         return [qualifier], None, None
     # The typed pair is for arithmetic, so it carries only a value that parses as
     # a number: 3,598 corpus rows say `variable`, `-`, or prose such as
