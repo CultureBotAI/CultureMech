@@ -150,6 +150,13 @@ def invert_review(before, after, item):
 
         counts.update(check(before, after, item))
         return
+    if item.get("action") == "REMOVED_INVISIBLE_CHARACTERS":
+        from audit_soft_hyphen_successor import records
+
+        # invert_chain checked both byte digests. Only these exact reviewed edges qualify.
+        assert item == records()[item["path"]], "Unexpected soft hyphen successor"
+        counts["new_curation_history"] += 1
+        return
     if item.get("action") == "REGISTERED_VARIANT_COMPLETENESS_SUCCESSOR":
         from audit_variant_completeness_successor import check
 
@@ -1531,6 +1538,7 @@ def review_plans():
         VARIANT_INGREDIENT_PLAN,
         VARIANT_COMPLETENESS_PLAN,
         GROUNDING_PLAN,
+        PLAN.parent.parent / "20270101-soft-hyphens/plan.json",
     )
 
 

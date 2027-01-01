@@ -32,19 +32,8 @@ def test_solution_and_compound_names_are_clean_in_yaml_and_index(tmp_path):
     assert importer._convert_solution({**sample, "name": "\u2060"}) is None
 
 
-def test_no_new_invisible_characters_in_names_or_labels(corpus):
-    """Allow only the existing soft hyphens pending separate record curation (#619)."""
+def test_no_invisible_characters_in_names_or_labels(corpus):
     from culturemech.ingredients.names import INVISIBLE_CHARACTERS
-
-    # Maximum number of soft hyphens in each root preferred_term and term.label.
-    existing = {
-        "CultureMech:014887": 2,
-        "CultureMech:014894": 1,
-        "CultureMech:014905": 1,
-        "CultureMech:014906": 1,
-        "CultureMech:014907": 1,
-        "CultureMech:014920": 1,
-    }
 
     def names(node, prefix=""):
         if isinstance(node, dict):
@@ -59,8 +48,30 @@ def test_no_new_invisible_characters_in_names_or_labels(corpus):
 
     for path, record in corpus:
         for field, value in names(record):
-            if field in ("preferred_term", "term.label"):
-                value = value.replace("\u00ad", "", existing.get(record.get("id"), 0))
             assert not any(
                 c in value for c in INVISIBLE_CHARACTERS
             ), f"{path.name} {field}: {value!a}"
+
+
+def test_preparation_prose_has_no_soft_hyphens(corpus):
+    for path, record in corpus:
+        assert "\u00ad" not in (record.get("preparation_notes") or ""), path.name
+        for step in record.get("preparation_steps") or []:
+            assert "\u00ad" not in (step.get("description") or ""), path.name
+
+
+def test_solution_names_keep_one_visible_separator(corpus):
+    expected = {
+        "6188": "3N-BBM+V (Bold Basal Medium with 3-fold Nitrogen  and Vitamins; modified)",
+        "6197": "MY75S (Malt & Yeast Extract - 75% Seawater Agar)",
+        "6207": "NCL (New Cereal Leaf-Prescott Liquid)",
+        "6209": "0.01% NPA (New Cereal Leaf-Prescott Agar)",
+        "6210": "modified NCL (New Cereal Leaf-Prescott Liquid)",
+        "6224": "0.01% RPA (Rye Grass-Prescott Agar)",
+    }
+    for _, record in corpus:
+        term = record.get("term") or {}
+        prefix, _, number = (term.get("id") or "").partition(":")
+        if prefix == "mediadive.solution" and number in expected:
+            assert record["preferred_term"] == term["label"] == expected.pop(number)
+    assert not expected
