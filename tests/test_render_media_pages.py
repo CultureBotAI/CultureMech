@@ -161,7 +161,31 @@ def test_click_render_uses_the_shared_renderer(tmp_path: Path) -> None:
     assert (site / "index.html").is_file()
 
 
-def test_rendered_taxon_links_use_record_or_encoded_search(tmp_path):
+def test_overview_only_appears_when_it_has_rows(tmp_path):
+    from bs4 import BeautifulSoup
+
+    from tests.test_recipe_tree import stage_recipe_site
+
+    site = stage_recipe_site(
+        tmp_path,
+        [
+            {
+                "id": "CultureMech:007500",
+                "name": "869",
+                "ingredients": [{"preferred_term": "Daigo's Artificial Seawater"}],
+            },
+            {"id": "CultureMech:000002", "name": "Notes only", "notes": "Keep this note"},
+        ],
+    )
+    pages = site / "pages/normalized"
+    empty = BeautifulSoup((pages / "007500.html").read_text(), "html.parser")
+    assert empty.select_one("#overview") is None
+    assert "Daigo's Artificial Seawater" in empty.select_one("#ingredients").get_text()
+    populated = BeautifulSoup((pages / "000002.html").read_text(), "html.parser")
+    assert populated.select_one("#overview dd").get_text(strip=True) == "Keep this note"
+
+
+def test_rendered_taxon_links_require_a_published_id(tmp_path):
     from tests.test_recipe_tree import stage_taxon_site
 
     site, expected = stage_taxon_site(tmp_path)
@@ -170,8 +194,8 @@ def test_rendered_taxon_links_use_record_or_encoded_search(tmp_path):
         if url is None:
             assert "TaxonMech/pages/" not in page
         else:
-            label = "Search TaxonMech" if "browse.html?" in url else "TaxonMech"
-            assert f'href="{url}" rel="noreferrer">{label}</a>' in page
+            assert page.count("TaxonMech/pages/") == 1
+            assert f'href="{url}" rel="noreferrer">TaxonMech</a>' in page
 
 
 def test_refreshing_published_taxa_rebuilds_existing_page(tmp_path, monkeypatch):
@@ -192,7 +216,7 @@ def test_refreshing_published_taxa_rebuilds_existing_page(tmp_path, monkeypatch)
     pages = tmp_path / "pages"
     assert render_pages(source_files=[source], out_dir=pages, index_dir=pages) == 0
     detail = pages / "000003.html"
-    assert "TaxonMech/pages/browse.html?q=Organism" in detail.read_text()
+    assert "TaxonMech/pages/" not in detail.read_text()
     snapshot.write_text("NCBITaxon:562\n")
     assert render_pages(source_files=[source], out_dir=pages, index_dir=pages) == 0
     assert "TaxonMech/pages/taxon.html?id=NCBITaxon%3A562" in detail.read_text()

@@ -815,18 +815,16 @@
             const taxonId = Array.isArray(recipe.organism_ids)
                 ? recipe.organism_ids.find(id => window.culturemechPublishedTaxa?.has(id))
                 : null;
+            if (taxonId) {
+                const taxLink = document.createElement('a');
+                taxLink.className = 'cross-mech-chip';
+                taxLink.href = `https://culturebotai.github.io/TaxonMech/pages/taxon.html?id=${encodeURIComponent(taxonId)}`;
+                taxLink.textContent = `TaxonMech: ${taxonId} ↗`;
+                xLinks.appendChild(taxLink);
+            }
             const searchName = Array.isArray(recipe.target_organism_names)
                 ? recipe.target_organism_names.find(name => typeof name === 'string' && name.trim())?.trim()
                 : null;
-            if (taxonId || searchName) {
-                const taxLink = document.createElement('a');
-                taxLink.className = 'cross-mech-chip';
-                taxLink.href = taxonId
-                    ? `https://culturebotai.github.io/TaxonMech/pages/taxon.html?id=${encodeURIComponent(taxonId)}`
-                    : `https://culturebotai.github.io/TaxonMech/pages/browse.html?q=${encodeURIComponent(searchName)}`;
-                taxLink.textContent = taxonId ? `TaxonMech: ${taxonId} ↗` : `Search TaxonMech: ${searchName} ↗`;
-                xLinks.appendChild(taxLink);
-            }
             if (searchName) {
                 const commLink = document.createElement('a');
                 commLink.className = 'cross-mech-chip';

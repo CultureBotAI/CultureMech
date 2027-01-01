@@ -243,26 +243,20 @@ def published_taxon_ids() -> frozenset[str]:
 
 
 def _taxon_link(organisms: object) -> Markup:
-    """Link the first published target, or offer a search using an organism name."""
+    """Link only the first target with a published TaxonMech identifier."""
     if not isinstance(organisms, list) or not organisms:
         return Markup("")
     published = published_taxon_ids()
-    anchor = Markup(
-        '<a href="https://culturebotai.github.io/TaxonMech/pages/{}" rel="noreferrer">{}</a>'
-    )
-    label = ""
     for org in organisms:
         if not isinstance(org, dict):
             continue
         term = org.get("term")
         identifier = term.get("id") if isinstance(term, dict) else None
         if isinstance(identifier, str) and identifier in published:
-            return anchor.format("taxon.html?id=" + quote(identifier, safe=""), "TaxonMech")
-        name = org.get("preferred_term")
-        if not label and isinstance(name, str):
-            label = name.strip()
-    if label:
-        return anchor.format("browse.html?q=" + quote(label, safe=""), "Search TaxonMech")
+            return Markup(
+                '<a href="https://culturebotai.github.io/TaxonMech/pages/taxon.html?id={}" '
+                'rel="noreferrer">TaxonMech</a>'
+            ).format(quote(identifier, safe=""))
     return Markup("")
 
 

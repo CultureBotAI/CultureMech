@@ -250,7 +250,7 @@ def test_growth_coverage_counts_supported_records_separately_from_metrics(tmp_pa
     }
 
 
-def test_browser_taxon_links_use_record_or_encoded_search(tmp_path):
+def test_browser_taxon_links_require_a_published_id(tmp_path):
     import json
     import shutil
     import subprocess

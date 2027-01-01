@@ -29,10 +29,10 @@ for (const recipe of context.window.culturemechData) {
         links[recipe.id.split(":")[1]] = anchors.map(a => [a.href, a.textContent]);
         continue;
     }
-    const link = anchors.find(a => a.href.includes("/TaxonMech/pages/"));
-    if (link?.href.includes("browse.html?") && !link.textContent.includes("Search TaxonMech")) {
-        throw new Error("TaxonMech search must be labelled as a search");
+    const taxa = anchors.filter(a => a.href.includes("/TaxonMech/"));
+    if (taxa.length > 1 || taxa.some(a => !a.href.includes("/pages/taxon.html?id="))) {
+        throw new Error("Expected at most one direct TaxonMech record link");
     }
-    links[recipe.id.split(":")[1]] = link?.href ?? null;
+    links[recipe.id.split(":")[1]] = taxa[0]?.href ?? null;
 }
 console.log(JSON.stringify(links));
