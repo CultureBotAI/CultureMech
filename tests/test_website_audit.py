@@ -288,3 +288,28 @@ def test_colliding_source_stems_require_one_identifiable_entry():
     page = provenance("CultureMech:000038", "2asw", "not-a-record")
     assert "/normalized/000038.html" in page
     assert page.count("unresolved") == 1
+
+
+@pytest.mark.parametrize(
+    "filename, target",
+    [
+        ("3n_bbm_v_recipe_for_customer_orders", "000321"),
+        ("autotrophic_nitrobacter_medium_jcm_1503", "015920"),
+        ("YEAST_EXTRACT_MINERAL_MEDIUM", None),
+    ],
+)
+def test_merged_contributor_identity(filename, target):
+    medium = yaml.safe_load((render.DEFAULT_YAML_DIR / f"{filename}.yaml").read_text())
+    template = render.make_env().get_template("_partials/provenance.html.j2")
+    source = medium["merged_from"][0]
+    page = template.render(medium=medium)
+    if target is None:
+        assert page.count(f'{source} <span class="muted">(normalized source unresolved)') == 2
+        return
+    assert f'/normalized/{target}.html">{source}</a>' in page
+
+    if len(medium["merged_from"]) == 1:
+        medium["media_term"]["term"]["id"] = "jcm.grmd:1492"
+    else:
+        medium["synonyms"].append({"name": source, "source_id": "mediadive.medium:C15"})
+    assert "normalized source unresolved" in render.normalized_source(source, medium)
