@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: https:; font-src 'self'; object-src 'none'; base-uri 'none'">
-<title>CultureMech — Media index</title>
+{% set heading = (layer ~ " media index") if layer else "Media index" %}
+{% set entries = "merged views" if layer == "Merged" else "media records" %}
+<title>CultureMech — {{ heading }}</title>
 <link rel="stylesheet" href="style.css">
 {% if content_facets %}<link rel="stylesheet" href="record-facets.css">{% endif %}
 <script src="record-theme.js"></script>
@@ -25,8 +27,8 @@
 <header>
 <div class="header-top">
   <div>
-    <h1>CultureMech — Media index</h1>
-    <p class="muted">{{ "{:,}".format(count) }} media records.</p>
+    <h1>CultureMech — {{ heading }}</h1>
+    <p class="muted">{{ "{:,}".format(count) }} {{ entries }}.</p>
   </div>
   <form class="record-search" action="{{ browser_href or '../app/browser.html' }}" method="get" role="search">
     <input type="search" name="q" placeholder="Search media, ingredients, organisms..." aria-label="Search CultureMech media">
@@ -47,8 +49,13 @@ ingredient composition graphs are unavailable because the optional
 <h2>{{ category }} <small class="muted">({{ items|length }})</small></h2>
 <ul class="medium-index">
 {% for item in items %}
+{% if item.layer == "Merged" %}
+<li><a href="{{ item.href }}">{{ item.name }}</a>
+<span class="muted">— Primary source</span> {{ item.id|identifier_link }}</li>
+{% else %}
 <li><a href="{{ item.href }}"><code>{{ item.id }}</code></a>
 <span class="muted">—</span> {{ item.name }}{% if content_facets %} {{ content_facets.strip(item.content_vector)|safe }}{% endif %}</li>
+{% endif %}
 {% endfor %}
 </ul>
 </section>
@@ -56,7 +63,7 @@ ingredient composition graphs are unavailable because the optional
 </main>
 <footer>
   <small class="muted">
-    {{ "{:,}".format(count) }} CultureMech media records &middot;
+    {{ "{:,}".format(count) }} CultureMech {{ entries }} &middot;
     <a href="{{ app_base }}schema.html">LinkML Schema</a> &middot;
     <a href="{{ app_base }}recipes.json">JSON</a> / <a href="{{ app_base }}recipes.tsv">TSV</a> &middot;
     <a href="https://github.com/CultureBotAI/CultureMech">GitHub</a> &middot;
