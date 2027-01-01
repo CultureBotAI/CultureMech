@@ -14,39 +14,8 @@ from typing import Any
 
 import yaml
 
-# Characters that render as nothing and so survive every visual review while
-# being a different string to every matcher. TOGO serves at least one component
-# name containing a discretionary hyphen — `Trace metals 'Gaffron\xad+Se'`
-# (#406) — which is a soft-wrap artifact of the source page, not part of the
-# name. Stripping them is not a curation decision: none carries semantic content
-# inside a chemical name.
-_INVISIBLE = str.maketrans(
-    "",
-    "",
-    "".join(
-        chr(code)
-        for code in (
-            0x00AD,  # SOFT HYPHEN
-            0x200B,  # ZERO WIDTH SPACE
-            0x200C,  # ZERO WIDTH NON-JOINER
-            0x200D,  # ZERO WIDTH JOINER
-            0x2060,  # WORD JOINER
-            0xFEFF,  # ZERO WIDTH NO-BREAK SPACE / BOM
-        )
-    ),
-)
-
-
-def clean_component_name(name: str | None) -> str:
-    """A source component name with invisible characters removed.
-
-    NBSP (U+00A0) is deliberately NOT in the strip set: it is a visible space
-    and removing it would join two words. It is normalised to a plain space
-    instead, so the name still matches on whitespace.
-    """
-    if not name:
-        return ""
-    return str(name).translate(_INVISIBLE).replace("\u00a0", " ").strip()
+from culturemech.ingredients.names import clean_component_name
+from culturemech.utils.volume_units import concentration
 
 
 class TogoImporter:
@@ -226,9 +195,9 @@ class TogoImporter:
         }
 
     @staticmethod
-    def _solution_name(value: object) -> str:
+    def _solution_name(value: str | None) -> str:
         """Normalize TOGO's local section labels for exact matching."""
-        return str(value or "").strip().removesuffix(":").strip()
+        return clean_component_name(value).removesuffix(":").strip()
 
     @staticmethod
     def _decimal(value: object) -> Decimal | None:
@@ -287,10 +256,7 @@ class TogoImporter:
             if final_concentration is not None and allow_final_concentration:
                 ingredient = {
                     "preferred_term": clean_component_name(item.get("component_name")) or "Unknown",
-                    "concentration": {
-                        "value": self._format_decimal(final_concentration),
-                        "unit": self._parse_unit(str(item.get("conc_unit") or "")),
-                    },
+                    "concentration": concentration(final_concentration, item.get("conc_unit")),
                 }
                 notes = self._item_notes(item)
                 if notes:
@@ -307,31 +273,9 @@ class TogoImporter:
                 ingredient["notes"] = notes
             return ingredient
 
-        unit = str(item.get("unit") or "")
-        concentration_unit = self._parse_unit(unit)
-        normalized_from_batch = False
-        if batch_volume_ml is not None and unit.casefold().replace(" ", "") in {
-            "g",
-            "mg",
-            "ml",
-            "l",
-        }:
-            if batch_volume_ml <= 0:
-                return None
-            amount = amount * Decimal(1000) / batch_volume_ml
-            normalized_from_batch = True
-
-        if normalized_from_batch:
-            amount_text = self._format_decimal(amount, places=9).rstrip("0").rstrip(".")
-        else:
-            amount_text = self._format_decimal(amount)
-
         ingredient = {
             "preferred_term": clean_component_name(item.get("component_name")) or "Unknown",
-            "concentration": {
-                "value": amount_text,
-                "unit": concentration_unit,
-            },
+            "concentration": concentration(amount, item.get("unit"), batch_volume_ml),
         }
         notes = self._item_notes(item)
         if notes:
@@ -442,14 +386,12 @@ class TogoImporter:
                 and (next_index is None or int(row.get("paragraph_index") or 0) < next_index)
             ]
             source_amount = self._decimal(reference.get("volume")) or Decimal(0)
-            normalized_amount = source_amount * Decimal(1000) / total_batch_ml
+            dose = concentration(source_amount, "ml", total_batch_ml)
+            dose["value"] = self._format_decimal(Decimal(dose["value"]), places=3)
             solution = {
                 "preferred_term": self._solution_name(reference.get("component_name")),
                 "composition": composition,
-                "concentration": {
-                    "value": self._format_decimal(normalized_amount, places=3),
-                    "unit": "ML_PER_L",
-                },
+                "concentration": dose,
                 "notes": (
                     f"Source batch uses {self._format_decimal(source_amount)} ml in "
                     f"{self._format_decimal(total_batch_ml)} ml total; normalized to ml/L."
@@ -469,7 +411,7 @@ class TogoImporter:
     def _looks_like_solution_item(item: dict) -> bool:
         if item.get("reference_media_id"):
             return True
-        name = str(item.get("component_name") or "")
+        name = clean_component_name(item.get("component_name"))
         properties = {
             str(row.get("label") or "").casefold()
             for row in item.get("properties", [])
@@ -530,7 +472,9 @@ class TogoImporter:
                 composition.append(ingredient)
         return composition, nested_references
 
-    def _solution_from_item(self, item: dict, local_sections: dict[str, dict]) -> dict | None:
+    def _solution_from_item(
+        self, item: dict, local_sections: dict[str, dict], batch_volume_ml: Decimal | None = None
+    ) -> dict | None:
         """Convert a primary-recipe stock addition without flattening its contents."""
         # A concentration-only reagent such as 5 M NaOH is normally an adjustment
         # reagent named in preparation prose, not a quantified stock addition.
@@ -552,10 +496,7 @@ class TogoImporter:
             "composition": composition,
         }
         if amount is not None:
-            solution["concentration"] = {
-                "value": self._format_decimal(amount),
-                "unit": self._parse_unit(str(item.get("unit") or "")),
-            }
+            solution["concentration"] = concentration(amount, item.get("unit"), batch_volume_ml)
 
         notes = []
         item_notes = self._item_notes(item)
@@ -584,6 +525,43 @@ class TogoImporter:
             solution["notes"] = " ".join(notes)
         return solution
 
+    @staticmethod
+    def _primary_batch_ml(medium: dict, section: dict) -> Decimal | None:
+        """Read an explicit medium basis from this section's preceding paragraph."""
+        index = section.get("paragraph_index")
+        if not isinstance(index, int):
+            return None
+        paragraphs = [
+            row
+            for row in medium.get("comments", [])
+            if isinstance(row, dict) and str(row.get("comment") or "").strip()
+        ]
+        # An intervening component section ends the scope of an earlier comment.
+        paragraphs.extend(medium.get("components", []))
+        preceding = (
+            row
+            for row in paragraphs
+            if isinstance(row, dict)
+            and isinstance(row.get("paragraph_index"), int)
+            and row["paragraph_index"] < index
+        )
+        paragraph = (
+            max(preceding, key=lambda row: row["paragraph_index"], default={}).get("comment") or ""
+        )
+        bases = {
+            Decimal(amount) * (1000 if unit.lower() == "l" else 1)
+            for amount, unit in re.findall(
+                r"\b(?:media|medium)(?:\s*\([^()]*\))?\s+(?:containing|contains|contained)\s+"
+                r"\(per\s+(\d+(?:\.\d+)?)\s*(ml|l)\)",
+                paragraph,
+                re.I,
+            )
+        }
+        if len(bases) == 1:
+            basis = bases.pop()
+            return basis if basis > 0 else None
+        return None
+
     def _extract_primary_components(self, medium: dict) -> tuple[list[dict], list[dict]] | None:
         """Extract final ingredients and stock additions from TOGO's primary layers.
 
@@ -607,6 +585,7 @@ class TogoImporter:
         solutions: list[dict] = []
         gas_keys: set[str] = set()
         for section in primary_sections:
+            batch_volume_ml = self._primary_batch_ml(medium, section)
             for item in section.get("items", []):
                 if not isinstance(item, dict):
                     continue
@@ -615,7 +594,7 @@ class TogoImporter:
                     name = self._solution_name(item.get("component_name"))
                     explicit_solution_name = bool(re.search(r"\bsolution\b", name, re.I))
                     if amount is not None or item.get("reference_media_id"):
-                        solution = self._solution_from_item(item, local_sections)
+                        solution = self._solution_from_item(item, local_sections, batch_volume_ml)
                         if solution is not None:
                             solutions.append(solution)
                         continue
@@ -626,6 +605,7 @@ class TogoImporter:
                 ingredient = self._ingredient_from_item(
                     item,
                     allow_unquantified=True,
+                    batch_volume_ml=batch_volume_ml,
                     allow_final_concentration=True,
                 )
                 if ingredient is not None:
@@ -710,41 +690,6 @@ class TogoImporter:
             ]
         )
 
-    def _parse_unit(self, unit_str: str) -> str:
-        """
-        Parse unit string to CultureMech enum value.
-
-        Args:
-            unit_str: Unit string from TOGO (e.g., "g/L", "mg/L")
-
-        Returns:
-            CultureMech ConcentrationUnitEnum value
-        """
-        unit_lower = unit_str.lower().replace(" ", "")
-
-        unit_map = {
-            "g": "G_PER_L",
-            "g/l": "G_PER_L",
-            "g/liter": "G_PER_L",
-            "mg": "MG_PER_L",
-            "mg/l": "MG_PER_L",
-            "mg/liter": "MG_PER_L",
-            "ml": "ML_PER_L",
-            "ml/l": "ML_PER_L",
-            "l": "L",
-            "μg/l": "MICROG_PER_L",
-            "ug/l": "MICROG_PER_L",
-            "m": "MOLAR",
-            "mm": "MILLIMOLAR",
-            "μm": "MICROMOLAR",
-            "um": "MICROMOLAR",
-            "%w/v": "PERCENT_W_V",
-            "%v/v": "PERCENT_V_V",
-            "%": "PERCENT_W_V",
-        }
-
-        return unit_map.get(unit_lower, "G_PER_L")
-
     def _extract_ph(self, medium: dict) -> dict:
         """
         Extract pH information.
@@ -785,7 +730,7 @@ class TogoImporter:
             CultureMech recipe dict or None if invalid
         """
         meta = medium.get("meta", {})
-        name = meta.get("name")
+        name = clean_component_name(meta.get("name"))
 
         if not name:
             return None
@@ -797,7 +742,7 @@ class TogoImporter:
         # Base recipe
         recipe = {
             "name": name,
-            "original_name": name,  # Store original name with all special characters
+            "original_name": meta["name"],
             "category": "imported",
             "medium_type": "COMPLEX",  # Default, could be refined
             "physical_state": "LIQUID",  # Default
@@ -923,7 +868,7 @@ class TogoImporter:
                 gm_id = source_info["gm_id"]
 
                 # Sanitize name for filename
-                clean_name = self._sanitize_filename(name)
+                clean_name = self._sanitize_filename(recipe["name"])
 
                 # Include source and ID for uniqueness (like MediaDive format)
                 filename = f"TOGO_{gm_id}_{clean_name}.yaml"

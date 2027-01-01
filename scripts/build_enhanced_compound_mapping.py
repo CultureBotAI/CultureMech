@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
+from mediadive_solution_files import mediadive_solution_files
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -24,10 +25,10 @@ def normalize_name(name: str) -> str:
     # Convert to lowercase
     name = name.lower().strip()
     # Remove common prefixes/suffixes
-    name = re.sub(r'^(d|l|dl)-', '', name)
-    name = re.sub(r'\s*\(.*?\)\s*', '', name)  # Remove parentheses content
+    name = re.sub(r"^(d|l|dl)-", "", name)
+    name = re.sub(r"\s*\(.*?\)\s*", "", name)  # Remove parentheses content
     # Normalize separators
-    name = name.replace('-', '').replace('_', '').replace(' ', '')
+    name = name.replace("-", "").replace("_", "").replace(" ", "")
     return name
 
 
@@ -49,12 +50,12 @@ def load_chebi_data(nodes_file: Path) -> tuple[dict, dict]:
         next(f)
 
         for line in tqdm(f, desc="Parsing nodes"):
-            parts = line.strip().split('\t')
+            parts = line.strip().split("\t")
             if len(parts) < 8:
                 continue
 
             node_id = parts[0]
-            if not node_id.startswith('CHEBI:'):
+            if not node_id.startswith("CHEBI:"):
                 continue
 
             # Column 3 (index 2) is the primary name
@@ -64,7 +65,7 @@ def load_chebi_data(nodes_file: Path) -> tuple[dict, dict]:
             # Column 7 (index 6) is synonyms (pipe-separated)
             synonyms_str = parts[6] if len(parts) > 6 else ""
             if synonyms_str:
-                synonyms = synonyms_str.split('|')
+                synonyms = synonyms_str.split("|")
                 # Index both primary name and all synonyms
                 all_names = [primary_name] + synonyms
                 for syn in all_names:
@@ -102,7 +103,7 @@ def fuzzy_match_name(name: str, chebi_synonyms: dict, threshold: float = 0.85) -
                 # Confidence based on length similarity
                 confidence = 1.0 - abs(len(syn) - len(normalized)) / max(len(syn), len(normalized))
                 if confidence >= threshold:
-                    matches.append((chebi_id, confidence, 'fuzzy_match'))
+                    matches.append((chebi_id, confidence, "fuzzy_match"))
 
     # Sort by confidence descending
     matches.sort(key=lambda x: x[1], reverse=True)
@@ -114,7 +115,7 @@ def match_composition_to_chebi_enhanced(
     solution_id: str,
     solution_to_chebi: dict,
     chebi_labels: dict,
-    chebi_synonyms: dict
+    chebi_synonyms: dict,
 ) -> dict:
     """
     Enhanced matching with exact, synonym, fuzzy, and KG fallback.
@@ -134,10 +135,10 @@ def match_composition_to_chebi_enhanced(
         if normalized in chebi_synonyms:
             chebi_ids = chebi_synonyms[normalized]
             if len(chebi_ids) == 1:
-                mappings[compound_id] = (chebi_ids[0], 1.0, 'exact_match')
+                mappings[compound_id] = (chebi_ids[0], 1.0, "exact_match")
                 continue
             # Multiple matches - pick first (could be ambiguous)
-            mappings[compound_id] = (chebi_ids[0], 0.95, 'synonym_match_ambiguous')
+            mappings[compound_id] = (chebi_ids[0], 0.95, "synonym_match_ambiguous")
             continue
 
         # 2. Try fuzzy match
@@ -159,16 +160,13 @@ def match_composition_to_chebi_enhanced(
         # But it's better than having no mapping at all
         for i, comp_id in enumerate(unmapped):
             if i < len(kg_chebi_ids):
-                mappings[comp_id] = (kg_chebi_ids[i], 0.7, 'kg_fallback')
+                mappings[comp_id] = (kg_chebi_ids[i], 0.7, "kg_fallback")
 
     return mappings
 
 
 def build_enhanced_mapping(
-    solutions_dir: Path,
-    solution_to_chebi: dict,
-    chebi_labels: dict,
-    chebi_synonyms: dict
+    solutions_dir: Path, solution_to_chebi: dict, chebi_labels: dict, chebi_synonyms: dict
 ) -> tuple[dict, dict, dict]:
     """
     Build enhanced compound→CHEBI mapping.
@@ -180,14 +178,14 @@ def build_enhanced_mapping(
     name_to_chebi = defaultdict(set)  # {name -> set(CHEBI_IDs)}
 
     match_stats = {
-        'exact_match': 0,
-        'synonym_match_ambiguous': 0,
-        'fuzzy_match': 0,
-        'kg_fallback': 0,
-        'unmapped': 0
+        "exact_match": 0,
+        "synonym_match_ambiguous": 0,
+        "fuzzy_match": 0,
+        "kg_fallback": 0,
+        "unmapped": 0,
     }
 
-    solution_yamls = sorted(solutions_dir.glob("*.yaml"))
+    solution_yamls = mediadive_solution_files(solutions_dir)
 
     for yaml_path in tqdm(solution_yamls, desc="Processing solutions"):
         try:
@@ -195,20 +193,20 @@ def build_enhanced_mapping(
                 data = yaml.safe_load(f)
 
             # Get solution ID
-            term = data.get('term', {})
-            solution_id = term.get('id')
-            if not solution_id or not solution_id.startswith('mediadive.solution:'):
+            term = data.get("term", {})
+            solution_id = term.get("id")
+            if not solution_id or not solution_id.startswith("mediadive.solution:"):
                 continue
 
             # Extract composition
-            composition = data.get('composition', [])
+            composition = data.get("composition", [])
             comp_items = []
             for item in composition:
-                name = item.get('preferred_term', '')
-                item_term = item.get('term', {})
-                compound_id = item_term.get('id', '')
+                name = item.get("preferred_term", "")
+                item_term = item.get("term", {})
+                compound_id = item_term.get("id", "")
 
-                if name and compound_id.startswith('mediadive.compound:'):
+                if name and compound_id.startswith("mediadive.compound:"):
                     comp_items.append((name, compound_id))
 
             # Match with enhanced algorithm
@@ -221,15 +219,15 @@ def build_enhanced_mapping(
                 if compound_id in mappings:
                     chebi_id, confidence, match_type = mappings[compound_id]
                     compound_to_chebi[compound_id] = {
-                        'chebi_id': chebi_id,
-                        'confidence': confidence,
-                        'match_type': match_type,
-                        'source_name': name
+                        "chebi_id": chebi_id,
+                        "confidence": confidence,
+                        "match_type": match_type,
+                        "source_name": name,
                     }
                     name_to_chebi[name].add(chebi_id)
                     match_stats[match_type] += 1
                 else:
-                    match_stats['unmapped'] += 1
+                    match_stats["unmapped"] += 1
 
         except Exception as e:
             print(f"⚠ Error processing {yaml_path.name}: {e}")
@@ -240,7 +238,7 @@ def build_enhanced_mapping(
 
 def main():
     # Paths
-    solutions_dir = Path("data/normalized_yaml/solutions/mediadive")
+    solutions_dir = Path("data/normalized_yaml")
     solution_mapping_path = Path("data/solution_to_chebi_mapping.json")
     nodes_file = Path("data/kgm/merged-kg_nodes.tsv")
     output_path = Path("data/compound_to_chebi_mapping_enhanced.json")
@@ -259,10 +257,10 @@ def main():
     )
 
     # Save mappings
-    with open(output_path, 'w') as f:
+    with open(output_path, "w") as f:
         json.dump(compound_to_chebi, f, indent=2)
 
-    with open(name_mapping_path, 'w') as f:
+    with open(name_mapping_path, "w") as f:
         # Convert sets to lists for JSON serialization
         name_to_chebi_lists = {k: list(v) for k, v in name_to_chebi.items()}
         json.dump(name_to_chebi_lists, f, indent=2)
@@ -273,7 +271,7 @@ def main():
     print(f"{'='*70}")
     print(f"Total compound mappings: {len(compound_to_chebi):,}")
     print(f"Total name mappings: {len(name_to_chebi):,}")
-    print(f"\nMatch type breakdown:")
+    print("\nMatch type breakdown:")
     total_processed = sum(match_stats.values())
     for match_type, count in sorted(match_stats.items(), key=lambda x: -x[1]):
         pct = (count / total_processed * 100) if total_processed > 0 else 0

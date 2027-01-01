@@ -248,22 +248,13 @@ targets:
           Correct grounding retained from the SP-4 medium repair while the local
           OAK ChEBI snapshot reports this accession as missing.
 
-  # data inputs (merged recipe YAMLs). Previously UNVALIDATED — the only YAML
-  # target was normalized_yaml/**, leaving ~10,400 merged recipe files unchecked,
-  # and that is where the hallucinated LLM_ASSISTED groundings live.
+  # Require merged products. Published inputs also pass check_merged_inputs.py
+  # before the shared validator, so parse failures and label drift cannot hide.
   - name: merge_yaml
     kind: yaml
     glob: "data/merge_yaml/**/*.yaml"
-    # Onboarding as `warn`: never validated before, so it opens with a real
-    # backlog of bad ids. Flip to `error` once that clears.
-    #
-    # NOTE: `severity: warn` here downgrades EVERY error-class verdict on this
-    # target (UNKNOWN_PREFIX, ADAPTER_ERROR, MISMATCH, ID_OUT_OF_RANGE,
-    # IMPLAUSIBLE_LABEL, MISSING_COLUMN, MISSING_GLOB) to non-blocking — not
-    # just IMPLAUSIBLE_LABEL. When rolling out, flipping just the top-level
-    # `plausibility_severity` will not tighten this target; also flip this
-    # `severity:` to `error` (or drop it) once the merge_yaml backlog clears.
-    severity: warn
+    required: true
+    severity: error
     policy: canonical
     pairs:
       - [id, label]

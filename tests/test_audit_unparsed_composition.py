@@ -394,3 +394,45 @@ def test_the_export_gate_counts_only_findings_that_reach_the_graph(aud, tmp_path
         )
     )
     assert aud.main([*argv, "--max-exported", "0"]) == 1
+
+
+def test_named_value_shapes_are_reported_separately_from_the_gate(aud, tmp_path, capsys):
+    category = tmp_path / "sample"
+    category.mkdir()
+    (category / "example.yaml").write_text("""
+ingredients:
+  - {preferred_term: A, concentration: {value: '5E-05'}}
+  - {preferred_term: B, concentration: {value: 12.5}}
+  - {preferred_term: C}
+composition:
+  - {preferred_term: D, concentration: {value: '-'}}
+  - {preferred_term: E, concentration: {value: '1.0000000000000002e-06'}}
+solutions:
+  - composition:
+      - {preferred_term: F, concentration: {value: 'unparsed amount'}}
+""")
+    out = tmp_path / "gate.tsv"
+    args = ["--normalized-dir", str(tmp_path), "--out", str(out), "--max-allowed", "0"]
+    assert aud.main(args) == 0
+    report = capsys.readouterr().out
+    for shape in ("scientific", "placeholder", "float-noise", "other"):
+        assert f"{shape}: 1" in report
+    assert "example.yaml" in report and "solutions[].composition" in report
+    assert "unparsed amount" in report
+    assert len(out.read_text().splitlines()) == 1  # header only
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (" 4.531e-05 ", "scientific"),
+        ("0.30000000000000004", "float-noise"),
+        ("1.0000000000000000", None),
+        ("1.2345678901234567e-6", "scientific"),
+        ("N/A", "placeholder"),
+        ("1e-", "other"),
+        ("", None),
+    ],
+)
+def test_named_value_classification_is_conservative(aud, value, expected):
+    assert aud._value_shape(value) == expected

@@ -17,6 +17,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
+from mediadive_solution_files import mediadive_solution_files
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -38,12 +39,12 @@ def load_chebi_labels(nodes_file: Path) -> dict:
         next(f)
 
         for line in tqdm(f, desc="Parsing nodes"):
-            parts = line.strip().split('\t')
+            parts = line.strip().split("\t")
             if len(parts) < 3:
                 continue
 
             node_id = parts[0]
-            if node_id.startswith('CHEBI:'):
+            if node_id.startswith("CHEBI:"):
                 # Column 3 (index 2) is the name
                 label = parts[2] if len(parts) > 2 else ""
                 chebi_labels[node_id] = label.lower().strip()
@@ -54,13 +55,11 @@ def load_chebi_labels(nodes_file: Path) -> dict:
 
 def normalize_name(name: str) -> str:
     """Normalize chemical name for matching."""
-    return name.lower().strip().replace('-', '').replace(' ', '')
+    return name.lower().strip().replace("-", "").replace(" ", "")
 
 
 def match_composition_to_chebi(
-    composition_names: list[str],
-    solution_chebi_ids: list[str],
-    chebi_labels: dict
+    composition_names: list[str], solution_chebi_ids: list[str], chebi_labels: dict
 ) -> dict:
     """
     Match composition item names to CHEBI IDs.
@@ -90,20 +89,16 @@ def match_composition_to_chebi(
             continue
 
         # Try substring match (for cases like "sodium chloride" vs "NaCl")
-        matched = False
         for norm_comp, original_name in norm_comp_names.items():
             if norm_label in norm_comp or norm_comp in norm_label:
                 mapping[original_name] = chebi_id
-                matched = True
                 break
 
     return mapping
 
 
 def build_compound_to_chebi_mapping(
-    solutions_dir: Path,
-    solution_to_chebi: dict,
-    chebi_labels: dict
+    solutions_dir: Path, solution_to_chebi: dict, chebi_labels: dict
 ) -> dict:
     """
     Build mapping from mediadive.compound:X to CHEBI:Y.
@@ -114,7 +109,7 @@ def build_compound_to_chebi_mapping(
     compound_to_chebi = {}
     name_to_chebi = defaultdict(set)  # Track all CHEBI IDs for each chemical name
 
-    solution_yamls = sorted(solutions_dir.glob("*.yaml"))
+    solution_yamls = mediadive_solution_files(solutions_dir)
 
     for yaml_path in tqdm(solution_yamls, desc="Processing solutions"):
         try:
@@ -122,9 +117,9 @@ def build_compound_to_chebi_mapping(
                 data = yaml.safe_load(f)
 
             # Get solution ID
-            term = data.get('term', {})
-            solution_id = term.get('id')
-            if not solution_id or not solution_id.startswith('mediadive.solution:'):
+            term = data.get("term", {})
+            solution_id = term.get("id")
+            if not solution_id or not solution_id.startswith("mediadive.solution:"):
                 continue
 
             # Get CHEBI IDs for this solution from KG
@@ -133,21 +128,19 @@ def build_compound_to_chebi_mapping(
                 continue
 
             # Extract composition names and compound IDs
-            composition = data.get('composition', [])
+            composition = data.get("composition", [])
             comp_items = []
             for item in composition:
-                name = item.get('preferred_term', '')
-                item_term = item.get('term', {})
-                compound_id = item_term.get('id', '')
+                name = item.get("preferred_term", "")
+                item_term = item.get("term", {})
+                compound_id = item_term.get("id", "")
 
-                if name and compound_id.startswith('mediadive.compound:'):
+                if name and compound_id.startswith("mediadive.compound:"):
                     comp_items.append((name, compound_id))
 
             # Match names to CHEBI IDs
             comp_names = [name for name, _ in comp_items]
-            name_mapping = match_composition_to_chebi(
-                comp_names, solution_chebi_ids, chebi_labels
-            )
+            name_mapping = match_composition_to_chebi(comp_names, solution_chebi_ids, chebi_labels)
 
             # Build compound→CHEBI mapping
             for name, compound_id in comp_items:
@@ -165,7 +158,7 @@ def build_compound_to_chebi_mapping(
 
 def main():
     # Paths
-    solutions_dir = Path("data/normalized_yaml/solutions/mediadive")
+    solutions_dir = Path("data/normalized_yaml")
     solution_mapping_path = Path("data/solution_to_chebi_mapping.json")
     nodes_file = Path("data/kgm/merged-kg_nodes.tsv")
     output_path = Path("data/compound_to_chebi_mapping.json")
@@ -182,10 +175,10 @@ def main():
     )
 
     # Save mappings
-    with open(output_path, 'w') as f:
+    with open(output_path, "w") as f:
         json.dump(compound_to_chebi, f, indent=2)
 
-    with open(name_mapping_path, 'w') as f:
+    with open(name_mapping_path, "w") as f:
         # Convert sets to lists for JSON serialization
         name_to_chebi_lists = {k: list(v) for k, v in name_to_chebi.items()}
         json.dump(name_to_chebi_lists, f, indent=2)

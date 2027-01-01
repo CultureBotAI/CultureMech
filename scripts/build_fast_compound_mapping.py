@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
+from mediadive_solution_files import mediadive_solution_files
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -23,9 +24,9 @@ def normalize_name(name: str) -> str:
     """Normalize chemical name for matching."""
     name = name.lower().strip()
     # Remove common prefixes
-    name = re.sub(r'^(d|l|dl)-', '', name)
-    name = re.sub(r'\s*\(.*?\)\s*', '', name)  # Remove parentheses
-    name = name.replace('-', '').replace('_', '').replace(' ', '')
+    name = re.sub(r"^(d|l|dl)-", "", name)
+    name = re.sub(r"\s*\(.*?\)\s*", "", name)  # Remove parentheses
+    name = name.replace("-", "").replace("_", "").replace(" ", "")
     return name
 
 
@@ -38,12 +39,12 @@ def load_chebi_synonyms(nodes_file: Path) -> tuple[dict, dict]:
     with open(nodes_file) as f:
         next(f)  # Skip header
         for line in tqdm(f, desc="Parsing nodes"):
-            parts = line.strip().split('\t')
+            parts = line.strip().split("\t")
             if len(parts) < 7:
                 continue
 
             node_id = parts[0]
-            if not node_id.startswith('CHEBI:'):
+            if not node_id.startswith("CHEBI:"):
                 continue
 
             primary_name = parts[2]
@@ -51,7 +52,7 @@ def load_chebi_synonyms(nodes_file: Path) -> tuple[dict, dict]:
 
             synonyms_str = parts[6] if len(parts) > 6 else ""
             if synonyms_str:
-                synonyms = synonyms_str.split('|')
+                synonyms = synonyms_str.split("|")
                 all_names = [primary_name] + synonyms
                 for syn in all_names:
                     if syn:
@@ -65,38 +66,35 @@ def load_chebi_synonyms(nodes_file: Path) -> tuple[dict, dict]:
 
 
 def build_fast_mapping(
-    solutions_dir: Path,
-    solution_to_chebi: dict,
-    chebi_labels: dict,
-    chebi_synonyms: dict
+    solutions_dir: Path, solution_to_chebi: dict, chebi_labels: dict, chebi_synonyms: dict
 ) -> tuple[dict, dict, dict]:
     """Build fast compound mapping using exact matching + KG fallback."""
     compound_to_chebi = {}
     name_to_chebi = defaultdict(set)
 
-    stats = {
-        'exact_match': 0,
-        'synonym_match_ambiguous': 0,
-        'kg_fallback': 0,
-        'unmapped': 0
-    }
+    stats = {"exact_match": 0, "synonym_match_ambiguous": 0, "kg_fallback": 0, "unmapped": 0}
 
-    for yaml_path in tqdm(sorted(solutions_dir.glob("*.yaml")), desc="Processing solutions"):
+    for yaml_path in tqdm(mediadive_solution_files(solutions_dir), desc="Processing solutions"):
         try:
             with open(yaml_path) as f:
                 data = yaml.safe_load(f)
 
-            term = data.get('term', {})
-            solution_id = term.get('id')
-            if not solution_id or not solution_id.startswith('mediadive.solution:'):
+            term = data.get("term", {})
+            solution_id = term.get("id")
+            if not solution_id or not solution_id.startswith("mediadive.solution:"):
                 continue
 
-            composition = data.get('composition', [])
-            comp_items = [(item.get('preferred_term', ''), item.get('term', {}).get('id', ''))
-                         for item in composition if isinstance(item, dict)]
+            composition = data.get("composition", [])
+            comp_items = [
+                (item.get("preferred_term", ""), item.get("term", {}).get("id", ""))
+                for item in composition
+                if isinstance(item, dict)
+            ]
 
             # Filter to only mediadive.compound items
-            comp_items = [(n, cid) for n, cid in comp_items if cid.startswith('mediadive.compound:')]
+            comp_items = [
+                (n, cid) for n, cid in comp_items if cid.startswith("mediadive.compound:")
+            ]
 
             # Track which compounds get matched
             matched = set()
@@ -111,24 +109,24 @@ def build_fast_mapping(
                     chebi_ids = chebi_synonyms[normalized]
                     if len(chebi_ids) == 1:
                         compound_to_chebi[compound_id] = {
-                            'chebi_id': chebi_ids[0],
-                            'confidence': 1.0,
-                            'match_type': 'exact_match',
-                            'source_name': name
+                            "chebi_id": chebi_ids[0],
+                            "confidence": 1.0,
+                            "match_type": "exact_match",
+                            "source_name": name,
                         }
                         name_to_chebi[name].add(chebi_ids[0])
-                        stats['exact_match'] += 1
+                        stats["exact_match"] += 1
                         matched.add(compound_id)
                     else:
                         # Ambiguous - take first
                         compound_to_chebi[compound_id] = {
-                            'chebi_id': chebi_ids[0],
-                            'confidence': 0.9,
-                            'match_type': 'synonym_match_ambiguous',
-                            'source_name': name
+                            "chebi_id": chebi_ids[0],
+                            "confidence": 0.9,
+                            "match_type": "synonym_match_ambiguous",
+                            "source_name": name,
                         }
                         name_to_chebi[name].add(chebi_ids[0])
-                        stats['synonym_match_ambiguous'] += 1
+                        stats["synonym_match_ambiguous"] += 1
                         matched.add(compound_id)
 
             # Step 2: KG fallback for unmapped
@@ -138,18 +136,18 @@ def build_fast_mapping(
                 for i, comp_id in enumerate(unmapped):
                     if i < len(kg_chebi_ids):
                         compound_to_chebi[comp_id] = {
-                            'chebi_id': kg_chebi_ids[i],
-                            'confidence': 0.7,
-                            'match_type': 'kg_fallback',
-                            'source_name': ''
+                            "chebi_id": kg_chebi_ids[i],
+                            "confidence": 0.7,
+                            "match_type": "kg_fallback",
+                            "source_name": "",
                         }
-                        stats['kg_fallback'] += 1
+                        stats["kg_fallback"] += 1
                         matched.add(comp_id)
 
             # Count unmapped
             for _, comp_id in comp_items:
                 if comp_id not in matched:
-                    stats['unmapped'] += 1
+                    stats["unmapped"] += 1
 
         except Exception as e:
             print(f"⚠ Error processing {yaml_path.name}: {e}")
@@ -159,7 +157,7 @@ def build_fast_mapping(
 
 
 def main():
-    solutions_dir = Path("data/normalized_yaml/solutions/mediadive")
+    solutions_dir = Path("data/normalized_yaml")
     solution_mapping_path = Path("data/solution_to_chebi_mapping.json")
     nodes_file = Path("data/kgm/merged-kg_nodes.tsv")
     output_path = Path("data/compound_to_chebi_mapping_enhanced.json")
@@ -178,10 +176,10 @@ def main():
     )
 
     # Save mappings
-    with open(output_path, 'w') as f:
+    with open(output_path, "w") as f:
         json.dump(compound_to_chebi, f, indent=2)
 
-    with open(name_mapping_path, 'w') as f:
+    with open(name_mapping_path, "w") as f:
         name_to_chebi_lists = {k: list(v) for k, v in name_to_chebi.items()}
         json.dump(name_to_chebi_lists, f, indent=2)
 
@@ -191,7 +189,7 @@ def main():
     print(f"{'='*70}")
     print(f"Total compound mappings: {len(compound_to_chebi):,}")
     print(f"Total name mappings: {len(name_to_chebi):,}")
-    print(f"\nMatch type breakdown:")
+    print("\nMatch type breakdown:")
     total = sum(stats.values())
     for match_type, count in sorted(stats.items(), key=lambda x: -x[1]):
         pct = (count / total * 100) if total > 0 else 0

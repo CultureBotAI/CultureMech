@@ -1324,6 +1324,7 @@ validate-terms-all:
 # (ID_NOT_FOUND / EMPTY_LABEL / MISMATCH / MISSING_COLUMN / MISSING_GLOB).
 [group('QC')]
 validate-products:
+    uv run python scripts/check_merged_inputs.py
     uv run python scripts/validate_id_label_correspondence.py -c conf/id_label_targets.yaml
 
 # Baseline (non-failing): unified id↔label drift report across recipe YAMLs +
