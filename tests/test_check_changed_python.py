@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -124,11 +125,22 @@ def test_merge_group_base_covers_changes_before_the_last_commit(tmp_path, monkey
     assert check_changed_python.changed_paths("HEAD^") == ["second.py"]
 
 
-def test_manifest_exclusions_detect_drift_in_both_directions(monkeypatch, capsys):
+def test_sync_reuses_one_manifest_per_attempt_and_rejects_drift(tmp_path, monkeypatch, capsys):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     import check_vendored_sync as sync
 
     pin = (ROOT / sync.DEFAULT_PIN_PATH).read_text().strip()
+    identity = "CultureBotAI/CultureMech"
+    monkeypatch.setenv("GITHUB_REPOSITORY", identity)
+    monkeypatch.setattr(sync, "_validate_git_repository", lambda root: (root, identity))
+    monkeypatch.setattr(check_changed_python, "ROOT", tmp_path)
+    pin_file = tmp_path / sync.DEFAULT_PIN_PATH
+    pin_file.parent.mkdir()
+    pin_file.write_text(pin)
+    sample = tmp_path / "src/culturemech/new.py"
+    sample.parent.mkdir(parents=True)
+    sample.write_bytes(b"original")
+    (tmp_path / "notes.md").write_bytes(b"original")
     manifest = {
         "version": 1,
         "canonical_repository": sync.CANONICAL_REPOSITORY,
@@ -147,23 +159,55 @@ def test_manifest_exclusions_detect_drift_in_both_directions(monkeypatch, capsys
                 "target": path,
                 "consumers": ["other"] if i == 2 else "all",
                 "mode": "0644",
-                "sha256": "a" * 64,
+                "sha256": hashlib.sha256(b"original").hexdigest(),
             }
             for i, path in enumerate(["{package_path}/new.py", "notes.md", "other.py"])
         ],
     }
 
+    manifest_url = sync.raw_url(pin, sync.CANONICAL_MANIFEST_PATH)
+    artifacts = [sync.raw_url(pin, entry["source"]) for entry in manifest["artifacts"][:2]]
+    calls = []
+
     def fetch(url):
-        assert url == sync.raw_url(pin, sync.CANONICAL_MANIFEST_PATH)
-        return json.dumps(manifest).encode()
+        calls.append(url)
+        if len(calls) == 1:
+            raise sync.CanonicalFetchError("transient")
+        return json.dumps(manifest).encode() if url == manifest_url else b"original"
 
     monkeypatch.setattr(sync, "fetch_url", fetch)
+    monkeypatch.setattr(check_changed_python, "VENDORED_FROM_CLAW", {"src/culturemech/new.py"})
+    check = check_changed_python.main
+    assert check(["--check-vendored"]) == 1
+    assert check(["--check-vendored"]) == 0
+    assert calls == [manifest_url, manifest_url, *artifacts]
+    capsys.readouterr()
+
     monkeypatch.setattr(check_changed_python, "VENDORED_FROM_CLAW", {"stale.py"})
-    assert check_changed_python.main(["--check-vendored"]) == 1
+    assert check(["--check-vendored"]) == 1
     error = capsys.readouterr().err
     assert "src/culturemech/new.py" in error and "stale.py" in error
-    monkeypatch.setattr(check_changed_python, "VENDORED_FROM_CLAW", {"src/culturemech/new.py"})
-    assert check_changed_python.main(["--check-vendored"]) == 0
+
+    sample.write_bytes(b"modified")
+    assert check(["--check-vendored"]) == 1
+    error = capsys.readouterr().err
+    assert "DRIFT: src/culturemech/new.py" in error and "stale.py" not in error
+
+    pin_file.write_text("broken")
+    count = len(calls)
+    assert check(["--check-vendored"]) == 2
+    assert len(calls) == count
+
+
+def test_local_lint_does_not_fetch_the_manifest(monkeypatch):
+    import check_vendored_sync as sync
+
+    def fail(url):
+        raise AssertionError(url)
+
+    monkeypatch.setattr(sync, "fetch_url", fail)
+    monkeypatch.setattr(check_changed_python, "changed_paths", lambda base: ["README.md"])
+    assert check_changed_python.main([]) == 0
 
 
 def test_separately_pinned_facets_viewer_stays_excluded():
@@ -178,7 +222,6 @@ def test_sync_job_checks_exclusions_against_the_pin():
 
     workflow = yaml.safe_load((ROOT / ".github/workflows/vendored-sync.yaml").read_text())
     steps = workflow["jobs"]["vendored-sync"]["steps"]
-    assert any(
-        step.get("run") == "python scripts/check_changed_python.py --check-vendored"
-        for step in steps
-    )
+    runs = [step.get("run", "") for step in steps]
+    assert sum(run.count("--check-vendored") for run in runs) == 1
+    assert not any("check_vendored_sync.sh" in run for run in runs)

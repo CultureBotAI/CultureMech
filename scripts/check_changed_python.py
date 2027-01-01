@@ -44,16 +44,37 @@ EXCLUDED = {
 
 
 def check_vendored_exclusions() -> int:
-    """Check both additions and removals for this consumer at the exact pin."""
+    """Run one sync attempt and compare exclusions using its verified manifest."""
+    if sys.flags.isolated:
+        # CI uses -I. Find the sibling checker after the standard library.
+        sys.path.append(str(ROOT / "scripts"))
     import check_vendored_sync as sync
+
+    manifest_bytes = None
+
+    def fetch(url: str) -> bytes:
+        nonlocal manifest_bytes
+        data = sync.fetch_url(url)
+        if url == manifest_url:
+            manifest_bytes = data
+        return data
 
     try:
         pin = sync.read_pin(ROOT)
-        manifest = sync.parse_manifest(
-            sync.fetch_url(sync.raw_url(pin, sync.CANONICAL_MANIFEST_PATH))
-        )
+        manifest_url = sync.raw_url(pin, sync.CANONICAL_MANIFEST_PATH)
+        checked, problems = sync.check_repository(ROOT, fetch=fetch)
+        if problems:
+            for problem in problems:
+                print(problem, file=sys.stderr)
+            return 1
+        if manifest_bytes is None:
+            raise sync.GovernanceError("Checker did not read the expected pinned manifest")
+        manifest = sync.parse_manifest(manifest_bytes)
         consumer = manifest.consumer_for("CultureBotAI/CultureMech")
         targets = {sync.expand_target(a, consumer) for a in manifest.artifacts_for(consumer)}
+    except sync.CanonicalFetchError as error:
+        print(f"FETCH ERROR: {error}", file=sys.stderr)
+        return 1
     except sync.GovernanceError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -66,7 +87,9 @@ def check_vendored_exclusions() -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"Verified {len(expected)} Python exclusions against {pin}.")
+    print(
+        f"Verified {checked} governed artifacts and {len(expected)} Python exclusions against {pin}."
+    )
     return 0
 
 
@@ -119,7 +142,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--check-vendored",
         action="store_true",
-        help="Check exclusions against the pinned CLAW manifest only",
+        help="Verify governed files and Python exclusions against the same pinned CLAW manifest",
     )
     args = parser.parse_args(argv)
     if args.check_vendored:
