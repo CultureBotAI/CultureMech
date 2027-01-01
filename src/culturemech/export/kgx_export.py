@@ -59,6 +59,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from culturemech import recipe_ingredients
 from culturemech.ingredients.mim_label_index import GroundingDecision, resolve_ingredient
 
@@ -182,9 +184,8 @@ def transform(
         if edge:
             yield edge
 
-        # NEW: Edge Type 3: Solution → Ingredient (has_part). Only for a node we
-        # mint here: a solution record exports its own composition (#442), and
-        # the nested references that resolve to one carry none anyway (#441).
+        # Shared records export their own composition. Only inline nodes and
+        # copy-specific additions need ingredient edges here.
         if not minted:
             continue
         for ingredient in solution.get("composition", []):
@@ -1290,25 +1291,27 @@ def _solution_record_index() -> dict[str, str]:
     return _index_records_under(root) if root else {}
 
 
-@lru_cache(maxsize=4)
 def _index_records_under(root: str) -> dict[str, str]:
-    """Build the index for one directory. Cached per directory, not per process:
-    the first cut cached the result of the first call regardless of which
-    directory the environment named, so a second run in the same process with a
-    different records directory reused a stale index (#448 review).
+    """Return upstream solution IDs mapped to local record IDs for one scan."""
+    return _record_index(root)[0]
 
-    `term.id` sits within the first four lines of all 4,784 solution records and
-    `id:` is line one, so a regex over the file text is enough; a second YAML
-    parse of the corpus would double the export's cost for nothing.
-    """
-    index: dict[str, str] = {}
+
+@lru_cache(maxsize=4)
+def _record_index(root: str) -> tuple[dict[str, str], dict[str, Path]]:
+    """Index paths too, so only referenced records with inline copies need parsing."""
+    terms = {}
+    paths = {}
     for path in Path(root).glob("*/*.yaml"):
-        head = path.read_text(errors="replace")[:600]
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            head = stream.read(600)
         record = _RECORD_ID_LINE.match(head)
+        if not record:
+            continue
+        paths[record[1]] = path
         term = _SOLUTION_TERM_LINES.search(head)
-        if record and term and term.group(1).startswith(_SOLUTION_TERM_PREFIXES):
-            index[term.group(1)] = record.group(1)
-    return index
+        if term and term[1].startswith(_SOLUTION_TERM_PREFIXES):
+            terms[term[1]] = record[1]
+    return terms, paths
 
 
 def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset()) -> str:
@@ -1370,9 +1373,9 @@ def nested_solution_target(
     """The node a medium's nested solution points at, and whether we mint it.
 
     In order:
-    1. `culturemech_term.id` naming a record: that record (15 today).
-    2. `term.id` matching a standalone solution record: that record (1,228 today,
-       none of which carries a composition of its own, so nothing is lost).
+    1. A local record named by `culturemech_term.id`.
+    2. A standalone solution record matched by `term.id`. The walk also projects
+       any additions specific to the inline copy, without changing this target.
     3. Otherwise a minted `CultureMech:solution_{name}_{fingerprint}` node.
 
     Until #441 every nested solution was `CultureMech:solution_{name}`, and
@@ -1393,14 +1396,89 @@ def nested_solution_target(
     return f"{_create_solution_id(str(name))}_{_solution_fingerprint(solution, ancestors)}", True
 
 
-def _walk_solutions(record: dict, parent_id: str) -> Iterator[tuple[str, dict, str, bool]]:
-    """Visit inline stock subgraphs, stopping at independently exported references."""
-    for solution in record.get("solutions") or []:
-        target, minted = nested_solution_target(solution)
-        if target:
-            yield parent_id, solution, target, minted
+@lru_cache(maxsize=1024)
+def _record_parts(root: str, target: str):
+    """Keys and child references already reachable through a standalone record."""
+    path = _record_index(root)[1].get(target)
+    if not path:
+        return None
+    doc = yaml.safe_load(path.read_bytes())
+    keys = set()
+    links = set()
+
+    def visit(owner):
+        for row in recipe_ingredients.ingredient_rows(owner):
+            keys.update(recipe_ingredients.component_keys(row))
+        for child in owner.get("solutions") or []:
+            link, minted = nested_solution_target(child)
             if minted:
-                yield from _walk_solutions(solution, target)
+                visit(child)
+            elif link:
+                links.add(link)
+
+    visit(doc)
+    return keys, links
+
+
+def _project_stocks(owner, covered=None, ancestors=frozenset()):
+    """Keep existing reference edges. Give only the copy's additions a local node.
+
+    Project children before fingerprinting their parents so copies that add different
+    contents cannot merge into the same inline stock. Never modify the shared record.
+    """
+    if id(owner) in ancestors:
+        raise ValueError("Cyclic inline solution composition")
+    ancestors = ancestors | {id(owner)}
+    for stock in owner.get("solutions") or []:
+        target, minted = nested_solution_target(stock)
+        if not target:
+            continue
+        parts = covered
+        if not minted:
+            if not covered or target not in covered[1]:
+                yield stock
+            root = os.environ.get(RECORDS_DIR_ENV)
+            if not root or not (stock.get("composition") or stock.get("solutions")):
+                continue
+            parts = _record_parts(root, target)
+            if parts is None:
+                continue
+
+        children = list(_project_stocks(stock, parts, ancestors))
+        rows = stock.get("composition") or []
+        if parts is not None:
+            rows = [
+                row
+                for row in rows
+                if not recipe_ingredients.is_composition_marker(row)
+                and parts[0].isdisjoint(recipe_ingredients.component_keys(row))
+            ]
+            if not rows and not children:
+                continue
+        # A reference already carries its dose. Do not attach that dose twice.
+        local = stock
+        if not minted:
+            # Keep the source names visible even when no ingredient ID can be exported.
+            label = f"Inline additions to {target}"
+            names = sorted(row["preferred_term"] for row in rows if row.get("preferred_term"))
+            if names:
+                label += ": " + ", ".join(names)
+            local = {"preferred_term": label}
+        yield {**local, "composition": rows, "solutions": children}
+
+
+def _walk_solutions(record: dict, parent_id: str) -> Iterator[tuple[str, dict, str, bool]]:
+    """Traverse the same projected stock tree for nodes and edges."""
+
+    def walk(stocks, parent):
+        for stock in stocks:
+            target, minted = nested_solution_target(stock)
+            if target:
+                yield parent, stock, target, minted
+                if minted:
+                    yield from walk(stock["solutions"], target)
+
+    yield from walk(_project_stocks(record), parent_id)
 
 
 def _create_solution_id(solution_name: str) -> str:
@@ -1541,8 +1619,6 @@ if KOZA_AVAILABLE:
 if __name__ == "__main__":
     import json
     import sys
-
-    import yaml
 
     if len(sys.argv) < 2:
         print("Usage: python kgx_export.py <recipe.yaml>")

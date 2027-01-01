@@ -150,3 +150,57 @@ def test_inline_cycles_are_rejected_explicitly(operation):
             list(kgx.nodes(record(outer)))
         else:
             list(kgx.transform(record(outer)))
+
+
+def test_referenced_copy_keeps_local_rows_and_child_off_the_shared_record(tmp_path, monkeypatch):
+    records = tmp_path / "example"
+    records.mkdir()
+    (records / "shared.yaml").write_text(
+        "id: CultureMech:900003\npreferred_term: Shared\nterm:\n  id: mediadive.solution:3\n"
+        "composition:\n- preferred_term: Covered\n  term:\n    id: CHEBI:63005\n"
+    )
+    (records / "child.yaml").write_text(
+        "id: CultureMech:900004\npreferred_term: Child\nterm:\n  id: mediadive.solution:4\n"
+        "composition:\n- preferred_term: Common\n"
+    )
+    monkeypatch.setenv(kgx.RECORDS_DIR_ENV, str(tmp_path))
+    parent = {
+        "preferred_term": "Shared",
+        "culturemech_term": {"id": "CultureMech:900003"},
+        "composition": [
+            {"preferred_term": "Alias", "term": {"id": "CHEBI:63005"}},
+            {"preferred_term": "Only here", "term": {"id": "CHEBI:32312"}},
+        ],
+        "solutions": [
+            {
+                "preferred_term": "Child",
+                "term": {"id": "mediadive.solution:4"},
+                "composition": [
+                    {"preferred_term": "common"},
+                    {"preferred_term": "Child addition", "term": {"id": "CHEBI:16494"}},
+                    {"preferred_term": "Unresolved source label 608"},
+                ],
+            }
+        ],
+    }
+    doc = record(parent)
+    original = deepcopy(doc)
+    parts = {
+        (e["subject"], e["object"]) for e in kgx.transform(doc) if e["predicate"] == kgx.HAS_PART
+    }
+    reachable = {doc["id"]}
+    for _ in range(len(parts)):
+        reachable |= {b for a, b in parts if a in reachable}
+    assert {"CultureMech:900003", "CultureMech:900004", "CHEBI:32312", "CHEBI:16494"} <= reachable
+    assert "CHEBI:63005" not in reachable
+    assert not any(a in {"CultureMech:900003", "CultureMech:900004"} for a, _ in parts)
+    assert {a for a, _ in parts} <= {n["id"] for n in kgx.nodes(doc)}
+    assert any("Unresolved source label 608" in n["name"] for n in kgx.nodes(doc))
+    assert not any("Unresolved source label 608" in obj for _, obj in parts)
+    assert doc == original
+
+    # Another medium that cites the same record must not inherit either addition.
+    clean = record({**parent, "composition": parent["composition"][:1], "solutions": []})
+    assert [
+        (e["subject"], e["object"]) for e in kgx.transform(clean) if e["predicate"] == kgx.HAS_PART
+    ] == [(clean["id"], "CultureMech:900003")]
