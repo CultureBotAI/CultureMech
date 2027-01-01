@@ -2,8 +2,10 @@
 
 import hashlib
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
+import yaml
 
 from culturemech.export import kgx_export as kgx
 
@@ -150,3 +152,42 @@ def test_inline_cycles_are_rejected_explicitly(operation):
             list(kgx.nodes(record(outer)))
         else:
             list(kgx.transform(record(outer)))
+
+
+JCM1503 = (
+    Path(__file__).resolve().parents[1]
+    / "data/normalized_yaml/bacterial"
+    / "JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml"
+)
+
+
+def test_jcm1503_withholds_only_the_reviewed_occurrence():
+    recipe = yaml.safe_load(JCM1503.read_text())
+    stock = recipe["solutions"][1]
+    target, _ = kgx.nested_solution_target(stock)
+    held, adjacent = (target, "CHEBI:86360"), (target, "CHEBI:33118")
+
+    def endpoints(doc):
+        return {(edge["subject"], edge["object"]) for edge in kgx.transform(doc)}
+
+    assert held not in endpoints(recipe)
+    assert adjacent in endpoints(recipe)
+    assert held in endpoints({**recipe, "id": "CultureMech:900001"})
+
+    # An unrelated occurrence of the very same descriptor is still eligible.
+    recipe["ingredients"].append(deepcopy(stock["composition"][0]))
+    assert (recipe["id"], held[1]) in endpoints(recipe)
+
+
+@pytest.mark.parametrize("change", ["move", "edit", "remove"])
+def test_jcm1503_source_drift_stops_before_the_first_edge(change):
+    recipe = yaml.safe_load(JCM1503.read_text())
+    rows = recipe["solutions"][1]["composition"]
+    if change == "move":
+        rows[0], rows[1] = rows[1], rows[0]
+    elif change == "edit":
+        rows[0]["preferred_term"] = "changed"
+    else:
+        recipe["solutions"].pop(1)
+    with pytest.raises(ValueError, match="JCM1503"):
+        next(kgx.transform(recipe))

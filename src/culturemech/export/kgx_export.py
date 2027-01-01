@@ -60,6 +60,7 @@ from pathlib import Path
 from typing import Any
 
 from culturemech.ingredients.mim_label_index import GroundingDecision, resolve_ingredient
+from culturemech.ingredients.source_conflicts import JCM1503_HOLD, jcm1503_hold_matches
 
 try:
     import koza
@@ -168,6 +169,11 @@ def transform(
     10. Variant → variant_of → Base Medium (legacy)
     """
     medium_id = record_node_id(record)
+    held_stock = None
+    if medium_id == JCM1503_HOLD[0]:
+        if not jcm1503_hold_matches(record):
+            raise ValueError("JCM1503 held ingredient changed or moved; review MIM #1241")
+        held_stock = record["solutions"][1]
 
     # NEW: Edge Type 1: Organism → Medium (grows_in_medium)
     for organism in record.get("target_organisms", []):
@@ -186,7 +192,10 @@ def transform(
         # the nested references that resolve to one carry none anyway (#441).
         if not minted:
             continue
-        for ingredient in solution.get("composition", []):
+        for index, ingredient in enumerate(solution.get("composition", [])):
+            # Withhold this occurrence only. Another recipe can support the same edge.
+            if solution is held_stock and index == JCM1503_HOLD[2]:
+                continue
             edge = solution_to_ingredient_edge(
                 target, ingredient, ingredient_resolver=ingredient_resolver
             )
