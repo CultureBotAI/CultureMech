@@ -59,9 +59,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from culturemech import recipe_ingredients
 from culturemech.ingredients.mim_label_index import GroundingDecision, resolve_ingredient
 from culturemech.ingredients.source_conflicts import JCM1503_HOLD, jcm1503_hold_matches
+from culturemech.utils.volume_units import unsupported_volume_fraction
 
 try:
     import koza
@@ -188,14 +191,18 @@ def transform(
         if edge:
             yield edge
 
-        # NEW: Edge Type 3: Solution → Ingredient (has_part). Only for a node we
-        # mint here: a solution record exports its own composition (#442), and
-        # the nested references that resolve to one carry none anyway (#441).
+        # Shared records export their own composition. Only inline nodes and
+        # copy-specific additions need ingredient edges here.
         if not minted:
             continue
         for index, ingredient in enumerate(solution.get("composition", [])):
             # Withhold this occurrence only. Another recipe can support the same edge.
-            if solution is held_stock and index == JCM1503_HOLD[2]:
+            if (
+                held_stock is not None
+                and solution["_source_stock"] is held_stock
+                and index == JCM1503_HOLD[2]
+                and ingredient is held_stock["composition"][JCM1503_HOLD[2]]
+            ):
                 continue
             edge = solution_to_ingredient_edge(
                 target, ingredient, ingredient_resolver=ingredient_resolver
@@ -687,7 +694,9 @@ def medium_to_ingredient_edge(
     if not chem_id:
         return None
 
-    qualifiers, value, unit = _quantity(ingredient.get("concentration"))
+    qualifiers, value, unit = _quantity(
+        ingredient.get("concentration"), medium_id, ingredient.get("term")
+    )
 
     # Combine role tokens across the three facet slots (facet vocabulary
     # replaced the retired flat `role: IngredientRoleEnum` slot). Preserves
@@ -1299,25 +1308,27 @@ def _solution_record_index() -> dict[str, str]:
     return _index_records_under(root) if root else {}
 
 
-@lru_cache(maxsize=4)
 def _index_records_under(root: str) -> dict[str, str]:
-    """Build the index for one directory. Cached per directory, not per process:
-    the first cut cached the result of the first call regardless of which
-    directory the environment named, so a second run in the same process with a
-    different records directory reused a stale index (#448 review).
+    """Return upstream solution IDs mapped to local record IDs for one scan."""
+    return _record_index(root)[0]
 
-    `term.id` sits within the first four lines of all 4,784 solution records and
-    `id:` is line one, so a regex over the file text is enough; a second YAML
-    parse of the corpus would double the export's cost for nothing.
-    """
-    index: dict[str, str] = {}
+
+@lru_cache(maxsize=4)
+def _record_index(root: str) -> tuple[dict[str, str], dict[str, Path]]:
+    """Index paths too, so only referenced records with inline copies need parsing."""
+    terms = {}
+    paths = {}
     for path in Path(root).glob("*/*.yaml"):
-        head = path.read_text(errors="replace")[:600]
+        with path.open(encoding="utf-8", errors="replace") as stream:
+            head = stream.read(600)
         record = _RECORD_ID_LINE.match(head)
+        if not record:
+            continue
+        paths[record[1]] = path
         term = _SOLUTION_TERM_LINES.search(head)
-        if record and term and term.group(1).startswith(_SOLUTION_TERM_PREFIXES):
-            index[term.group(1)] = record.group(1)
-    return index
+        if term and term[1].startswith(_SOLUTION_TERM_PREFIXES):
+            terms[term[1]] = record[1]
+    return terms, paths
 
 
 def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset()) -> str:
@@ -1338,6 +1349,8 @@ def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset(
         if not isinstance(row, dict):
             continue
         quantity = row.get("concentration") or {}
+        if unsupported_volume_fraction(quantity):
+            quantity = {}
         identity = (
             str(
                 (row.get("term") or {}).get("id")
@@ -1357,6 +1370,8 @@ def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset(
         target, _minted = nested_solution_target(child, ancestors=ancestors)
         if target:
             dose = child.get("concentration") or {}
+            if unsupported_volume_fraction(dose):
+                dose = {}
             children.append(
                 (
                     target,
@@ -1384,9 +1399,9 @@ def nested_solution_target(
     """The node a medium's nested solution points at, and whether we mint it.
 
     In order:
-    1. `culturemech_term.id` naming a record: that record (15 today).
-    2. `term.id` matching a standalone solution record: that record (1,228 today,
-       none of which carries a composition of its own, so nothing is lost).
+    1. A local record named by `culturemech_term.id`.
+    2. A standalone solution record matched by `term.id`. The walk also projects
+       any additions specific to the inline copy, without changing this target.
     3. Otherwise a minted `CultureMech:solution_{name}_{fingerprint}` node.
 
     Until #441 every nested solution was `CultureMech:solution_{name}`, and
@@ -1409,14 +1424,86 @@ def nested_solution_target(
     return f"{_create_solution_id(name)}_{_solution_fingerprint(solution, ancestors)}", True
 
 
+@lru_cache(maxsize=1024)
+def _record_parts(root: str, target: str):
+    """Keys and child references already reachable through a standalone record."""
+    path = _record_index(root)[1].get(target)
+    if not path:
+        return None
+    doc = yaml.safe_load(path.read_bytes())
+    members = recipe_ingredients.StockMembers(recipe_ingredients.ingredient_rows(doc))
+
+    def reference(child):
+        link, minted = nested_solution_target(child)
+        return None if minted else link
+
+    members.index_children(doc, reference)
+    return members
+
+
+def _project_stocks(owner, covered=None, ancestors=frozenset()):
+    """Keep existing reference edges. Give only the copy's additions a local node.
+
+    Project children before fingerprinting their parents so copies that add different
+    contents cannot merge into the same inline stock. Never modify the shared record.
+    """
+    if id(owner) in ancestors:
+        raise ValueError("Cyclic inline solution composition")
+    ancestors = ancestors | {id(owner)}
+    for stock in owner.get("solutions") or []:
+        target, minted = nested_solution_target(stock)
+        if not target:
+            continue
+        parts = covered
+        if not minted:
+            if not covered or target not in covered.links:
+                yield stock
+            root = os.environ.get(RECORDS_DIR_ENV)
+            if not root or not (stock.get("composition") or stock.get("solutions")):
+                continue
+            parts = _record_parts(root, target)
+            if parts is None:
+                continue
+
+        children = list(_project_stocks(stock, parts, ancestors))
+        rows = stock.get("composition") or []
+        if not minted and parts.omits_direct_member(rows):
+            # This copy substitutes components. Keep the reference and its children;
+            # its differing source rows are flagged in the occurrence table.
+            rows = []
+        elif parts is not None:
+            rows = [
+                row
+                for row in rows
+                if not recipe_ingredients.is_composition_marker(row) and not parts.covers(row)
+            ]
+        if parts is not None and not rows and not children:
+            continue
+        # A reference already carries its dose. Do not attach that dose twice.
+        local = stock
+        if not minted:
+            # Keep the source names visible even when no ingredient ID can be exported.
+            label = f"Inline additions to {target}"
+            names = sorted(row["preferred_term"] for row in rows if row.get("preferred_term"))
+            if names:
+                label += ": " + ", ".join(names)
+            local = {"preferred_term": label}
+        # The export hold is bound to a source occurrence, even when a stock is projected.
+        yield {**local, "composition": rows, "solutions": children, "_source_stock": stock}
+
+
 def _walk_solutions(record: dict, parent_id: str) -> Iterator[tuple[str, dict, str, bool]]:
-    """Visit inline stock subgraphs, stopping at independently exported references."""
-    for solution in record.get("solutions") or []:
-        target, minted = nested_solution_target(solution)
-        if target:
-            yield parent_id, solution, target, minted
-            if minted:
-                yield from _walk_solutions(solution, target)
+    """Traverse the same projected stock tree for nodes and edges."""
+
+    def walk(stocks, parent):
+        for stock in stocks:
+            target, minted = nested_solution_target(stock)
+            if target:
+                yield parent, stock, target, minted
+                if minted:
+                    yield from walk(stock["solutions"], target)
+
+    yield from walk(_project_stocks(record), parent_id)
 
 
 def _create_solution_id(solution_name: str) -> str:
@@ -1425,7 +1512,9 @@ def _create_solution_id(solution_name: str) -> str:
     return f"{PREFIX}:solution_{sanitized}"
 
 
-def _quantity(concentration: Any) -> tuple[list[dict], str | None, str | None]:
+def _quantity(
+    concentration: Any, stock_id=None, term=None
+) -> tuple[list[dict], str | None, str | None]:
     """The concentration of one row as (qualifiers, value, unit).
 
     `value` and `unit` are the typed columns kg-microbe reads from the MediaDive
@@ -1445,6 +1534,8 @@ def _quantity(concentration: Any) -> tuple[list[dict], str | None, str | None]:
         qualifier["qualifier_value"] += f" ({basis})"
         # The arithmetic pair cannot carry a carrier/preparation-stage basis.
         # Preserve the qualified dose as text, never as a bare final concentration.
+        return [qualifier], None, None
+    if unsupported_volume_fraction(concentration, stock_id, term):
         return [qualifier], None, None
     # The typed pair is for arithmetic, so it carries only a value that parses as
     # a number: 3,598 corpus rows say `variable`, `-`, or prose such as
@@ -1557,8 +1648,6 @@ if KOZA_AVAILABLE:
 if __name__ == "__main__":
     import json
     import sys
-
-    import yaml
 
     if len(sys.argv) < 2:
         print("Usage: python kgx_export.py <recipe.yaml>")

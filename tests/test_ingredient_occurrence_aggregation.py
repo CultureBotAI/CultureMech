@@ -300,12 +300,12 @@ def test_shape_selects_the_root_field_and_inline_stocks_add_their_composition(
                 {
                     "preferred_term": "Shared stock",
                     "term": {"id": "mediadive.solution:3"},
-                    "composition": [{"preferred_term": "REFERENCE MUST NOT EXPAND"}],
+                    "composition": [{"preferred_term": "Nicotinic acid"}],
                 },
                 {
                     "preferred_term": "Local reference",
                     "culturemech_term": {"id": "CultureMech:000002"},
-                    "composition": [{"preferred_term": "LOCAL REFERENCE MUST NOT EXPAND"}],
+                    "composition": [{"preferred_term": "Biotin"}],
                 },
             ],
         },
@@ -525,8 +525,8 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
 
     A ``culturemech_term`` may name a medium as well as a solution record.  A
     local link naming no scanned record falls back to the ``term.id``; with
-    neither, the stock is inline.  Nothing below a reference is expanded,
-    including inline stocks nested in its copy.
+    neither, the stock is inline. Keep new components below the reference
+    without repeating the components already on the referenced record.
     """
 
     corpus = tmp_path / "corpus"
@@ -562,13 +562,13 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
                 {
                     "preferred_term": "Base medium",
                     "culturemech_term": {"id": "CultureMech:000008"},
-                    "composition": [{"preferred_term": "LINK TO A MEDIUM MUST NOT EXPAND"}],
+                    "composition": [{"preferred_term": "PABA"}],
                 },
                 {
                     "preferred_term": "Shared stock",
                     "culturemech_term": {"id": "CultureMech:999999"},
                     "term": {"id": "mediadive.solution:7"},
-                    "composition": [{"preferred_term": "STALE LINK MUST FALL BACK"}],
+                    "composition": [{"preferred_term": "Biotin"}],
                 },
                 {
                     "preferred_term": "Stock with a stale link",
@@ -582,9 +582,7 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
                     "solutions": [
                         {
                             "preferred_term": "Inner stock",
-                            "composition": [
-                                {"preferred_term": "BELOW A REFERENCE MUST NOT EXPAND"}
-                            ],
+                            "composition": [{"preferred_term": "Only in child"}],
                         }
                     ],
                 },
@@ -601,6 +599,76 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
     ] == [
         ("ingredients", "EDTA"),
         ("solutions/2/composition", "Nicotinic acid"),
+        ("solutions/3/solutions/0/composition", "Only in child"),
+    ]
+
+
+def test_copies_emit_only_differences_from_the_nearest_reference(occurrence_module, tmp_path):
+    corpus = tmp_path / "corpus"
+    canonical = {"preferred_term": "Shared", "term": {"id": "mediadive.compound:9"}}
+    _write(
+        corpus,
+        "bacterial/z_shared.yaml",
+        {
+            "id": "CultureMech:000007",
+            "name": "Shared",
+            "physical_state": "LIQUID",
+            "ingredients": [canonical],
+            "solutions": [
+                {"preferred_term": "Local", "composition": [{"preferred_term": "Extra"}]}
+            ],
+        },
+    )
+    _write(
+        corpus,
+        "bacterial/z_child.yaml",
+        {
+            "id": "CultureMech:000008",
+            "preferred_term": "Child",
+            "term": {"id": "mediadive.solution:8"},
+            "composition": [{"preferred_term": "Already here"}],
+        },
+    )
+    _write(
+        corpus,
+        "bacterial/a_medium.yaml",
+        {
+            "id": "CultureMech:000001",
+            "name": "Parent",
+            "physical_state": "LIQUID",
+            "ingredients": [],
+            "solutions": [
+                {
+                    "preferred_term": "Shared",
+                    "culturemech_term": {"id": "CultureMech:000007"},
+                    "composition": [
+                        {**canonical, "preferred_term": "Alias"},
+                        {"preferred_term": "EXTRA"},
+                        {"preferred_term": "Only here"},
+                    ],
+                    "solutions": [
+                        {
+                            "preferred_term": "Child",
+                            "term": {"id": "mediadive.solution:8"},
+                            "composition": [
+                                {"preferred_term": "already   HERE"},
+                                {"preferred_term": "Extra"},
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+    scan = occurrence_module.scan_ingredient_occurrences(corpus)
+    assert not scan.errors
+    assert [
+        (row.component_field, row.component_index, row.preferred_term, row.concentration_scope)
+        for row in scan.occurrences
+        if row.recipe_id == "CultureMech:000001"
+    ] == [
+        ("solutions/0/composition", 2, "Only here", "inline_stock"),
+        ("solutions/0/solutions/0/composition", 1, "Extra", "inline_stock"),
     ]
 
 
@@ -1085,6 +1153,51 @@ def test_multi_output_replace_failure_rolls_back_and_preserves_modes(
     assert mapped_path.read_text(encoding="utf-8") == "old mapped\n"
     assert occurrences_path.stat().st_mode & 0o777 == 0o640
     assert mapped_path.stat().st_mode & 0o777 == 0o640
+
+
+@pytest.mark.parametrize(
+    "kind, label", [("mapped", "EDTA"), ("unmapped", "Synthetic unmapped ingredient 616")]
+)
+def test_closed_summary_accepts_withheld_and_ordinary_concentrations(
+    occurrence_module, tmp_path, kind, label
+):
+    _write(
+        tmp_path,
+        "stock.yaml",
+        {
+            "id": "CultureMech:000002",
+            "preferred_term": "Stock",
+            "term": {"id": "mediadive.solution:2"},
+            "composition": [
+                {"preferred_term": label, "concentration": {"value": value, "unit": "PERCENT_V_V"}}
+                for value in ("101", "100")
+            ],
+        },
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    output = getattr(occurrence_module, f"build_{kind}_output")(result.occurrences)
+    (ingredient,) = output[f"{kind}_ingredients"]
+    withheld, ordinary = ingredient["concentration_info"]
+    assert withheld == {
+        "scope": "stock",
+        "value": "",
+        "unit": "",
+        "notes": "",
+        "status": "withheld",
+        "source_locator": "stock.yaml#/composition/0/concentration",
+    }
+    assert ordinary == {"scope": "stock", "value": "100", "unit": "PERCENT_V_V", "notes": ""}
+    validator = Validator(
+        schema=str(REPO_ROOT / f"src/culturemech/schema/{kind}_ingredients_schema.yaml"),
+        validation_plugins=[JsonschemaValidationPlugin(closed=True)],
+    )
+    target = f"{kind.capitalize()}IngredientsCollection"
+    report = validator.validate(output, target_class=target)
+    assert not [issue for issue in report.results if issue.severity == Severity.ERROR]
+    withheld["status"] = "unverified"
+    report = validator.validate(output, target_class=target)
+    assert any(issue.severity == Severity.ERROR for issue in report.results)
 
 
 def test_summary_concentrations_deduplicate_only_within_scope(occurrence_module, tmp_path):

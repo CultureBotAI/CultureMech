@@ -238,3 +238,45 @@ def test_refreshing_published_taxa_rebuilds_existing_page(tmp_path, monkeypatch)
     snapshot.write_text("NCBITaxon:562\n")
     assert render_pages(source_files=[source], out_dir=pages, index_dir=pages) == 0
     assert "TaxonMech/pages/taxon.html?id=NCBITaxon%3A562" in detail.read_text()
+
+
+def test_merged_page_links_only_verified_source_observations_and_refreshes(tmp_path, monkeypatch):
+    source = tmp_path / "source.yaml"
+    merged = tmp_path / "merged.yaml"
+    merged.write_text(
+        "id: CultureMech:900001\nname: Merged\nmerged_from: [source, ambiguous, stale]\n"
+    )
+    source.write_text("id: CultureMech:900002\ntarget_organisms: [{preferred_term: Example}]\n")
+    stale = tmp_path / "stale.yaml"
+    stale.write_text("id: CultureMech:900099\ntarget_organisms: [{preferred_term: Other}]\n")
+    monkeypatch.setattr(
+        renderer,
+        "normalized_source_index",
+        lambda: {
+            "source": "CultureMech:900002",
+            "stale": "CultureMech:900003",
+        },
+    )
+    monkeypatch.setattr(
+        renderer,
+        "normalized_records",
+        lambda root: {
+            "CultureMech:900002": str(source),
+            "CultureMech:900003": str(stale),
+        },
+    )
+    env = renderer.make_env()
+    args = env, merged, tmp_path, tmp_path, "same-build"
+    status, doc, slug = renderer.render_one(*args)
+    assert status == "rendered" and "target_organisms" not in doc
+    page = tmp_path / f"{slug}.html"
+    html = page.read_text()
+    assert "900002.html#target-organisms" in html
+    assert "900003.html#target-organisms" not in html
+    assert "No target organisms are recorded." not in html
+    assert "Source records" in html
+    assert renderer.render_one(*args)[0] == "skipped"
+    source.write_text("id: CultureMech:900002\n")
+    assert renderer.render_one(*args)[0] == "rendered"
+    assert "900002.html#target-organisms" not in page.read_text()
+    assert "No target organisms are recorded." in page.read_text()

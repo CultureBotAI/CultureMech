@@ -3,8 +3,8 @@
 The source corpus has two root record contracts.  MediaRecipe-shaped records
 own ``ingredients``; SolutionRecipe-shaped records own ``composition``.  This
 module selects exactly one of those fields, adds the ``composition`` of every
-inline stock nested in the record's ``solutions[]`` (#604; a reference to a
-standalone solution record in the same scan is not expanded, #312), records
+inline stock nested in the record's ``solutions[]`` (#604), suppresses only
+components already carried by their referenced record (#312, #609), records
 every direct descriptor with stable coordinates, and resolves its identity
 through the pinned MediaIngredientMech label index introduced by #260.
 
@@ -27,7 +27,7 @@ import os
 import stat
 import tempfile
 from collections import Counter, defaultdict
-from collections.abc import Callable, Container, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, TextIO, cast
@@ -44,6 +44,7 @@ from culturemech.ingredients.mim_label_index import (
     resolve_ingredient,
 )
 from culturemech.ingredients.source_conflicts import JCM1503_HOLD, jcm1503_hold_matches
+from culturemech.utils.volume_units import unsupported_volume_fraction
 from culturemech.validation.variant_ingredients import variant_ingredient_validation_results
 
 VARIANT_CONTEXT_FIELDS = (
@@ -185,6 +186,7 @@ class IngredientOccurrence:
     source_text: str = ""
     evidence_json: str = ""
     change_json: str = ""
+    concentration_withheld: bool = False  # Reader status; the TSV keeps the source descriptor.
 
     @property
     def key(self) -> tuple[str, str, int]:
@@ -401,7 +403,13 @@ def _occurrence_from_descriptor(
     label = label_value if isinstance(label_value, str) else ""
     decision = resolver(descriptor)
     concentration = descriptor.get("concentration")
-    if not isinstance(concentration, Mapping):
+    # The full source quantity remains in ingredient_json.
+    withheld = isinstance(concentration, Mapping) and unsupported_volume_fraction(
+        concentration,
+        recipe_id if component_field == "composition" else None,
+        descriptor.get("term"),
+    )
+    if not isinstance(concentration, Mapping) or withheld:
         concentration = {}
     coordinate = (recipe_id, component_field, component_index)
     if coordinate == JCM1503_HOLD:
@@ -447,6 +455,7 @@ def _occurrence_from_descriptor(
         concentration_unit=_cell(concentration.get("unit")),
         ingredient_json=_cell(dict(descriptor)),
         concentration_scope=concentration_scope,
+        concentration_withheld=withheld,
     )
 
 
@@ -458,57 +467,26 @@ def _field_order(component_field: str) -> tuple[tuple[int, int | str], ...]:
     )
 
 
-def _references_scanned_record(
-    solution: Mapping[str, Any],
-    scanned_records: Container[str],
-    solution_records: Container[str],
-) -> bool:
-    """Whether an inline solution names a record that is part of the same scan.
-
-    Same precedence as ``kgx_export.nested_solution_target``: a
-    ``culturemech_term`` naming a record, then a ``term.id`` that a standalone
-    solution record carries. A ``culturemech_term`` naming no record in the scan
-    falls back to the ``term.id``, so a stale local link cannot count a scanned
-    stock's components a second time.
-    """
-    local = solution.get("culturemech_term")
-    if isinstance(local, Mapping) and str(local.get("id", "")) in scanned_records:
-        return True
-    term = solution.get("term")
-    term_id = term.get("id") if isinstance(term, Mapping) else None
-    return isinstance(term_id, str) and term_id in solution_records
-
-
 def _inline_solution_compositions(
     owner: Mapping[str, Any],
-    is_reference: Callable[[Mapping[str, Any]], bool],
+    reference: Callable[[Mapping[str, Any]], str | None],
     prefix: str = "",
-) -> list[tuple[str, Any]]:
-    """``(component_field, composition)`` for every inline stock nested in ``owner``.
-
-    A recipe's ``solutions[]`` may hold stocks that exist nowhere else; #577 moved
-    2,175 ingredients of 360 media into them, and until #604 none of those reached
-    the occurrence table. They belong to this recipe alone, so their components
-    are direct occurrences of it, kept apart from root ingredients by a
-    path-shaped ``component_field`` such as ``solutions/0/composition``.
-
-    Walking stops at a reference to a record in the same scan, which contributes
-    its own components there: expanding the reference would count them once per
-    medium (#312). Content an inline copy carries beyond its referenced record is
-    not counted; #607 and #609 track those copies. An inline stock with an empty
-    ``preferred_term`` still contributes its components, as it does in KGX.
-    """
-    found: list[tuple[str, Any]] = []
+    nearest: str | None = None,
+) -> list[tuple[str, Any, str | None, bool]]:
+    """Retain the source coordinate and nearest scanned reference at every depth."""
+    found = []
     solutions = owner.get("solutions")
     if not isinstance(solutions, list):
         return found
     for index, solution in enumerate(solutions):
-        if not isinstance(solution, Mapping) or is_reference(solution):
+        if not isinstance(solution, Mapping):
             continue
         path = f"{prefix}solutions/{index}"
+        direct = reference(solution)
+        target = direct or nearest
         if "composition" in solution:
-            found.append((f"{path}/composition", solution.get("composition")))
-        found.extend(_inline_solution_compositions(solution, is_reference, f"{path}/"))
+            found.append((f"{path}/composition", solution["composition"], target, bool(direct)))
+        found.extend(_inline_solution_compositions(solution, reference, f"{path}/", target))
     return found
 
 
@@ -525,8 +503,8 @@ def scan_ingredient_occurrences(
 
     Root components are collected while the files are read. Inline stocks are
     collected afterwards, once the scan knows every record it covers: a nested
-    reference is skipped only when its record is one of them, wherever the
-    referenced file sits below the input directory.
+    reference may have extra components, even under another reference. Compare
+    with the nearest scanned record before emitting each extra source row.
     """
 
     root = Path(input_dir)
@@ -551,12 +529,17 @@ def scan_ingredient_occurrences(
     # Every record whose components this scan collects, and the standalone
     # solution ``term.id`` values among them: built from the parsed records
     # themselves, not from a second index of the files.
-    scanned_records: set[str] = set()
-    solution_records: set[str] = set()
+    scanned_records: dict[str, recipe_ingredients.StockMembers] = {}
+    solution_records: dict[str, str] = {}
     pending: list[tuple[dict[str, str], Mapping[str, Any]]] = []
 
     def emit(
-        context: Mapping[str, str], component_field: str, components: Sequence[Any], scope: str
+        context: Mapping[str, str],
+        component_field: str,
+        components: Sequence[Any],
+        scope: str,
+        covered: recipe_ingredients.StockMembers | None = None,
+        conflict_with: str | None = None,
     ) -> None:
         source_path = context["source_path"]
         for index, descriptor in enumerate(components):
@@ -572,6 +555,8 @@ def scan_ingredient_occurrences(
                         path=descriptor_path,
                     )
                 )
+                continue
+            if covered and covered.covers(descriptor):
                 continue
             try:
                 occurrence = _occurrence_from_descriptor(
@@ -593,6 +578,13 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
+            if conflict_with:
+                occurrence = replace(
+                    occurrence,
+                    resolution_source=ResolutionSource.SOURCE_CONFLICT.value,
+                    resolved_identifier="",
+                    grounding_reason=f"Stock membership conflict: this copy omits a direct member of {conflict_with}",
+                )
             previous_path = seen_keys.get(occurrence.key)
             if previous_path is not None:
                 errors.append(
@@ -858,17 +850,23 @@ def scan_ingredient_occurrences(
         )
         emit_variant_changes(context, instance)
         emit_variant_mentions(context, instance)
-        scanned_records.add(recipe_id)
+        scanned_records[recipe_id] = recipe_ingredients.StockMembers(components)
         if record_class == "SolutionRecipe":
-            solution_records.add(instance["term"]["id"])
+            solution_records[instance["term"]["id"]] = recipe_id
         if instance.get("solutions"):
             pending.append((context, instance))
 
-    def is_reference(solution: Mapping[str, Any]) -> bool:
-        return _references_scanned_record(solution, scanned_records, solution_records)
+    def reference(solution: Mapping[str, Any]) -> str | None:
+        local = (solution.get("culturemech_term") or {}).get("id")
+        if local in scanned_records:
+            return local
+        return solution_records.get((solution.get("term") or {}).get("id"))
 
     for context, owner in pending:
-        for nested_field, nested in _inline_solution_compositions(owner, is_reference):
+        scanned_records[context["recipe_id"]].index_children(owner, reference)
+
+    for context, owner in pending:
+        for nested_field, nested, target, direct in _inline_solution_compositions(owner, reference):
             if not isinstance(nested, list):
                 errors.append(
                     _error(
@@ -879,7 +877,11 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
-            emit(context, nested_field, nested, "inline_stock")
+            covered = scanned_records.get(target) if target else None
+            conflict = (
+                target if direct and covered and covered.omits_direct_member(nested) else None
+            )
+            emit(context, nested_field, nested, "inline_stock", covered, conflict)
 
     occurrences.sort(key=lambda row: row.sort_key + (row.source_path,))
     variant_changes.sort(key=lambda row: row.sort_key + (row.descriptor_role, row.source_path))
@@ -1197,14 +1199,25 @@ def _ingredient(row: IngredientOccurrence) -> dict[str, Any]:
 
 
 def _concentration_rows(rows: Sequence[IngredientOccurrence]) -> list[dict[str, str]]:
-    unique: dict[tuple[str, str, str, str], dict[str, str]] = {}
+    unique: dict[tuple[str, ...], dict[str, str]] = {}
     for row in rows:
         ingredient = _ingredient(row)
         notes = _cell(ingredient.get("notes"))
-        if not row.concentration_value and not row.concentration_unit and not notes:
+        locator = ""
+        if row.concentration_withheld:
+            path = row.descriptor_path or f"/{row.component_field}/{row.component_index}"
+            locator = f"{row.source_path}#{path}/concentration"
+        elif not row.concentration_value and not row.concentration_unit and not notes:
             continue
-        key = row.concentration_value, row.concentration_unit, notes, row.concentration_scope
+        key = (
+            row.concentration_value,
+            row.concentration_unit,
+            notes,
+            row.concentration_scope,
+            locator,
+        )
         unique[key] = {
+            **({"status": "withheld", "source_locator": locator} if locator else {}),
             "scope": row.concentration_scope,
             "value": row.concentration_value,
             "unit": row.concentration_unit,

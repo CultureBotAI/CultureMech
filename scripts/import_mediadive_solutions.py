@@ -128,8 +128,12 @@ class MediaDiveSolutionImporter:
             ingredient["concentration"] = concentration(amount, unit, solution_volume_ml)
             self.stats["unit_conversions"][unit] += 1
 
-        # Add notes (condition)
+        # A source attribute can describe the material rather than a final fraction.
         notes_parts = []
+        if recipe_item.get("attribute"):
+            if recipe_item.get("amount") is not None and recipe_item.get("unit"):
+                notes_parts.append(f"Source amount: {recipe_item['amount']} {recipe_item['unit']}")
+            notes_parts.append(f"Source attribute: {recipe_item['attribute']}")
         if recipe_item.get("condition"):
             notes_parts.append(recipe_item["condition"])
         if recipe_item.get("optional") == 1:

@@ -1,5 +1,6 @@
 """Translate source amounts to CultureMech quantities, respecting their denominator."""
 
+from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal, Inexact, InvalidOperation, localcontext
 from html import unescape
 
@@ -18,6 +19,24 @@ _RATIOS = {
     "%v/v": "PERCENT_V_V",
     "%w/w": "PERCENT_W_W",
 }
+
+
+def unsupported_volume_fraction(quantity: Mapping, stock_id=None, term=None) -> bool:
+    """Withhold impossible percentages and the specific reviewed legacy assertion (#855)."""
+    if quantity.get("unit") != "PERCENT_V_V":
+        return False
+    try:
+        value = Decimal(str(quantity.get("value")))
+        # The saved review of MediaDive solution 1567, compound 717, rejects this
+        # legacy value even though it is below 100. Do not extrapolate to other rows.
+        return value > 100 or (
+            stock_id == "CultureMech:011026"
+            and isinstance(term, Mapping)
+            and term.get("id") == "mediadive.compound:717"
+            and value == Decimal("19.980019980019982")
+        )
+    except InvalidOperation:
+        return False
 
 
 def positive_batch_ml(value) -> Decimal | None:
