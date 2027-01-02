@@ -1,118 +1,162 @@
-"""An ingredient naming a hydrate must not be grounded to a different hydrate (#278).
+"""Regression checks for comparing recipe names with their own ChEBI terms (#278)."""
 
-Until #275, a wrong grounding was visible by accident: `term.label` held the ingredient
-string while `term.id` pointed elsewhere, so `Na2-EDTA x 2 H2O` sat next to a term that is
-actually *EDTA disodium salt (anhydrous)*. That mismatch is what surfaced the 413 rows
-#275 corrected, and what made #256/#257 findable at all.
+import sys
 
-#275 sets every label from the ontology, so every label now agrees with its id — including
-the wrong ones. The accidental detector is gone. This is its deliberate replacement, and
-it compares the thing that is still independent: the ingredient's own `preferred_term`
-against the grounded term's label.
-
-Hydration is the tractable case. `#278` tracks the two harder ones (salt-vs-ion, and
-element mismatch, which is what CHEBI:86463-for-magnesium was).
-"""
-
-from __future__ import annotations
-
-import re
-from collections import Counter
-from pathlib import Path
-
+import audit_grounding_consistency as audit
 import pytest
 import yaml
 
-REPO = Path(__file__).resolve().parent.parent
-ROOTS = [REPO / "data" / "normalized_yaml", REPO / "data" / "merge_yaml" / "merged"]
-
-WORD = {"mono": 1, "di": 2, "tri": 3, "tetra": 4, "penta": 5,
-        "hexa": 6, "hepta": 7, "octa": 8, "nona": 9, "deca": 10}
-
-# Names whose hydrate CHEBI has no term for. Each is a real mismatch that cannot be
-# fixed by regrounding, so it is allowlisted explicitly rather than silently tolerated —
-# an empty allowlist and a fuzzy matcher would hide the next real one.
-KNOWN_UNGROUNDABLE = {
-    "FeSO4 x 6 H2O", "FeSO4・6H2O", "FeSO4·6H2O", "FeSO4 x 5 H2O", "VOSO4 x 5 H2O",
-}
+from culturemech.ingredients.chebi_structures import Structure
 
 
-def waters(text: str) -> int | None:
-    """Waters of crystallisation stated in a string, or None if it says nothing."""
-    s = str(text or "")
-    if re.search(r"\banhydrous\b", s, re.I):
-        return 0
-    m = re.search(r"(\d+)\s*H2O", s, re.I)
-    if m:
-        return int(m.group(1))
-    m = re.search(r"\b(mono|di|tri|tetra|penta|hexa|hepta|octa|nona|deca)hydrate\b", s, re.I)
-    if m:
-        return WORD[m.group(1).lower()]
-    return None                      # includes a bare "hydrate": unspecified, not a claim
+@pytest.mark.parametrize(
+    "name,label,formula,charge,expected",
+    [
+        (
+            "Magnesium Sulfate Heptahydrate",
+            "potassium aluminium sulfate",
+            "Al.K.2O4S",
+            "0",
+            "element",
+        ),
+        ("MgSO4", "magnesium potassium sulfate", "K.Mg.O4S", "0", "element"),
+        ("magnesium sulfate", "potassium magnesium sulfate", "K.Mg.O4S", "0", "element"),
+        ("Na2HPO4 x 12 H2O", "disodium hydrogenphosphate", "HO4P.2Na", "0", "hydration"),
+        (
+            "EDTA disodium salt dihydrate",
+            "EDTA disodium salt (anhydrous)",
+            "C10H14N2Na2O8",
+            "0",
+            "hydration",
+        ),
+        ("KNO3", "nitrate", "NO3", "-1", "salt/ion"),
+        ("ammonium nitrate", "nitrate", "NO3", "-1", "salt/ion"),
+    ],
+)
+def test_known_contradictions(name, label, formula, charge, expected):
+    assert expected in audit.contradictions(name, Structure("CHEBI:1", label, formula, "", charge))
 
 
-PREFERRED = re.compile(r"^\s*-?\s*preferred_term:\s*(.+?)\s*$")
-LABEL = re.compile(r"^\s*label:\s*(.*)$")
+@pytest.mark.parametrize(
+    "name,label,formula,charge",
+    [
+        ("Na2HPO4・12H2O", "disodium hydrogenphosphate dodecahydrate", "12H2O.HO4P.2Na", "0"),
+        ("Na2HPO4 × 12 H2O", "disodium hydrogenphosphate dodecahydrate", "H25Na2O16P", "0"),
+        ("sodium phosphate hydrate", "disodium hydrogenphosphate", "HO4P.2Na", "0"),
+        ("VOSO4·xH2O", "vanadyl sulfate", "O4S.OV", "0"),
+        ("KNO3", "potassium nitrate", "K.NO3", "0"),
+        ("Fe x 6 H2O", "iron(2+) hexahydrate", "6H2O.Fe", "2"),
+        ("MnO4", "permanganate", "MnO4", "-1"),
+        ("nitrate", "nitrate", "NO3", "-1"),
+        ("Fe(III)", "iron(3+)", "Fe", "3"),
+        ("NaOAc", "sodium acetate", "C2H3O2.Na", "0"),
+        ("UPW", "water", "H2O", "0"),
+        ("MnSO4 x xH2O", "manganese(II) sulfate", "Mn.O4S", "0"),
+        (
+            "Al2(SO4)3K2SO4 x 24 H2O",
+            "potassium aluminium sulfate dodecahydrate",
+            "12H2O.Al.K.2O4S",
+            "0",
+        ),
+        ("Vitamin B12", "cobalamin", "C63H88CoN14O14P", "0"),
+    ],
+)
+def test_agreement_or_insufficient_information(name, label, formula, charge):
+    assert not audit.contradictions(name, Structure("CHEBI:1", label, formula, "", charge))
 
 
-def _unquote(s: str) -> str:
-    s = s.strip()
-    if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
-        return s[1:-1].replace("''", "'") if s[0] == "'" else s[1:-1]
-    return s
+def test_scan_groups_nested_stock_and_standalone_copies(tmp_path):
+    row = {"preferred_term": "Na2HPO4 x 12 H2O", "term": {"id": "CHEBI:34683"}}
+    case = ("Na2HPO4 x 12 H2O", "CHEBI:34683", "hydration")
+    path = tmp_path / "stock.yaml"
+    path.write_text(
+        yaml.safe_dump(
+            {"composition": [row], "solutions": [{"solutions": [{"composition": [row]}]}]}
+        )
+    )
+    assert audit.scan([tmp_path]) == {case}
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "ingredients": [
+                    {
+                        "preferred_term": row["preferred_term"],
+                        "mediaingredientmech_chebi_term": row["term"],
+                    }
+                ]
+            }
+        )
+    )
+    assert audit.scan([tmp_path]) == set()
 
 
-def _mismatches() -> Counter:
-    """Line-based, not yaml.safe_load: parsing both corpora costs over two minutes,
-    past this suite's budget, and the check needs only preferred_term and the label
-    that follows it. The scan runs in a few seconds."""
-    found: Counter = Counter()
-    for root in ROOTS:
-        if not root.is_dir():
-            continue
-        for path in root.rglob("*.yaml"):
-            text = path.read_text(errors="replace")
-            if "H2O" not in text and "hydrate" not in text:
-                continue
-            name = ""
-            for line in text.splitlines():
-                m = PREFERRED.match(line)
-                if m:
-                    name = _unquote(m.group(1))
-                    continue
-                ml = LABEL.match(line)
-                if not (ml and name) or name in KNOWN_UNGROUNDABLE:
-                    continue
-                label = _unquote(ml.group(1))
-                wn, wl = waters(name), waters(label)
-                if wn is not None and wl is not None and wn != wl:
-                    found[(name, label)] += 1
-    return found
+def test_cli_only_fails_on_unreviewed_cases(tmp_path, monkeypatch):
+    root = tmp_path / "data"
+    root.mkdir()
+    original = root / "first.yaml"
+    doc = {"ingredients": [{"preferred_term": "KNO3", "term": {"id": "CHEBI:17632"}}]}
+    original.write_text(yaml.safe_dump(doc))
+    baseline = tmp_path / "baseline.tsv"
+    output = tmp_path / "actual.tsv"
+    monkeypatch.setattr(audit, "BASELINE", baseline)
+    header = "name\tlinked_id\tkind\n"
+    baseline.write_text(header)
+    args = ["--check", "--yaml-dir", str(root), "--out", str(output)]
+    assert audit.main(args) == 1
+    assert output.read_text().splitlines() == [
+        header.rstrip(),
+        "KNO3\tCHEBI:17632\telement",
+        "KNO3\tCHEBI:17632\tsalt/ion",
+    ]
+    baseline.write_bytes(output.read_bytes())
+    assert audit.main(args) == 0
+    original.rename(root / "renamed.yaml")
+    (root / "regenerated.yaml").write_text(yaml.safe_dump({"composition": doc["ingredients"] * 2}))
+    assert audit.main(args) == 0
+    # Removing a reviewed kind reactivates just that case.
+    baseline.write_text(header + "KNO3\tCHEBI:17632\telement\n")
+    assert audit.main(args) == 1
+    assert audit.scan([root]) - audit.read_baseline() == {("KNO3", "CHEBI:17632", "salt/ion")}
+    baseline.write_bytes(output.read_bytes())
+    (root / "new.yaml").write_text(
+        yaml.safe_dump(
+            {"ingredients": [{"preferred_term": "Na2HPO4 x 12 H2O", "term": {"id": "CHEBI:34683"}}]}
+        )
+    )
+    assert audit.main(args) == 1
 
 
-@pytest.fixture(scope="module")
-def mismatches():
-    return _mismatches()
+def test_corpus_links_resolve_without_an_ontology_service(monkeypatch):
+    # This term is used by the corpus but absent from the website's original structure index.
+    monkeypatch.setitem(sys.modules, "oaklib", None)
+    terms = audit.chebi_terms({"CHEBI:39745"})
+    phosphate = terms["CHEBI:39745"]
+    assert (phosphate.label, phosphate.formula, phosphate.charge) == (
+        "dihydrogenphosphate",
+        "H2O4P",
+        "-1",
+    )
+    with pytest.raises(ValueError, match="CHEBI:99999999"):
+        audit.chebi_terms({"CHEBI:99999999"})
 
 
-def test_no_ingredient_names_a_hydrate_its_grounded_term_contradicts(mismatches):
-    assert not mismatches, (
-        f"{sum(mismatches.values())} ingredient row(s) name a hydration their grounded "
-        f"term contradicts — the class #275 fixed 413 of (#278):\n  "
-        + "\n  ".join(f"{n!r} -> {l!r} x{k}" for (n, l), k in mismatches.most_common(15)))
+def test_salt_can_have_the_same_elements_as_the_ion():
+    # Ammonium carbamate and carbamate both contain only C, H, N and O.
+    term = Structure("CHEBI:1", "carbamate", "CH2NO2", "", "-1")
+    assert audit.contradictions("ammonium carbamate", term) == ("salt/ion",)
 
 
-def test_the_detector_actually_detects():
-    """Anti-vacuous guard. A parser that silently stops matching would make the check
-    above pass forever — the failure mode of #277 and the #272 classifier bug."""
-    assert waters("Na2-EDTA x 2 H2O") == 2
-    assert waters("EDTA disodium salt (anhydrous)") == 0
-    assert waters("cobalt(2+) sulfate heptahydrate") == 7
-    assert waters("sodium molybdate dihydrate") == 2
-    assert waters("glucose") is None
-    assert waters("some hydrate") is None, "an unspecified hydrate is not a claim"
+def test_water_alone_is_not_a_salt_counterion():
+    term = Structure("CHEBI:1", "iron(2+)", "Fe", "", "2")
+    assert audit.contradictions("Fe x 6 H2O", term) == ("hydration",)
 
 
-def test_the_allowlist_is_still_needed_and_not_a_dumping_ground():
-    """If CHEBI gains these terms, the allowlist should shrink rather than rot."""
-    assert len(KNOWN_UNGROUNDABLE) <= 8, "allowlist growing — investigate before adding"
+def test_empty_corpus_cannot_pass(tmp_path):
+    with pytest.raises(ValueError, match="No recipe YAML"):
+        audit.scan([tmp_path])
+
+
+def test_current_recipe_groundings(corpus_yaml_loader):
+    findings = audit.scan(audit.ROOTS, cached_doc=corpus_yaml_loader)
+    new = findings - audit.read_baseline()
+    assert not new, f"New ingredient grounding contradictions: {sorted(new)[:15]}"
