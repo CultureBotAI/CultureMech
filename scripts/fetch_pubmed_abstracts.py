@@ -34,6 +34,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
+from recipe_yaml import YAML_LOADER
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = REPO_ROOT / "references_cache"
@@ -108,7 +109,7 @@ def citation_inventory(paths=None) -> dict:
     references = {}
     for path in sorted(paths):
         raw = path.read_bytes()
-        record = yaml.load(raw, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        record = yaml.load(raw, Loader=YAML_LOADER)
         if not isinstance(record, dict):
             raise ValueError(f"not a recipe mapping: {path}")
         relative = path.relative_to(REPO_ROOT).as_posix()

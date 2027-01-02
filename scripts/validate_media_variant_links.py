@@ -10,13 +10,13 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from recipe_yaml import YAML_LOADER
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 YAML_ROOT = REPO_ROOT / "data" / "normalized_yaml"
 REPORTS_DIR = REPO_ROOT / "reports"
 OUT_TSV = REPORTS_DIR / "media_variant_link_validation.tsv"
 OUT_MD = REPORTS_DIR / "media_variant_link_validation.md"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 @dataclass

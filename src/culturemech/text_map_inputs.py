@@ -26,6 +26,7 @@ import yaml
 from culturemech.export.kgx_export import is_solution_record
 from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.render_media_pages import slug_for
+from culturemech.yaml_reader import YAML_ERRORS, YAML_LOADER
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ADAPTER_VERSION = "culturemech-semantic-v2"
@@ -62,7 +63,7 @@ def add(lines: list[str], label: str, value: object) -> None:
 def _load(path: Path) -> dict:
     with path.open(encoding="utf-8") as stream:
         # Both possible loaders are safe and never construct Python objects.
-        record = yaml.load(stream, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        record = yaml.load(stream, Loader=YAML_LOADER)
     if not isinstance(record, dict):
         raise TypeError(f"record is not a YAML mapping: {path}")
     return record
@@ -277,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         result = export_inputs(args.root, args.output, records=args.record, limit=args.limit)
-    except (OSError, ValueError, TypeError, yaml.YAMLError) as error:
+    except (OSError, ValueError, TypeError, *YAML_ERRORS) as error:
         print(f"text-map inputs refused: {error}", file=sys.stderr)
         return 2
     print(json.dumps(result, sort_keys=True))

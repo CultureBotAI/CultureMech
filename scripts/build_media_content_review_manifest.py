@@ -25,10 +25,10 @@ from triage_missing_compositions import has_no_usable_composition
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 from culturemech.recipe_ingredients import is_composition_marker  # noqa: E402
+from culturemech.yaml_reader import YAML_LOADER  # noqa: E402
 
 YAML_ROOT = REPO_ROOT / "data" / "normalized_yaml"
 REPORTS_DIR = REPO_ROOT / "reports"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 RECORD_COLUMNS = [
     "yaml_path",

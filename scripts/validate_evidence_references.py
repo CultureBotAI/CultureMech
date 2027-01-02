@@ -38,11 +38,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+from recipe_yaml import YAML_LOADER
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = REPO_ROOT / "references_cache"
 YAML_ROOT = REPO_ROOT / "data" / "normalized_yaml"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 OUT_DIR = REPO_ROOT / "workspace" / "reports"
 OUT_TSV = OUT_DIR / "evidence_reference_validation.tsv"
