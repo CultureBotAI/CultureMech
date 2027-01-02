@@ -28,6 +28,12 @@ from linkml_reference_validator.models import (
 )
 from linkml_reference_validator.validation.supporting_text_validator import SupportingTextValidator
 
+# Verified publisher locations for JaLC DOIs missing from Crossref and DataCite.
+# The publisher still has to supply the DOI and title on every parse.
+JSTAGE_ARTICLES = {
+    "doi:10.60369/microresys.25.1_21": "https://www.jstage.jst.go.jp/article/microresys/25/1/25_21/_article/-char/en",
+}
+
 CACHE_VERSION = 1
 PDF_CACHE_VERSION = 2
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
@@ -485,6 +491,28 @@ def _extract_recipe_pdf(payload, reader_factory, response_limit, page_limit, con
 
 
 def parse_recipe(source: RecipeSource, raw: str, metadata: dict) -> ReferenceContent:
+    if source.provider == "jstage":
+        head = BeautifulSoup(raw, "html.parser").head
+        if not head or len(head.select('meta[name="citation_doi"]')) != 1:
+            raise RecipeReferenceError("source_identity: missing or ambiguous J-STAGE DOI")
+        identifiers = head.select(
+            'meta[name="citation_doi"], meta[name="doi"], meta[name="dc.identifier"]'
+        )
+        if any(tag.get("content", "").strip().lower() != source.accession for tag in identifiers):
+            raise RecipeReferenceError("source_identity: J-STAGE DOI mismatch")
+        # On the English page citation_title can be Japanese.
+        titles = head.select('meta[name="title"]')
+        title = whitespace(titles[0].get("content", "")) if len(titles) == 1 else ""
+        if not title:
+            raise RecipeReferenceError("source_metadata: missing or ambiguous J-STAGE title")
+        return ReferenceContent(
+            reference_id=f"doi:{source.accession}",
+            doi=source.accession,
+            title=title,
+            content_type="metadata",
+            metadata=metadata,
+        )
+
     title = None
     content = raw
     if source.provider == "dsmz_pdf":
@@ -812,12 +840,38 @@ class RecipeTextValidator:
         self.results.append(result)
         return result
 
-    def validate_title(self, reference_id, expected_title, path=None):
-        result = (
-            self._official(reference_id, None, expected_title, path)
-            if recipe_source(reference_id)
-            else self.fallback.validate_title(reference_id, expected_title, path=path)
+    def _jstage_title(self, publisher, reference_id, expected_title, path):
+        """Use publisher metadata only when the normal DOI lookup returns no record."""
+        try:
+            result = self.fallback.validate_title(reference_id, expected_title, path=path)
+            if result.is_valid or result.message != f"Could not fetch reference: {reference_id}":
+                return result
+            source = RecipeSource(publisher, "jstage", reference_id.lower()[4:])
+            reference = self.cache.fetch(source)
+            valid = whitespace(expected_title) == reference.title
+            verdict = "Title validated" if valid else "Publisher title mismatch"
+            message = f"{verdict} via J-STAGE {publisher} (SHA-256 {reference.metadata['sha256']})"
+        except (requests.RequestException, RecipeReferenceError) as error:
+            valid = False
+            message = f"Could not verify {reference_id}: {type(error).__name__} {error}"
+        return ValidationResult(
+            is_valid=valid,
+            reference_id=reference_id,
+            supporting_text="",
+            severity=ValidationSeverity.INFO if valid else ValidationSeverity.ERROR,
+            message=message,
+            path=path,
         )
+
+    def validate_title(self, reference_id, expected_title, path=None):
+        publisher = JSTAGE_ARTICLES.get(reference_id.lower())
+        if publisher:
+            result = self._jstage_title(publisher, reference_id, expected_title, path)
+        elif recipe_source(reference_id):
+            result = self._official(reference_id, None, expected_title, path)
+        else:
+            result = self.fallback.validate_title(reference_id, expected_title, path=path)
+
         # DOI registries can retain publisher markup in otherwise identical titles.
         # Retry only a title mismatch; never turn an access failure into a match.
         if (

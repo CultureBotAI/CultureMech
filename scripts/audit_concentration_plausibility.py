@@ -67,6 +67,14 @@ DEFAULT_OUT = REPO_ROOT / "data" / "import_tracking" / "reports" / "concentratio
 CATEGORIES = ("bacterial", "archaea", "algae", "fungal", "specialized")
 YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
+# Lower these alongside the total as findings are repaired. A drop in one
+# detector must not hide new findings from another (#302).
+DETECTOR_BASELINES = {
+    "WATER_AS_VOLUME": 492,
+    "TRACE_SALT_AS_STOCK": 4328,
+    "INDICATOR_UNIT_SLIP": 4432,
+}
+
 WATER_IDS = {"CHEBI:15377"}
 WATER_RE = re.compile(r"\b(distilled\s+water|deionized\s+water|water|h2o|aqua)\b", re.I)
 WATER_MIN_G_PER_L = 1000.0
@@ -234,7 +242,7 @@ def summarize_records(rows: list[dict[str, str]], normalized_dir: Path) -> list[
 
     out: list[dict[str, str]] = []
     for file_path, found in sorted(by_record.items()):
-        counts = dict.fromkeys(("WATER_AS_VOLUME", "TRACE_SALT_AS_STOCK", "INDICATOR_UNIT_SLIP"), 0)
+        counts = dict.fromkeys(DETECTOR_BASELINES, 0)
         for r in found:
             counts[r["finding"]] += 1
         try:
@@ -280,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
         "--max-allowed",
         type=int,
         default=None,
-        help="Exit non-zero when flagged rows exceed this baseline. Gates "
+        help="Check both this row limit and the per-detector baselines. Gates "
         "NEW defects without blocking on the existing backlog — the "
         "same convention as `check-chebi-grounding`. Lower it as the "
         "backlog is repaired; never raise it to make a run pass.",
@@ -334,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     cocktails = sum(1 for s in summary if s["flattened_cocktail"] == "yes")
 
     print(f"Implausible concentration rows: {len(rows)} across {affected} records")
-    for k in ("WATER_AS_VOLUME", "TRACE_SALT_AS_STOCK", "INDICATOR_UNIT_SLIP"):
+    for k in DETECTOR_BASELINES:
         if k in tally:
             print(f"  {k:20s} {tally[k]}")
     print(f"\nRecords holding a FLATTENED STOCK COCKTAIL: {cocktails}")
@@ -363,6 +371,12 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         failed = True
+    if args.max_allowed is not None:
+        for detector, limit in DETECTOR_BASELINES.items():
+            count = tally.get(detector, 0)
+            if count > limit:
+                print(f"FAIL: {detector} {count} > baseline {limit}", file=sys.stderr)
+                failed = True
     if args.max_cocktails is not None and cocktails > args.max_cocktails:
         print(
             f"\nFAIL: {cocktails} records hold a flattened stock cocktail > baseline "
