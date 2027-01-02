@@ -114,6 +114,7 @@ def test_path_discovery_handles_yaml_boolean_keys_and_unfiltered_events(on_key):
         "scripts/update_readme_stats.py",
         "scripts/embedding_pipeline.py",
         "src/culturemech/text_map_site.py",
+        "src/culturemech/yaml_reader.py",
     ],
 )
 def test_pages_rebuilds_when_publication_inputs_change(publication_input):

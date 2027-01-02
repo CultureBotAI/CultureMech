@@ -250,7 +250,13 @@ def test_subset_cannot_claim_whole_catalog_in_local_verification(output):
 
 @pytest.mark.parametrize(
     "dependency",
-    ["scripts/inventory_variant_prose.py", "src/culturemech/schema/culturemech.yaml", "uv.lock"],
+    [
+        "scripts/inventory_variant_prose.py",
+        "scripts/recipe_yaml.py",
+        "src/culturemech/yaml_reader.py",
+        "src/culturemech/schema/culturemech.yaml",
+        "uv.lock",
+    ],
 )
 def test_dependency_drift(inputs, tmp_path, monkeypatch, dependency):
     root = tmp_path / "tool"

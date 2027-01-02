@@ -25,9 +25,7 @@ def target_ids(roots: tuple[Path, ...]) -> set[str]:
         if not root.is_dir():
             raise FileNotFoundError(root)
         for path in root.rglob("*.yaml"):
-            recipe = yaml.load(
-                path.read_bytes(), Loader=YAML_LOADER
-            )
+            recipe = yaml.load(path.read_bytes(), Loader=YAML_LOADER)
             for organism in recipe.get("target_organisms") or []:
                 identifier = (organism.get("term") or {}).get("id")
                 if isinstance(identifier, str) and re.fullmatch(

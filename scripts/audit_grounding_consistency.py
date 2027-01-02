@@ -258,9 +258,7 @@ def scan(roots, *, cached_doc=None):
         for path in paths:
             doc = cached_doc(path) if cached_doc is not None else None
             if doc is None:
-                doc = yaml.load(
-                    path.read_bytes(), Loader=YAML_LOADER
-                )
+                doc = yaml.load(path.read_bytes(), Loader=YAML_LOADER)
             pairs.update(linked_ingredients(doc))
     terms = chebi_terms(curie for _, curie in pairs)
     return {
