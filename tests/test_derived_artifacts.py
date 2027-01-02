@@ -303,3 +303,18 @@ def test_indexes_named_by_fstring_are_attributed_to_the_generator(ada):
     # not everything under those directories is an index
     assert ada.pattern_writer("data/normalized_yaml/recipe_statistics.json") is None
     assert ada.pattern_writer("data/import_tracking/reports/foo_index.json") is None
+
+
+def test_text_map_generation_and_pointer_have_scoped_writers(ada, inventory_rows):
+    paths = {
+        row["artifact"]: row
+        for row in inventory_rows
+        if row["artifact"].startswith("data/text_map/")
+    }
+    assert "data/text_map/current.json" in paths
+    assert any(path.endswith("/points.json") for path in paths)
+    for path, row in paths.items():
+        assert row["writes"] == "scripts/embedding_pipeline.py"
+        assert row["kind"] == ("CURRENT_VIEW" if path.endswith("/current.json") else "SNAPSHOT")
+        assert not row["freshness_checked"]  # Pages verifies without running model inference.
+    assert ada.pattern_writer("data/text_map/not-a-generation/points.json") is None
