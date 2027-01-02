@@ -13,12 +13,14 @@ from urllib.parse import quote
 
 import pytest
 import yaml
+from check_private_paths import counts
 
 CHECK = Path(__file__).resolve().parents[1] / "scripts/check_private_paths.py"
 ACCOUNT = "x" * 8
 LINUX = "/home/" + ACCOUNT
 MAC = "/Users/" + ACCOUNT
 WIN = "Q:\\Users\\" + ACCOUNT
+MIXED = MAC.replace("Users", "uSeRS")
 ROOTS = (LINUX, MAC, WIN)
 
 
@@ -298,8 +300,6 @@ def test_windows_profile_forms(tmp_path, style):
 @pytest.mark.parametrize("root", ["Users", "USERS", "users", "uSeRs"])
 @pytest.mark.parametrize("sep", ["/", "\\", "\\\\"])
 def test_drive_selects_windows_once(root, sep):
-    from check_private_paths import counts
-
     path = "q:" + sep.join(["", root, ACCOUNT, "trace"])
     encoded = quote(path, safe="")
     for form in (path, json.dumps(path), encoded, json.dumps(encoded).replace("%", r"\u0025")):
@@ -348,13 +348,12 @@ def test_local_links_are_independent_of_site_files(tmp_path, root, total):
 
 @pytest.mark.parametrize("authority", ["file:", "file://", "file://localhost"])
 def test_local_uri_prefix_boundaries(authority):
-    from check_private_paths import counts
-
     for prefix in ("", "/var/..", "/var/%2e%2e"):
         assert counts((authority + prefix + LINUX).encode()) == {"Linux": 1}
     for prefix in ("/var/sub/..", "/var/sub/%2e%2e"):
         assert not counts((authority + prefix + LINUX).encode())
     assert counts((authority + MAC).encode()) == {"macOS": 1}
+    assert counts((authority + MIXED).encode()) == {"macOS": 1}
 
 
 def test_localhost_file_authority_matches_empty_authority(tmp_path):
@@ -377,3 +376,52 @@ def test_localhost_file_authority_matches_empty_authority(tmp_path):
 )
 def test_absolute_file_link(tmp_path, link):
     check_addition(tmp_path, link, increase("trace", linux=1))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        MAC.lower(),
+        MAC.upper(),
+        MIXED + "/Documents/report",
+        json.dumps({"location": MIXED + "/file"}),
+        "file://" + MIXED,
+        "file://localhost" + MIXED,
+        "https://example.invalid/page?location=" + MIXED,
+        "-I" + MIXED + "/include",
+        "/".join(["", "users", str(7 * 10007), "Documents", "run.txt"]),
+    ],
+)
+def test_macos_local_roots(value):
+    assert counts(value.encode()) == {"macOS": 1}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://example.invalid" + MIXED + "/route",
+        "GET " + MAC.lower() + " HTTP/1.1",
+        "https://example.invalid" + MAC.lower() + "/profile",
+        "/" + "users/me",
+        "../docs" + MAC.lower() + "/readme.md",
+    ],
+)
+def test_public_routes_and_documentation(value):
+    assert not counts(value.encode())
+
+
+def test_users_case_variants_count_once_in_both_modes(tmp_path):
+    check_addition(tmp_path, MIXED + "/Data\n" + MAC.lower() + "/Data", increase("trace", 0, 2))
+    (tmp_path / "trace").write_text(MAC.upper() + "/Data\n" + MAC + "/data")
+    assert not check(tmp_path, 0, "--base", "HEAD")
+
+
+def test_macos_root_spelling_decides_even_inside_web_requests():
+    lower = MAC.lower()
+    upper = MAC.upper()
+    public = "https://example.invalid" + lower
+    assert counts(("file://" + lower).encode()) == {"macOS": 1}
+    assert counts((public + "," + upper).encode()) == {"macOS": 1}
+    assert counts((public + "?path=" + upper.replace("/", "%2F")).encode()) == {"macOS": 1}
+    assert counts(("https://example.invalid" + upper).encode()) == {"macOS": 1}
+    assert counts(" ".join([lower, MAC, MIXED, upper]).encode()) == {"macOS": 4}

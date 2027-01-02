@@ -4,9 +4,10 @@ Compare a Git base with --head or the worktree, including nonignored new files.
 Ignore only the runner/work and username/repo checkouts under home prefixes.
 Same-count replacements, nested escapes and unreadable content can hide paths.
 So can an exempt checkout with an escaped slash after the account (%2F, \\u002f).
-Resolve dot segments in absolute file URIs. Elsewhere a dot or two letters
-before /home can hide it, including multi-letter options.
-Drive-qualified Windows roots ignore case. Users is otherwise case-sensitive.
+Resolve dot segments in absolute file URIs. Users is case-insensitive.
+Drive paths and Users or USERS also count in web links and relative references.
+For other spellings and Linux, ignore web routes and paths after a dot or two
+letters. This can miss multi-letter options.
 Report totals by platform at head. Decode percent and JSON escapes in one pass.
 Adapted from CultureBotAI/PathwayMech.
 See check_private_paths.LICENSE for redistribution terms.
@@ -36,10 +37,18 @@ ACCOUNT = CHECKOUT + rb"(?=[.-]*[\w\x80-\xff])"
 # Match the drive first so its profile cannot also count as a macOS prefix.
 USERS = re.compile(
     rb"(?:(?P<Windows>(?<![A-Za-z])[A-Za-z]:[\\/]+(?i:Users))|"
-    rb"(?P<macOS>[\\/]Users))[\\/]+" + ACCOUNT
+    rb"(?P<macOS>[\\/](?:Users|USERS)))[\\/]+" + ACCOUNT
 )
-HOME = re.compile(rb"(?<![A-Za-z]{2})(?<!\.)/home/" + ACCOUNT)
-WEB = re.compile(rb"""(?i:https?://)[^\s"'<>?,;|#()]+""")
+# The remaining spellings are also common web routes and documentation paths.
+LOCAL = re.compile(
+    rb"(?<![A-Za-z]{2})(?<!\.)"
+    rb"(?:(?P<Linux>/home/)|"
+    rb"(?P<macOS>[\\/](?i:users)[\\/]+))" + ACCOUNT
+)
+WEB = re.compile(
+    rb"""(?:(?i:https?://)|(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) /)[^\s"'<>?,;|#()]+"""
+    rb"""|/users[/]me(?![\w./-])"""
+)
 FILE_URI = re.compile(rb"""(?i:\bfile:)(?://[^/\s"'<>]*)?(/[^\s"'<>?,;|#()]*)""")
 
 
@@ -72,6 +81,9 @@ def has_users(lower):
 
 def counts(data):
     def prefixes(text):
+        # Skip the lowercase copy for large tables without either possible root.
+        if b"u" not in text and b"U" not in text and b"/home/" not in text:
+            return Counter()
         lower = text.lower()
         users = has_users(lower)
         if not users and b"/home/" not in text:
@@ -79,10 +91,16 @@ def counts(data):
         if b"file:" in lower:
             text = FILE_URI.sub(local_path, text)
         found = Counter()
+
+        def take_profile(match):
+            found[match.lastgroup] += 1
+            return b" "
+
+        # Count unambiguous profiles once before masking public routes.
         if users:
-            found.update(m.lastgroup for m in USERS.finditer(text))
-        if b"/home/" in text:
-            found["Linux"] = sum(1 for _ in HOME.finditer(WEB.sub(b" ", text)))
+            text = USERS.sub(take_profile, text)
+        if b"/home/" in text or (users and has_users(text.lower())):
+            found.update(m.lastgroup for m in LOCAL.finditer(WEB.sub(b" ", text)))
         return found
 
     raw = prefixes(data)
