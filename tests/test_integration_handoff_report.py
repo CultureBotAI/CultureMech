@@ -121,16 +121,17 @@ def test_unlisted_table_rejected_even_with_matching_manifest_pin(handoff, name):
 
 
 @pytest.mark.parametrize("search_path", ["bin", ""])
-def test_receipt_fingerprints_program_in_child_working_directory(tmp_path, search_path):
+@pytest.mark.parametrize("child_name", ["child", f"child{os.pathsep}one"])
+def test_receipt_fingerprints_program_in_child_working_directory(tmp_path, search_path, child_name):
     runner = Path(__file__).resolve().parents[1] / "scripts" / "integration_handoff_run.py"
-    for label in ("parent", "child"):
-        program = tmp_path / label / search_path / "marker"
+    for directory, label in (("parent", "parent"), (child_name, "child")):
+        program = tmp_path / directory / search_path / "marker"
         program.parent.mkdir(parents=True)
         program.write_text(f"#!/bin/sh\necho {label}\n")
         program.chmod(0o755)
 
     output = tmp_path / "runs"
-    child = tmp_path / "child"
+    child = tmp_path / child_name
     subprocess.run(
         [
             sys.executable,
@@ -160,41 +161,6 @@ def test_receipt_fingerprints_program_in_child_working_directory(tmp_path, searc
             "path": str(expected.resolve()),
             **report.fingerprint(expected),
         }
-
-
-@pytest.mark.parametrize("search_path", ["bin", ""])
-def test_path_separator_in_working_directory_refused_before_launch(tmp_path, search_path):
-    runner = Path(__file__).resolve().parents[1] / "scripts" / "integration_handoff_run.py"
-    child = tmp_path / f"task{os.pathsep}one"
-    output = tmp_path / "runs"
-    for folder in (child / search_path, tmp_path / "task"):
-        folder.mkdir(parents=True)
-        marker = folder / "marker"
-        marker.write_text("#!/bin/sh\necho ran > launched\n")
-        marker.chmod(0o755)
-
-    result = subprocess.run(
-        [
-            sys.executable,
-            str(runner),
-            "--output-dir",
-            str(output),
-            "--label",
-            "separator",
-            "--cwd",
-            ".",
-            "--env",
-            f"PATH={search_path}",
-            "--",
-            "marker",
-        ],
-        cwd=child,
-        capture_output=True,
-    )
-    assert not (child / "launched").exists()
-    assert not output.exists()
-    assert result.returncode == 2
-    assert b"PATH separator" in result.stderr
 
 
 @pytest.mark.parametrize("absolute", [False, True], ids=["relative", "absolute"])
@@ -274,6 +240,25 @@ runpy.run_path(sys.argv[0], run_name="__main__")
     assert request["argv"] == receipt["argv"] == [command]
     assert result.returncode == receipt["returncode"] == json.loads(result.stdout)["returncode"]
     return request, receipt, (run / "stdout.log").read_bytes()
+
+
+@pytest.mark.parametrize("command", ["", ".", "..", "marker"])
+def test_bare_command_cannot_select_a_path_entry_itself(tmp_path, monkeypatch, command):
+    marker = tmp_path / "marker"
+    marker.write_text("#!/bin/sh\necho ran > launched\necho marker\n")
+    marker.chmod(0o755)
+    monkeypatch.setenv("PATH", os.pathsep.join(("marker", ".")))
+
+    request, receipt, stdout = run_marker(tmp_path, command)
+    launched = command == "marker"
+    assert (tmp_path / "attempt").exists() == launched
+    assert (tmp_path / "launched").exists() == launched
+    assert receipt["returncode"] == (0 if launched else 127)
+    assert receipt["child_returncode"] == (0 if launched else None)
+    assert bool(receipt["launch_error"]) == (not launched)
+    assert stdout == (b"marker\n" if launched else b"")
+    expected = {"path": str(marker.resolve()), **report.fingerprint(marker)} if launched else None
+    assert request["executable"] == receipt["executable"] == receipt["executable_after"] == expected
 
 
 def test_executable_missing_after_success(tmp_path):
