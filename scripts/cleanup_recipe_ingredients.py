@@ -15,36 +15,35 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from culturemech.curate.curation_event import record_curation_event
 
 
-def find_all_recipes(directory: Path) -> List[Path]:
+def find_all_recipes(directory: Path) -> list[Path]:
     """Find all recipe YAML files."""
     recipes = []
     for category_dir in directory.iterdir():
         if category_dir.is_dir():
-            recipes.extend(category_dir.glob('*.yaml'))
+            recipes.extend(category_dir.glob("*.yaml"))
     return sorted(recipes)
 
 
-def load_recipe(path: Path) -> Dict:
+def load_recipe(path: Path) -> dict:
     """Load recipe from YAML file."""
-    with open(path, 'r', encoding='utf-8') as f:
+    with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
-def save_recipe(recipe: Dict, path: Path) -> None:
+def save_recipe(recipe: dict, path: Path) -> None:
     """Save recipe to YAML file."""
-    with open(path, 'w', encoding='utf-8') as f:
+    with open(path, "w", encoding="utf-8") as f:
         yaml.dump(recipe, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
 
-def merge_duplicate_ingredients(recipe: Dict) -> Tuple[Dict, List[str]]:
+def merge_duplicate_ingredients(recipe: dict) -> tuple[dict, list[str]]:
     """Merge duplicate ingredient entries within a recipe.
 
     Args:
@@ -55,14 +54,14 @@ def merge_duplicate_ingredients(recipe: Dict) -> Tuple[Dict, List[str]]:
     """
     changes = []
 
-    if 'ingredients' not in recipe:
+    if "ingredients" not in recipe:
         return recipe, changes
 
     # Group ingredients by normalized name
     ingredient_groups = defaultdict(list)
 
-    for ingredient in recipe['ingredients']:
-        name = ingredient.get('preferred_term', '').strip().lower()
+    for ingredient in recipe["ingredients"]:
+        name = ingredient.get("preferred_term", "").strip().lower()
         if name:
             ingredient_groups[name].append(ingredient)
 
@@ -76,8 +75,8 @@ def merge_duplicate_ingredients(recipe: Dict) -> Tuple[Dict, List[str]]:
     merged_ingredients = []
     processed_names = set()
 
-    for ingredient in recipe['ingredients']:
-        name = ingredient.get('preferred_term', '').strip().lower()
+    for ingredient in recipe["ingredients"]:
+        name = ingredient.get("preferred_term", "").strip().lower()
 
         if name in processed_names:
             continue  # Already merged
@@ -97,12 +96,12 @@ def merge_duplicate_ingredients(recipe: Dict) -> Tuple[Dict, List[str]]:
             merged_ingredients.append(ingredient)
             processed_names.add(name)
 
-    recipe['ingredients'] = merged_ingredients
+    recipe["ingredients"] = merged_ingredients
 
     return recipe, changes
 
 
-def merge_ingredient_group(ingredients: List[Dict]) -> Dict:
+def merge_ingredient_group(ingredients: list[dict]) -> dict:
     """Merge multiple instances of the same ingredient.
 
     Strategy:
@@ -124,36 +123,32 @@ def merge_ingredient_group(ingredients: List[Dict]) -> Dict:
     merged = ingredients[0].copy()
 
     # Collect all concentrations
-    concentrations = [
-        ing.get('concentration')
-        for ing in ingredients
-        if ing.get('concentration')
-    ]
+    concentrations = [ing.get("concentration") for ing in ingredients if ing.get("concentration")]
 
     # If we have multiple different concentrations, note this as a warning
-    unique_concs = set(str(c) for c in concentrations if c)
+    unique_concs = {str(c) for c in concentrations if c}
     if len(unique_concs) > 1:
-        merged['data_quality_flags'] = merged.get('data_quality_flags', [])
-        if 'merged_duplicate_concentrations' not in merged['data_quality_flags']:
-            merged['data_quality_flags'].append('merged_duplicate_concentrations')
+        merged["data_quality_flags"] = merged.get("data_quality_flags", [])
+        if "merged_duplicate_concentrations" not in merged["data_quality_flags"]:
+            merged["data_quality_flags"].append("merged_duplicate_concentrations")
 
         # Add note about which concentrations were merged
         note = f"Merged duplicate entries with concentrations: {', '.join(unique_concs)}"
-        if 'notes' in merged:
-            merged['notes'] = f"{merged['notes']}. {note}"
+        if "notes" in merged:
+            merged["notes"] = f"{merged['notes']}. {note}"
         else:
-            merged['notes'] = note
+            merged["notes"] = note
 
     # Prefer ingredient with CHEBI term if available
     for ing in ingredients:
-        if ing.get('term', {}).get('id', '').startswith('CHEBI:'):
-            merged['term'] = ing['term']
+        if ing.get("term", {}).get("id", "").startswith("CHEBI:"):
+            merged["term"] = ing["term"]
             break
 
     return merged
 
 
-def extract_ph_buffers(recipe: Dict) -> Tuple[Dict, List[str]]:
+def extract_ph_buffers(recipe: dict) -> tuple[dict, list[str]]:
     """Extract pH buffers mentioned in notes and add as ingredients.
 
     Args:
@@ -164,15 +159,16 @@ def extract_ph_buffers(recipe: Dict) -> Tuple[Dict, List[str]]:
     """
     changes = []
 
-    notes = recipe.get('notes', '')
+    notes = recipe.get("notes", "")
     if not notes:
         return recipe, changes
 
-    # Common pH buffer patterns
+    # A hyphen joins name parts only when it touches both of them.
+    name = r"([A-Za-z0-9()]+(?:-[A-Za-z0-9()]+)*)"
     ph_buffer_patterns = [
-        (r'pH\s+buffer:\s*([A-Za-z0-9\(\)]+)', 'pH buffer'),
-        (r'adjust(?:ed)?\s+(?:pH\s+)?(?:to|with)\s+([A-Za-z0-9\(\)]+)', 'pH adjustment'),
-        (r'using\s+([A-Za-z0-9\(\)]+)\s+(?:for\s+)?pH', 'pH control'),
+        (rf"pH\s+buffer:\s*{name}", "pH buffer"),
+        (rf"adjust(?:ed)?\s+(?:pH\s+)?(?:to|with)\s+{name}", "pH adjustment"),
+        (rf"using\s+{name}\s+(?:for\s+)?pH", "pH control"),
     ]
 
     buffers_found = set()
@@ -183,12 +179,11 @@ def extract_ph_buffers(recipe: Dict) -> Tuple[Dict, List[str]]:
             buffer_name = match.group(1).strip()
 
             # Clean up common variations
-            buffer_name = buffer_name.replace('_', ' ')
+            buffer_name = buffer_name.replace("_", " ")
 
             # Skip if already in ingredients
             existing_names = {
-                ing.get('preferred_term', '').lower()
-                for ing in recipe.get('ingredients', [])
+                ing.get("preferred_term", "").lower() for ing in recipe.get("ingredients", [])
             }
 
             if buffer_name.lower() not in existing_names:
@@ -196,25 +191,23 @@ def extract_ph_buffers(recipe: Dict) -> Tuple[Dict, List[str]]:
 
     # Add buffers as ingredients
     if buffers_found:
-        if 'ingredients' not in recipe:
-            recipe['ingredients'] = []
+        if "ingredients" not in recipe:
+            recipe["ingredients"] = []
 
         for buffer_name, context in buffers_found:
             ingredient = {
-                'preferred_term': buffer_name,
-                'notes': f'Extracted from recipe notes ({context})',
-                'data_quality_flags': ['extracted_from_notes']
+                "preferred_term": buffer_name,
+                "notes": f"Extracted from recipe notes ({context})",
+                "data_quality_flags": ["extracted_from_notes"],
             }
-            recipe['ingredients'].append(ingredient)
+            recipe["ingredients"].append(ingredient)
 
-            changes.append(
-                f"Added pH buffer '{buffer_name}' from notes"
-            )
+            changes.append(f"Added pH buffer '{buffer_name}' from notes")
 
     return recipe, changes
 
 
-def normalize_concentrations(recipe: Dict) -> Tuple[Dict, List[str]]:
+def normalize_concentrations(recipe: dict) -> tuple[dict, list[str]]:
     """Normalize concentration formats for consistency.
 
     Args:
@@ -225,8 +218,8 @@ def normalize_concentrations(recipe: Dict) -> Tuple[Dict, List[str]]:
     """
     changes = []
 
-    for ingredient in recipe.get('ingredients', []):
-        conc = ingredient.get('concentration')
+    for ingredient in recipe.get("ingredients", []):
+        conc = ingredient.get("concentration")
         if not conc:
             continue
 
@@ -239,7 +232,7 @@ def normalize_concentrations(recipe: Dict) -> Tuple[Dict, List[str]]:
             parsed = parse_concentration(conc)
             if parsed:
                 old_conc = conc
-                ingredient['concentration'] = parsed
+                ingredient["concentration"] = parsed
                 changes.append(
                     f"Normalized '{ingredient.get('preferred_term')}' concentration: "
                     f"'{old_conc}' → {parsed}"
@@ -248,7 +241,7 @@ def normalize_concentrations(recipe: Dict) -> Tuple[Dict, List[str]]:
     return recipe, changes
 
 
-def parse_concentration(conc_str: str) -> Optional[Dict]:
+def parse_concentration(conc_str: str) -> dict | None:
     """Parse concentration string into structured format.
 
     Args:
@@ -259,9 +252,12 @@ def parse_concentration(conc_str: str) -> Optional[Dict]:
     """
     # Common patterns
     patterns = [
-        (r'([\d.]+)\s*([gm])/[Ll]', lambda m: {'value': float(m[1]), 'unit': f'{m[2].upper()}_PER_L'}),
-        (r'([\d.]+)\s*%', lambda m: {'value': float(m[1]), 'unit': 'PERCENT'}),
-        (r'([\d.]+)\s*([mµ]?[MgL])', lambda m: {'value': float(m[1]), 'unit': m[2]}),
+        (
+            r"([\d.]+)\s*([gm])/[Ll]",
+            lambda m: {"value": float(m[1]), "unit": f"{m[2].upper()}_PER_L"},
+        ),
+        (r"([\d.]+)\s*%", lambda m: {"value": float(m[1]), "unit": "PERCENT"}),
+        (r"([\d.]+)\s*([mµ]?[MgL])", lambda m: {"value": float(m[1]), "unit": m[2]}),
     ]
 
     for pattern, parser in patterns:
@@ -275,11 +271,7 @@ def parse_concentration(conc_str: str) -> Optional[Dict]:
     return None
 
 
-def cleanup_recipe(
-    recipe_path: Path,
-    dry_run: bool = False,
-    verbose: bool = False
-) -> Dict:
+def cleanup_recipe(recipe_path: Path, dry_run: bool = False, verbose: bool = False) -> dict:
     """Clean up a single recipe.
 
     Args:
@@ -324,48 +316,36 @@ def cleanup_recipe(
             print(f"  • {change}")
 
     return {
-        'file': recipe_path.name,
-        'changes': len(all_changes),
-        'change_list': all_changes,
+        "file": recipe_path.name,
+        "changes": len(all_changes),
+        "change_list": all_changes,
     }
 
 
 def main():
     """Main entry point."""
-    parser = argparse.ArgumentParser(
-        description='Clean up data quality issues within recipes'
-    )
+    parser = argparse.ArgumentParser(description="Clean up data quality issues within recipes")
 
     parser.add_argument(
-        '--normalized-dir',
+        "--normalized-dir",
         type=Path,
-        default=Path('data/normalized_yaml'),
-        help='Path to normalized_yaml directory'
+        default=Path("data/normalized_yaml"),
+        help="Path to normalized_yaml directory",
     )
 
     parser.add_argument(
-        '--dry-run',
-        action='store_true',
-        help='Show what would be changed without modifying files'
+        "--dry-run", action="store_true", help="Show what would be changed without modifying files"
     )
 
     parser.add_argument(
-        '--verbose',
-        action='store_true',
-        help='Show detailed changes for each recipe'
+        "--verbose", action="store_true", help="Show detailed changes for each recipe"
     )
 
     parser.add_argument(
-        '--limit',
-        type=int,
-        help='Limit number of recipes to process (for testing)'
+        "--limit", type=int, help="Limit number of recipes to process (for testing)"
     )
 
-    parser.add_argument(
-        '--report',
-        type=Path,
-        help='Write cleanup report to file'
-    )
+    parser.add_argument("--report", type=Path, help="Write cleanup report to file")
 
     args = parser.parse_args()
 
@@ -386,7 +366,7 @@ def main():
     recipe_paths = find_all_recipes(args.normalized_dir)
 
     if args.limit:
-        recipe_paths = recipe_paths[:args.limit]
+        recipe_paths = recipe_paths[: args.limit]
 
     print(f"Found {len(recipe_paths)} recipes")
     print()
@@ -410,8 +390,8 @@ def main():
     print()
 
     # Generate summary
-    total_changes = sum(r['changes'] for r in results)
-    recipes_modified = sum(1 for r in results if r['changes'] > 0)
+    total_changes = sum(r["changes"] for r in results)
+    recipes_modified = sum(1 for r in results if r["changes"] > 0)
 
     print("=" * 70)
     print("Summary")
@@ -427,13 +407,13 @@ def main():
         # Count change types
         change_types = defaultdict(int)
         for result in results:
-            for change in result['change_list']:
-                if 'Merged' in change:
-                    change_types['Duplicate ingredients merged'] += 1
-                elif 'Added pH buffer' in change:
-                    change_types['pH buffers extracted'] += 1
-                elif 'Normalized' in change:
-                    change_types['Concentrations normalized'] += 1
+            for change in result["change_list"]:
+                if "Merged" in change:
+                    change_types["Duplicate ingredients merged"] += 1
+                elif "Added pH buffer" in change:
+                    change_types["pH buffers extracted"] += 1
+                elif "Normalized" in change:
+                    change_types["Concentrations normalized"] += 1
 
         for change_type, count in sorted(change_types.items()):
             print(f"  {change_type}: {count}")
@@ -441,22 +421,20 @@ def main():
     # Write report
     if args.report:
         report_data = {
-            'summary': {
-                'recipes_processed': len(results),
-                'recipes_modified': recipes_modified,
-                'total_changes': total_changes,
+            "summary": {
+                "recipes_processed": len(results),
+                "recipes_modified": recipes_modified,
+                "total_changes": total_changes,
             },
-            'changes_by_recipe': [
-                {
-                    'file': r['file'],
-                    'changes': r['change_list']
-                }
-                for r in results if r['changes'] > 0
-            ]
+            "changes_by_recipe": [
+                {"file": r["file"], "changes": r["change_list"]}
+                for r in results
+                if r["changes"] > 0
+            ],
         }
 
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.report, 'w', encoding='utf-8') as f:
+        with open(args.report, "w", encoding="utf-8") as f:
             yaml.dump(report_data, f, default_flow_style=False, allow_unicode=True)
 
         print()
@@ -474,5 +452,5 @@ def main():
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
