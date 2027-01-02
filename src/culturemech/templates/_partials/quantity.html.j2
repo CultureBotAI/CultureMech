@@ -1,5 +1,7 @@
-{% macro quantity(concentration) -%}
-{% if concentration %}
+{% macro quantity(concentration, stock_id=none, term=none) -%}
+{% if concentration and unsupported_volume_fraction(concentration, stock_id, term) %}
+  <span>Value withheld (unsupported volume percentage)</span>
+{% elif concentration %}
   {{ concentration.value }}
   <span class="muted">{{ concentration.unit }}</span>
   {% if concentration.per_volume %}

@@ -2,8 +2,10 @@
 
 import hashlib
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
+import yaml
 
 from culturemech.export import kgx_export as kgx
 
@@ -65,6 +67,25 @@ def test_nested_stocks_have_distinct_nodes_and_scoped_edges():
     assert reagent["value"] is None and reagent["unit"] is None
     assert "per liter of inner stock" in reagent["qualifiers"][0]["qualifier_value"]
     assert doc == saved
+
+
+def test_nameless_stock_keeps_its_child_and_edges():
+    outer = stock()
+    outer["preferred_term"] = ""
+    doc = record(outer)
+    outer_id, minted = kgx.nested_solution_target(outer)
+    assert minted and outer_id
+    child_id = kgx.nested_solution_target(outer["solutions"][0])[0]
+    nodes = {node["id"]: node["name"] for node in kgx.nodes(doc)}
+    assert nodes[outer_id] == "Unnamed stock"
+    edges = {(edge["subject"], edge["object"]) for edge in kgx.transform(doc)}
+    assert {(doc["id"], outer_id), (outer_id, child_id), (child_id, "CHEBI:63005")} <= edges
+    assert outer["preferred_term"] == ""
+
+
+def test_nameless_stock_respects_an_existing_reference():
+    outer = {**stock(), "preferred_term": "", "culturemech_term": {"id": "CultureMech:900003"}}
+    assert kgx.nested_solution_target(outer) == ("CultureMech:900003", False)
 
 
 def test_stock_component_citations_are_not_dropped():
@@ -150,3 +171,96 @@ def test_inline_cycles_are_rejected_explicitly(operation):
             list(kgx.nodes(record(outer)))
         else:
             list(kgx.transform(record(outer)))
+
+
+JCM1503 = (
+    Path(__file__).resolve().parents[1]
+    / "data/normalized_yaml/bacterial"
+    / "JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml"
+)
+
+
+def test_jcm1503_withholds_only_the_reviewed_occurrence():
+    recipe = yaml.safe_load(JCM1503.read_text())
+    stock = recipe["solutions"][1]
+    target, _ = kgx.nested_solution_target(stock)
+    held, adjacent = (target, "CHEBI:86360"), (target, "CHEBI:33118")
+
+    def endpoints(doc):
+        return {(edge["subject"], edge["object"]) for edge in kgx.transform(doc)}
+
+    assert held not in endpoints(recipe)
+    assert adjacent in endpoints(recipe)
+    assert held in endpoints({**recipe, "id": "CultureMech:900001"})
+
+    # An unrelated occurrence of the very same descriptor is still eligible.
+    recipe["ingredients"].append(deepcopy(stock["composition"][0]))
+    assert (recipe["id"], held[1]) in endpoints(recipe)
+
+
+@pytest.mark.parametrize("change", ["move", "edit", "remove"])
+def test_jcm1503_source_drift_stops_before_the_first_edge(change):
+    recipe = yaml.safe_load(JCM1503.read_text())
+    rows = recipe["solutions"][1]["composition"]
+    if change == "move":
+        rows[0], rows[1] = rows[1], rows[0]
+    elif change == "edit":
+        rows[0]["preferred_term"] = "changed"
+    else:
+        recipe["solutions"].pop(1)
+    with pytest.raises(ValueError, match="JCM1503"):
+        next(kgx.transform(recipe))
+
+
+def test_referenced_copy_keeps_local_rows_and_child_off_the_shared_record(tmp_path, monkeypatch):
+    records = tmp_path / "example"
+    records.mkdir()
+    (records / "shared.yaml").write_text(
+        "id: CultureMech:900003\npreferred_term: Shared\nterm:\n  id: mediadive.solution:3\n"
+        "composition:\n- preferred_term: Covered\n  term:\n    id: CHEBI:63005\n"
+    )
+    (records / "child.yaml").write_text(
+        "id: CultureMech:900004\npreferred_term: Child\nterm:\n  id: mediadive.solution:4\n"
+        "composition:\n- preferred_term: Common\n"
+    )
+    monkeypatch.setenv(kgx.RECORDS_DIR_ENV, str(tmp_path))
+    parent = {
+        "preferred_term": "Shared",
+        "culturemech_term": {"id": "CultureMech:900003"},
+        "composition": [
+            {"preferred_term": "Alias", "term": {"id": "CHEBI:63005"}},
+            {"preferred_term": "Only here", "term": {"id": "CHEBI:32312"}},
+        ],
+        "solutions": [
+            {
+                "preferred_term": "Child",
+                "term": {"id": "mediadive.solution:4"},
+                "composition": [
+                    {"preferred_term": "common"},
+                    {"preferred_term": "Child addition", "term": {"id": "CHEBI:16494"}},
+                    {"preferred_term": "Unresolved source label 608"},
+                ],
+            }
+        ],
+    }
+    doc = record(parent)
+    original = deepcopy(doc)
+    parts = {
+        (e["subject"], e["object"]) for e in kgx.transform(doc) if e["predicate"] == kgx.HAS_PART
+    }
+    reachable = {doc["id"]}
+    for _ in range(len(parts)):
+        reachable |= {b for a, b in parts if a in reachable}
+    assert {"CultureMech:900003", "CultureMech:900004", "CHEBI:32312", "CHEBI:16494"} <= reachable
+    assert "CHEBI:63005" not in reachable
+    assert not any(a in {"CultureMech:900003", "CultureMech:900004"} for a, _ in parts)
+    assert {a for a, _ in parts} <= {n["id"] for n in kgx.nodes(doc)}
+    assert any("Unresolved source label 608" in n["name"] for n in kgx.nodes(doc))
+    assert not any("Unresolved source label 608" in obj for _, obj in parts)
+    assert doc == original
+
+    # Another medium that cites the same record must not inherit either addition.
+    clean = record({**parent, "composition": parent["composition"][:1], "solutions": []})
+    assert [
+        (e["subject"], e["object"]) for e in kgx.transform(clean) if e["predicate"] == kgx.HAS_PART
+    ] == [(clean["id"], "CultureMech:900003")]

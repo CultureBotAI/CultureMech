@@ -114,7 +114,8 @@ classes:
       component_field:
         range: string
         required: true
-        pattern: "^(ingredients|composition|(solutions/[0-9]+/)+composition|variants/[0-9]+/ingredient_changes)$"
+        # Require the actual end of input. Python's $ also matches before a final newline.
+        pattern: '^(ingredients|composition|(solutions/[0-9]+/)+composition|variants/[0-9]+/ingredient_changes)(?![\s\S])'
         description: >-
           Root field selected by the record's schema shape (`ingredients` or
           `composition`), or the path of an inline stock's composition such as
@@ -230,6 +231,13 @@ classes:
   ConcentrationInfo:
     description: Concentration information for an ingredient
     attributes:
+      scope:
+        required: true
+        range: string
+        pattern: "^(medium|stock|inline_stock|variant)$"
+        description: >-
+          The containing medium, standalone stock, inline stock or variant change.
+          A stock value describes the stock before any dilution.
       value:
         description: Concentration value
       unit:
@@ -237,6 +245,12 @@ classes:
         description: Canonical CultureMech concentration unit value
       notes:
         description: Additional notes about concentration
+      status:
+        equals_string: withheld
+        description: Marks a source quantity excluded from arithmetic.
+      source_locator:
+        range: string
+        description: Source file and fragment pointing to the withheld concentration.
 
   SuggestedMapping:
     description: Suggested ontology term mapping for an ingredient
@@ -301,6 +315,8 @@ enums:
         description: MIM was ambiguous and no identity was selected
       not_found:
         description: No MIM label or usable local identity was found
+      source_conflict:
+        description: Conflicting source assertions prevent an identity assignment.
 
   MIMMatchTypeEnum:
     description: Label surface in the MIM index that matched the recipe label

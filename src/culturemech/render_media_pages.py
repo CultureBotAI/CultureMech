@@ -32,7 +32,9 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup, escape
 
+from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.record_links import normalized_records
+from culturemech.utils.volume_units import unsupported_volume_fraction
 
 # Make the shared kg_microbe_browser package importable. PYTHONPATH may
 # already provide it; sibling-dir fallback covers default `python -m` runs.
@@ -119,11 +121,28 @@ def reference_url(value: str) -> str:
     return curie_to_url(value)
 
 
+def break_at_underscores(value: object) -> Markup:
+    """Allow source names and paths to wrap without changing their displayed text."""
+    return Markup("_<wbr>").join(str(value).split("_"))
+
+
+_WEB_ADDRESS = re.compile(r"(https?://[^\s<>]+)", re.I)
+
+
+def wrap_addresses(value: object) -> Markup:
+    """Allow a displayed URL in plain text to wrap, preserving text and escaping."""
+    parts = _WEB_ADDRESS.split(str(value))
+    for i in range(1, len(parts), 2):
+        parts[i] = Markup('<span class="web-address">{}</span>').format(parts[i])
+    return Markup("").join(parts)
+
+
 def identifier_link(value: object) -> Markup:
     text = "" if value is None else str(value)
     url = reference_url(text)
     if url:
-        return Markup('<a href="{}" rel="noreferrer">{}</a>').format(url, text)
+        label = wrap_addresses(text) if text == url else text
+        return Markup('<a href="{}" rel="noreferrer">{}</a>').format(url, label)
     return Markup('{} <span class="muted">(source link unavailable)</span>').format(text)
 
 
@@ -172,14 +191,80 @@ def normalized_source_index() -> dict[str, str]:
     return {stem: next(iter(ids)) for stem, ids in candidates.items() if len(ids) == 1}
 
 
-def normalized_source(value: object) -> Markup:
+def _source_key(record: dict) -> tuple[str | None, str | None]:
+    term = (record.get("media_term") or {}).get("term")
+    return record.get("name"), (term or {}).get("id")
+
+
+@lru_cache(maxsize=1)
+def _source_ids(root: Path) -> dict[tuple[str | None, str | None], set[str]]:
+    """Index exact names and source IDs only when filenames are insufficient."""
+    ids: dict[tuple[str | None, str | None], set[str]] = {}
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    for identifier, path in normalized_records(root).items():
+        record = yaml.load((root / path).read_bytes(), Loader=loader)
+        if isinstance(record, dict) and record.get("id") == identifier:
+            ids.setdefault(_source_key(record), set()).add(identifier)
+    return ids
+
+
+def _contributor(name: str, medium: dict) -> str | None:
+    sources = medium.get("merged_from", [])
+    if sources.count(name) != 1:
+        return None
+    canonical = str(medium.get("id", ""))
+    path = normalized_records(REPO_ROOT).get(canonical)
+    if path and Path(path).stem == name:
+        return canonical
+    if len(sources) == 1:
+        key = _source_key(medium)
+        if name != key[0]:
+            return None
+        return canonical if _source_ids(REPO_ROOT).get(key) == {canonical} else None
+
+    refs = {
+        s["source_id"]
+        for s in medium.get("synonyms") or []
+        if isinstance(s, dict) and s.get("name") == name and s.get("source_id")
+    }
+    if len(refs) != 1:
+        return None
+    matches = _source_ids(REPO_ROOT).get((name, refs.pop()), set())
+    return next(iter(matches)) if len(matches) == 1 and canonical not in matches else None
+
+
+def source_observations(medium: dict) -> dict[str, int]:
+    """Link observations to their own source, without attributing them to a merge."""
+    counts = {}
+    for stem in medium.get("merged_from") or []:
+        identifier = normalized_source_index().get(str(stem))
+        if not identifier:
+            continue
+        path = REPO_ROOT / normalized_records(REPO_ROOT)[identifier]
+        raw = path.read_bytes()
+        if b"target_organisms" not in raw:
+            continue
+        source = yaml.safe_load(raw)
+        if not isinstance(source, dict) or source.get("id") != identifier:
+            continue
+        targets = source.get("target_organisms")
+        if isinstance(targets, list) and targets:
+            counts[identifier] = len(targets)
+    return counts
+
+
+def normalized_source(value: object, medium: dict | None = None) -> Markup:
     text = str(value)
     identifier = normalized_source_index().get(text)
+    if not identifier and medium:
+        identifier = _contributor(text, medium)
     if identifier:
         return Markup('<a href="{}">{}</a> <span class="muted">({})</span>').format(
-            reference_url(identifier), text, identifier
+            reference_url(identifier), break_at_underscores(text), identifier
         )
-    return Markup('{} <span class="muted">(normalized source unresolved)</span>').format(text)
+    return Markup('{} <span class="muted">(normalized source unresolved)</span>').format(
+        break_at_underscores(text)
+    )
 
 
 _SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -276,7 +361,7 @@ def cross_mech_medium_links(medium: dict | None) -> Markup:
         cand = str(orgs[0].get("preferred_term") or "").strip()
         if cand and not any(c in cand for c in "<>\"'"):
             first_org = cand
-    ings = medium.get("ingredients") or medium.get("composition") or []
+    ings = ingredient_rows(medium)
     first_ing = ""
     if isinstance(ings, list) and ings and isinstance(ings[0], dict):
         cand = str(ings[0].get("preferred_term") or "").strip()
@@ -301,6 +386,8 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.globals["ingredient_rows"] = ingredient_rows
+    env.globals["unsupported_volume_fraction"] = unsupported_volume_fraction
     env.globals["curie_to_url"] = curie_to_url
     env.globals["chebi_structure"] = chebi_structure
     env.globals["cross_mech_ingredient_links"] = cross_mech_ingredient_links
@@ -308,8 +395,11 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
     env.filters["safe_mermaid"] = safe_mermaid
     env.filters["identifier_link"] = identifier_link
     env.filters["linked_text"] = linked_text
+    env.filters["wrap_addresses"] = wrap_addresses
+    env.filters["break_at_underscores"] = break_at_underscores
     env.filters["structured"] = structured
     env.filters["normalized_source"] = normalized_source
+    env.filters["reference_url"] = reference_url
     return env
 
 
@@ -354,6 +444,7 @@ def build_signature(templates_dir: Path = TEMPLATES_DIR) -> str:
         if path.is_file():
             h.update(path.read_bytes())
     h.update(Path(__file__).with_name("record_links.py").read_bytes())
+    h.update(Path(__file__).with_name("recipe_ingredients.py").read_bytes())
     h.update(Path(__file__).resolve().read_bytes())
     return h.hexdigest()[:12]
 
@@ -390,6 +481,14 @@ def render_one(
         return "error:no-id", None, ""
     slug = slug_for(medium, source_path)
     out_path = out_dir / f"{slug}.html"
+    # A normalized source can change without touching the merged YAML.
+    if sources := medium.get("merged_from"):
+        links = "".join(normalized_source(source, medium) for source in sources)
+        build_sig = hashlib.sha256((build_sig + links).encode()).hexdigest()[:12]
+    observations = source_observations(medium)
+    if observations:
+        # A source can gain or lose observations while the merged YAML stays unchanged.
+        build_sig = hashlib.sha256((build_sig + json.dumps(observations)).encode()).hexdigest()[:12]
     if not force and out_path.exists():
         # Skip only when the page is fresher than its YAML AND was built with the
         # current template+renderer signature; a template/renderer edit changes
@@ -413,7 +512,10 @@ def render_one(
         src_display = str(abs_source)
     html = template.render(
         medium=medium,
-        composition_graph=build_ingredient_composition_graph(medium),
+        source_observations=observations,
+        composition_graph=build_ingredient_composition_graph(
+            {**medium, "ingredients": ingredient_rows(medium)}
+        ),
         source_path=src_display,
         index_href=relative_href(out_path.parent, index_dir / "index.html"),
         style_href=relative_href(out_path.parent, index_dir / "style.css"),
@@ -447,6 +549,7 @@ def write_index(
         by_cat.setdefault(cat, []).append(
             {
                 "id": r["medium"].get("id") or "",
+                "layer": "Merged" if r["medium"].get("merged_from") else "Normalized",
                 "name": r["medium"].get("name") or r["medium"].get("preferred_term") or slug,
                 "href": relative_href(index_dir, page_dir / f"{slug}.html"),
                 "content_vector": content_vector(r["medium"]) if content_facets else "",
@@ -456,7 +559,9 @@ def write_index(
         (category, sorted(items, key=lambda item: item["name"].lower()))
         for category, items in sorted(by_cat.items())
     ]
+    layers = {item["layer"] for _, items in groups for item in items}
     html = env.get_template("index.html.j2").render(
+        layer=next(iter(layers)) if len(layers) == 1 else "",
         count=sum(len(items) for _, items in groups),
         groups=groups,
         content_facets=content_facets,
@@ -526,6 +631,7 @@ def render_pages(
     out_dir.mkdir(parents=True, exist_ok=True)
     index_dir.mkdir(parents=True, exist_ok=True)
 
+    _source_ids.cache_clear()
     env = make_env(templates_dir)
     build_sig = hashlib.sha256(
         (build_signature(templates_dir) + relative_href(out_dir, index_dir)).encode()

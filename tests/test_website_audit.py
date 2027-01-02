@@ -168,16 +168,18 @@ def test_scientific_zero_and_false_are_preserved():
     assert "source link unavailable" in str(render.identifier_link("CultureMech:999999"))
 
 
-def test_record_link_helper_is_part_of_incremental_build_signature(tmp_path, monkeypatch):
+def test_helpers_are_part_of_incremental_build_signature(tmp_path, monkeypatch):
     original = Path(render.__file__)
-    local_renderer = tmp_path / original.name
-    local_renderer.write_bytes(original.read_bytes())
-    helper = tmp_path / "record_links.py"
-    helper.write_bytes(original.with_name("record_links.py").read_bytes())
-    monkeypatch.setattr(render, "__file__", str(local_renderer))
-    before = render.build_signature()
-    helper.write_text(helper.read_text() + "\n# Different verified-identity rules\n")
-    assert render.build_signature() != before
+    helpers = ("record_links.py", "recipe_ingredients.py")
+    for name in (original.name, *helpers):
+        (tmp_path / name).write_bytes(original.with_name(name).read_bytes())
+    monkeypatch.setattr(render, "__file__", str(tmp_path / original.name))
+
+    for name in helpers:
+        before = render.build_signature()
+        helper = tmp_path / name
+        helper.write_text(helper.read_text() + "\n# Changed helper\n")
+        assert render.build_signature() != before, name
 
 
 @pytest.mark.parametrize("page", ["umap.html", "umap_graph.html"])
@@ -269,3 +271,48 @@ def test_browser_taxon_links_use_record_or_encoded_search(tmp_path):
         capture_output=True,
     )
     assert json.loads(result.stdout) == expected
+
+
+def test_colliding_source_stems_require_one_identifiable_entry():
+    template = render.make_env().get_template("_partials/provenance.html.j2")
+
+    def provenance(identifier, *sources):
+        return template.render(medium={"id": identifier, "merged_from": sources})
+
+    for number in ("000038", "000415"):
+        page = provenance(f"CultureMech:{number}", "2asw")
+        assert f'/normalized/{number}.html">2asw</a>' in page
+        assert "unresolved" not in page
+
+    assert "unresolved" in provenance("CultureMech:000001", "2asw")
+    assert "unresolved" in provenance("CultureMech:000038", "2asw", "2asw")
+    assert "unresolved" in provenance("CultureMech:004662", *["yeast_extract_mineral_medium"] * 2)
+    page = provenance("CultureMech:000038", "2asw", "not-a-record")
+    assert "/normalized/000038.html" in page
+    assert page.count("unresolved") == 1
+
+
+@pytest.mark.parametrize(
+    "filename, target",
+    [
+        ("3n_bbm_v_recipe_for_customer_orders", "000321"),
+        ("autotrophic_nitrobacter_medium_jcm_1503", "015920"),
+        ("YEAST_EXTRACT_MINERAL_MEDIUM", None),
+    ],
+)
+def test_merged_contributor_identity(filename, target):
+    medium = yaml.safe_load((render.DEFAULT_YAML_DIR / f"{filename}.yaml").read_text())
+    template = render.make_env().get_template("_partials/provenance.html.j2")
+    source = medium["merged_from"][0]
+    # Optional word breaks leave the contributor label and link destination intact.
+    page = template.render(medium=medium).replace("<wbr>", "")
+    if target is None:
+        assert page.count(f'{source} <span class="muted">(normalized source unresolved)') == 2
+        return
+    assert f'/normalized/{target}.html">{source}</a>' in page
+
+    if len(medium["merged_from"]) == 1:
+        medium["media_term"]["term"]["id"] = "jcm.grmd:1492"
+    else:
+        medium["synonyms"].append({"name": source, "source_id": "mediadive.medium:C15"})
+    assert "normalized source unresolved" in render.normalized_source(source, medium)

@@ -552,3 +552,41 @@ def test_the_tsv_carries_value_and_unit_columns(exported):
     assert (glucose["value"], glucose["unit"]) == ("10", "G_PER_L")
     unquantified = next(e for e in edge_rows if e["predicate"] == "biolink:has_attribute")
     assert (unquantified["value"], unquantified["unit"]) == ("", "")
+
+
+def test_jcm1503_tsv_keeps_neighbor_and_independent_support(tmp_path, monkeypatch):
+    import export_kgx
+    import yaml
+
+    monkeypatch.delenv("CULTUREMECH_RECORDS_DIR", raising=False)
+    source = (
+        REPO_ROOT / "data/normalized_yaml/bacterial/JCM_J1503_AUTOTROPHIC_NITROBACTER_MEDIUM.yaml"
+    )
+    records = tmp_path / "input/bacterial"
+    records.mkdir(parents=True)
+    (records / source.name).symlink_to(source)
+    stock = "CultureMech:solution_Trace_element_solution_4c3446ff"
+
+    def objects(name):
+        out = tmp_path / name
+        export_kgx.run(records.parent, out)
+        with (out / "culturemech_edges.tsv").open() as stream:
+            return [
+                row["object"]
+                for row in csv.DictReader(stream, delimiter="\t")
+                if row["subject"] == stock
+            ]
+
+    first = objects("alone")
+    assert "CHEBI:33118" in first and "CHEBI:86360" not in first
+    independent = yaml.safe_load(source.read_text())["solutions"][1]
+    (records / "other.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "id": "CultureMech:900001",
+                "name": "Other",
+                "solutions": [independent],
+            }
+        )
+    )
+    assert objects("together").count("CHEBI:86360") == 1

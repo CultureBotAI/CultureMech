@@ -100,12 +100,15 @@ stable coordinate. An inline stock's `component_field` is its path, such as
 recipe labels are display metadata only. `source_path` is a POSIX path relative
 to the selected input root, so custom scans do not embed worktree locations.
 
-`concentration_value` and `concentration_unit` are relative to the row's own
-container: the medium for a MediaRecipe's root `ingredients`, the stock for a
-solution record's `composition` and for an inline stock's rows (#611).
-`component_field` and `record_class` tell them apart. The summaries'
-`concentration_info` lists an ingredient's distinct values from every
-container without saying which (#616).
+The TSV keeps each reported `concentration_value` and `concentration_unit`
+in its original context. In both YAML summaries, each `concentration_info`
+entry carries a `scope`. A root medium uses `medium`. A standalone stock uses
+`stock`, even when a curated stock stores its components in `ingredients`.
+Stocks nested at any depth use `inline_stock`. No dilution is inferred.
+A `variant` entry belongs to a change event. See the occurrence's
+`change_stage`, `change_action` and `change_json` for its experimental context.
+Equal values, units and notes are combined only within the same scope (#616).
+
 `occurrence_count` is the number of complete rows and `distinct_recipe_count`
 is the number of unique stable recipe IDs, so neither count can be clipped by
 an examples limit.
@@ -337,19 +340,19 @@ normalized_yaml/
     Anaerobic_Medium.yaml
     Marine_Broth.yaml
     ...
-  solutions/
-    mediadive_solution_index.json   # legacy index only; no records live here
 ```
 
-Stock solutions are **not a category**. A solution record carries
-`record_kind: SOLUTION` (or an upstream `mediadive.solution:` /
-`MediaIngredientMech:` term id; see `scripts/record_kinds.py`) and lives in the
-category directory of the media it serves -- 4,772 of them in `bacterial/`.
-`solutions/` held them until `fe5b2f016d` (2026-04-04) moved them, and now
-holds one legacy index. The schema's `CategoryEnum` lists the five directories
-above plus a transitional `imported` value that no record or directory uses;
-`tests/test_record_directories.py` pins that every directory holding records
-is a `CategoryEnum` value (#422).
+Stock solutions live in the category directories alongside media.
+`scripts/record_kinds.py` identifies them by `record_kind: SOLUTION` or an
+upstream `mediadive.solution:` or `MediaIngredientMech:` term ID.
+Use `scripts/mediadive_solution_files.py` to find MediaDive stocks in the
+current corpus. The former `solutions/` directory and its two obsolete
+indexes have been retired (#425). A fresh import can still write a lookup
+index beside its explicit output directory.
+
+The schema's `CategoryEnum` lists the five directories above plus a
+transitional `imported` value. `tests/test_record_directories.py` checks
+that every directory holding records is a category (#422).
 
 ### Importing from Raw to Normalized
 

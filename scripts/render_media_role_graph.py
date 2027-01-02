@@ -45,6 +45,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 logger = logging.getLogger(__name__)
 
 FACET_SLOTS = ("nutritional_roles", "physicochemical_roles", "cellular_metabolic_roles")
@@ -163,7 +166,7 @@ def _iter_recipe_ingredients(recipe: dict) -> Iterator[tuple[str, dict, str]]:
     `parent_id` is the graph-node id of the medium (for direct) or the
     solution (for composition).
     """
-    for ing in recipe.get("ingredients") or []:
+    for ing in ingredient_rows(recipe):
         if isinstance(ing, dict):
             yield "direct", ing, "MEDIUM"
     for sol in recipe.get("solutions") or []:
@@ -174,8 +177,7 @@ def _iter_recipe_ingredients(recipe: dict) -> Iterator[tuple[str, dict, str]]:
 
 def _iter_solution_ingredients(solution: dict) -> Iterator[tuple[str, dict, str]]:
     sol_id = solution_display_id(solution)
-    nested = solution.get("composition") or solution.get("ingredients") or []
-    for ing in nested:
+    for ing in ingredient_rows(solution):
         if isinstance(ing, dict):
             yield f"solution:{sol_id}", ing, sol_id
 

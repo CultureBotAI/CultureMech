@@ -6,11 +6,22 @@ term:
 composition:
 - preferred_term: Milk
   concentration:
-    value: '1000.0'
-    unit: PERCENT_V_V
+    value: '0.1'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:467
     label: Milk
+  notes: Source input 100 ml. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/841
+    supports: SUPPORT
+    snippet: |-
+      "amount": 100,
+                      "unit": "ml"
+    explanation: composition[0], Milk. MediaDive recipe order 1, compound 467. The
+      provider lists a 100 mL batch. 100 ml / 1000 = 0.1 L of input. No final-volume
+      or receiving-medium concentration inferred.
 - preferred_term: Sodium resazurin
   concentration:
     value: '0.0001'
@@ -61,6 +72,13 @@ curation_history:
   action: LLM-curated low-confidence chebi_term (G25 Phase 3)
   notes: '1 chebi_term(s): curator-named compound resolved via OAK+OLS, or de-grounded
     as a mixture, or confirmed correct.'
+- timestamp: '2027-01-01T14:49:08.923424+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/841
+  changes: composition[0] Milk from 1000.0 PERCENT_V_V to 0.1 L.
 ingredients:
 - preferred_term: See source for composition
   concentration:
@@ -69,3 +87,8 @@ ingredients:
 data_quality_flags:
 - incomplete_composition
 category: bacterial
+references:
+- reference: https://mediadive.dsmz.de/rest/solution/841
+  title: Milk Medium
+  notes: source_type=dataset, discovery_mode=existing_record_reference, accessed_on=2027-01-01,
+    response_sha256=f5b6d1f7743bc1c93c72e9c7c3c265a59ddde7f325d7a34f921087a33a7f4f5b

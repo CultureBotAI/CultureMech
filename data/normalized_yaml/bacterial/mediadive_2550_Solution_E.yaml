@@ -6,8 +6,9 @@ term:
 composition:
 - preferred_term: Toluene
   concentration:
-    value: '580.0'
-    unit: PERCENT_V_V
+    value: '0.000058'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:1820
     label: Toluene
@@ -16,10 +17,21 @@ composition:
     label: toluene
     confidence: 1.0
     match_type: exact_match
+  notes: Source input 58 µl. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/2550
+    supports: SUPPORT
+    snippet: |-
+      "amount": 58,
+                      "unit": "\u00b5l"
+    explanation: composition[0], Toluene. MediaDive recipe order 1, compound 1820.
+      The provider lists a 100 mL batch. 58 µl / 1000000 = 0.000058 L of input. No
+      final-volume or receiving-medium concentration inferred.
 - preferred_term: Distilled water
   concentration:
-    value: '1000.0'
-    unit: PERCENT_V_V
+    value: '0.1'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:4
     label: Distilled water
@@ -28,6 +40,16 @@ composition:
     label: water
     confidence: 0.7
     match_type: corpus_consensus
+  notes: Source input 100 ml. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/2550
+    supports: SUPPORT
+    snippet: |-
+      "amount": 100,
+                      "unit": "ml"
+    explanation: composition[1], Distilled water. MediaDive recipe order 2, compound
+      4. The provider lists a 100 mL batch. 100 ml / 1000 = 0.1 L of input. No final-volume
+      or receiving-medium concentration inferred.
 preparation_notes: 'Sterile distilled water gassed with dinitrogen, 100.00 ml. Add
   58 µl toluene.
 
@@ -61,6 +83,14 @@ curation_history:
   action: Replaced low-confidence kg_fallback chebi_term with corpus consensus
   notes: Re-grounded 1 chebi_term(s) to the unanimous reliable CHEBI for the ingredient
     label seen elsewhere in the corpus (G25 Phase 1, zero external lookups).
+- timestamp: '2027-01-01T14:49:09.007457+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/2550
+  changes: composition[0] Toluene from 580.0 PERCENT_V_V to 0.000058 L. composition[1]
+    Distilled water from 1000.0 PERCENT_V_V to 0.1 L.
 ingredients:
 - preferred_term: See source for composition
   concentration:
@@ -69,3 +99,8 @@ ingredients:
 data_quality_flags:
 - incomplete_composition
 category: bacterial
+references:
+- reference: https://mediadive.dsmz.de/rest/solution/2550
+  title: Solution E
+  notes: source_type=dataset, discovery_mode=existing_record_reference, accessed_on=2027-01-01,
+    response_sha256=f2ba250905410ac2686433aaf43065734b7729349d8c74e6dc2eb6a5e1d8a063

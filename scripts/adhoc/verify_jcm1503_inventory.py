@@ -9,12 +9,11 @@ import argparse
 import csv
 import hashlib
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 
 from ingredient_occurrences import (  # noqa: E402
     HELD_MENTION_FIELDS,
@@ -27,7 +26,13 @@ from ingredient_occurrences import (  # noqa: E402
     _write_variant_changes_stream,
     scan_ingredient_occurrences,
 )
-from ingredient_release_bundle import _rows, fingerprint  # noqa: E402
+from ingredient_release_bundle import (  # noqa: E402
+    _rows,
+    _tsv_rows,
+    dependency_inventory,
+    fingerprint,
+    git_state,
+)
 
 MANIFEST_V1 = "2603186e09d8af74028ff875ed8277ef5d2141a98964c6887134e504f8a61114"
 MANIFEST_V3 = "ede822e6424433644ae25f363cb5bfb88b154b453c1e954185ecc2c6cb3c829f"
@@ -60,7 +65,20 @@ def verify_file(directory, manifest_pin):
     return path, metadata
 
 
+def producer_identity():
+    """Bind the local release inputs and this verifier using repository-relative paths."""
+    dependencies = dependency_inventory()
+    verifier = Path(__file__).resolve()
+    dependencies[verifier.relative_to(ROOT).as_posix()] = fingerprint(verifier)
+    payload = json.dumps(dependencies, sort_keys=True, separators=(",", ":")).encode()
+    return {
+        "producer_commit": git_state()["commit"],
+        "producer_sha256": hashlib.sha256(payload).hexdigest(),
+    }
+
+
 def verify(input_dir, v1, v3, *, include_hydrate_parents=False):
+    producer = producer_identity()
     original, _ = verify_file(v1, MANIFEST_V1)
     prior, prior_products = verify_file(v3, MANIFEST_V3)
     full = input_dir.resolve() == (ROOT / "data/normalized_yaml").resolve()
@@ -68,9 +86,9 @@ def verify(input_dir, v1, v3, *, include_hydrate_parents=False):
     scan = scan_ingredient_occurrences(input_dir)
     if scan.errors:
         raise ValueError(f"Native producer reported {len(scan.errors)} input errors")
-    old_base = (r for r in _rows(original) if full or r["source_path"] in selected)
-    old_v3 = (r for r in _rows(prior) if full or r["source_path"] in selected)
     fields = OCCURRENCE_FIELDS[: -len(VARIANT_CONTEXT_FIELDS)]
+    old_base = (r for r in _tsv_rows(original, fields) if full or r["source_path"] in selected)
+    old_v3 = (r for r in _rows(prior) if full or r["source_path"] in selected)
     base_digest, combined_digest = Digest(), Digest()
     variant_digest, hold_digest = Digest(), Digest()
     writer = csv.DictWriter(base_digest, fieldnames=fields, delimiter="\t", lineterminator="\n")
@@ -136,10 +154,10 @@ def verify(input_dir, v1, v3, *, include_hydrate_parents=False):
             expected = prior_products[name]
             if digest.result() != {key: expected[key] for key in ("bytes", "sha256")}:
                 raise ValueError("Native ledger differs from reviewed v3: " + name)
+    if producer_identity() != producer:
+        raise ValueError("Producer changed during verification")
     return {
-        "producer_commit": subprocess.check_output(
-            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
-        ).strip(),
+        **producer,
         "corpus": "full" if full else "subset",
         "source_records": len(selected),
         "historical_manifest_v1": MANIFEST_V1,

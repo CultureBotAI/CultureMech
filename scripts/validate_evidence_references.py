@@ -16,7 +16,8 @@ Verdict vocabulary (matches the Phase 1 plan):
 
   OK                       — snippet found in cached abstract
   MISSING_CACHE            — abstract not in references_cache (run fetcher)
-  MISSING_REFERENCE        — snippet present but no PMID/DOI
+  MISSING_REFERENCE        — snippet present but reference absent
+  UNSUPPORTED_REFERENCE    — snippet cites an unsupported reference (FAIL)
   SNIPPET_NOT_IN_ABSTRACT  — snippet text not found in abstract (FAIL)
   NO_EVIDENCE              — evidence item has neither pmid/doi nor snippet
                              (allowed; informational only)
@@ -125,8 +126,8 @@ def check_evidence(ev: dict, yaml_path: str, container: str) -> Verdict | None:
             "",
             "",
             snippet,
-            "MISSING_REFERENCE",
-            f"unrecognized reference format: {reference!r}",
+            "UNSUPPORTED_REFERENCE",
+            f"cannot check snippet against reference: {reference!r}",
         )
 
     if snippet and not (pmid or doi):
@@ -252,8 +253,8 @@ def main() -> int:
         "--strict",
         action="store_true",
         help=(
-            "exit 2 if any MISSING_CACHE present (default: "
-            "only SNIPPET_NOT_IN_ABSTRACT triggers exit 2)"
+            "also fail on MISSING_CACHE. Unsupported references with snippets "
+            "and abstract mismatches always exit 2."
         ),
     )
     args = ap.parse_args()
@@ -277,8 +278,17 @@ def main() -> int:
     md.append(f"Total evidence items checked: **{len(verdicts)}**\n")
     md.append("\n## Verdicts\n")
     md.append("| Verdict | Count |\n|---|---:|")
-    for k in ("OK", "NO_EVIDENCE", "MISSING_CACHE", "MISSING_REFERENCE", "SNIPPET_NOT_IN_ABSTRACT"):
+    for k in (
+        "OK",
+        "NO_EVIDENCE",
+        "MISSING_CACHE",
+        "MISSING_REFERENCE",
+        "UNSUPPORTED_REFERENCE",
+        "SNIPPET_NOT_IN_ABSTRACT",
+    ):
         md.append(f"| `{k}` | {bucket.get(k, 0)} |")
+    if bucket.get("UNSUPPORTED_REFERENCE"):
+        md.append("\nUnsupported references have unchecked snippets. See the TSV for details.\n")
     if bucket.get("SNIPPET_NOT_IN_ABSTRACT", 0) > 0:
         md.append("\n## SNIPPET_NOT_IN_ABSTRACT (likely hallucinated)\n")
         md.append("| YAML | Container | PMID | Snippet (truncated) |")
@@ -304,7 +314,7 @@ def main() -> int:
     print(f"\nWrote {OUT_TSV.relative_to(REPO_ROOT)}")
     print(f"Wrote {OUT_MD.relative_to(REPO_ROOT)}")
 
-    if bucket.get("SNIPPET_NOT_IN_ABSTRACT", 0) > 0:
+    if bucket.get("SNIPPET_NOT_IN_ABSTRACT") or bucket.get("UNSUPPORTED_REFERENCE"):
         return 2
     if args.strict and bucket.get("MISSING_CACHE", 0) > 0:
         return 2

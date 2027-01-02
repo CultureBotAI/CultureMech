@@ -16,6 +16,7 @@ from typing import Any
 import yaml
 
 from culturemech.export import tree_index
+from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.record_content import PROFILE, STATE_LABELS, content_vector, copy_component
 from culturemech.render_media_pages import published_taxon_ids, slug_for
 
@@ -93,7 +94,7 @@ class BrowserExporter:
                 "media_database": self._extract_media_database(recipe),
                 "media_database_id": self._extract_media_database_id(recipe),
                 # Counts
-                "num_ingredients": len(recipe.get("ingredients", [])),
+                "num_ingredients": len(ingredient_rows(recipe)),
                 "num_solutions": len(recipe.get("solutions", [])),
                 "num_preparation_steps": len(recipe.get("preparation_steps", [])),
                 # Links
@@ -146,7 +147,7 @@ class BrowserExporter:
         names = []
 
         # Extract from main ingredients
-        for ing in recipe.get("ingredients", []):
+        for ing in ingredient_rows(recipe):
             preferred_term = ing.get("preferred_term")
             if preferred_term:
                 names.append(preferred_term)
@@ -159,7 +160,7 @@ class BrowserExporter:
                 names.append(solution_name)
 
             # Add ingredients within the solution (if composition is present)
-            for comp in solution.get("composition", []):
+            for comp in ingredient_rows(solution):
                 comp_name = comp.get("preferred_term")
                 if comp_name:
                     names.append(comp_name)

@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,9 @@ except ImportError:
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "src"))
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+
 DEFAULT_YAML_DIR = REPO_ROOT / "data" / "merge_yaml" / "merged"
 DEFAULT_OUTPUT = REPO_ROOT / "data" / "embeddings" / "records.npz"
 
@@ -88,7 +92,7 @@ def extract_record(yaml_path: Path) -> dict[str, Any] | None:
 
     ingredients: list[str] = []
     roles: set[str] = set()
-    for ing in data.get("ingredients") or []:
+    for ing in ingredient_rows(data):
         if not isinstance(ing, dict):
             continue
         pt = str(ing.get("preferred_term") or "").strip()

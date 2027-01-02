@@ -77,8 +77,6 @@ def main() -> int:
     cwd = args.cwd.resolve(strict=True)
     if not cwd.is_dir():
         parser.error("cwd must be a directory")
-    if os.pathsep in str(cwd):
-        parser.error("cwd must not contain the PATH separator")
     overrides = {}
     for item in args.env:
         name, separator, value = item.partition("=")
@@ -95,15 +93,20 @@ def main() -> int:
     run_dir.mkdir()  # Exclusive reservation: an existing attempt is never overwritten.
     executable = command[0]
     explicit = os.sep in executable
-    if explicit:
-        # Path would silently discard a trailing slash or dot component.
-        directory_only = os.path.basename(executable) in ("", ".", "..")
-        executable_path = None if directory_only else cwd / executable
+    # Joining an empty name or "." can turn a PATH entry itself into the command.
+    # Check the original spelling before joining either kind of path.
+    if os.path.basename(executable) in ("", ".", ".."):
+        executable_path = None
+    elif explicit:
+        executable_path = cwd / executable
     else:
-        # Resolve relative and empty entries in the child's working directory.
-        search_path = os.pathsep.join(str(cwd / part) for part in os.get_exec_path(environment))
-        located = shutil.which(executable, path=search_path)
-        executable_path = Path(located) if located else None
+        # Keep resolved directories intact even when cwd contains the PATH separator.
+        executable_path = None
+        for entry in os.get_exec_path(environment):
+            located = shutil.which(str(cwd / entry / executable))
+            if located is not None:
+                executable_path = Path(located)
+                break
     requested, identity = executable_snapshot(executable_path)
     request = {
         "schema_version": 1,

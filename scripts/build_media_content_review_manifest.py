@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,9 @@ from record_kinds import has_solution_shape, is_solution_record
 from triage_missing_compositions import has_no_usable_composition
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "src"))
+from culturemech.recipe_ingredients import is_composition_marker  # noqa: E402
+
 YAML_ROOT = REPO_ROOT / "data" / "normalized_yaml"
 REPORTS_DIR = REPO_ROOT / "reports"
 YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
@@ -194,6 +198,14 @@ def nested_solution_components(solution: dict[str, Any]) -> tuple[str, Any]:
     return "composition", composition
 
 
+def ingredient_components(rows: Any, path: str):
+    """Retain source positions when skipping a SolutionRecipe instruction."""
+    if isinstance(rows, list):
+        for index, row in enumerate(rows):
+            if not is_composition_marker(row):
+                yield f"{path}[{index}]", row, "INGREDIENT"
+
+
 def iter_components(recipe: dict[str, Any]):
     """Yield location, value, and schema class for every media component.
 
@@ -204,16 +216,10 @@ def iter_components(recipe: dict[str, Any]):
     inline composition is then audited as IngredientDescriptor content.
     """
     if has_solution_shape(recipe):
-        composition = recipe.get("composition")
-        if isinstance(composition, list):
-            for i, component in enumerate(composition):
-                yield f"composition[{i}]", component, "INGREDIENT"
+        yield from ingredient_components(recipe.get("composition"), "composition")
         return
 
-    ingredients = recipe.get("ingredients")
-    if isinstance(ingredients, list):
-        for i, ingredient in enumerate(ingredients):
-            yield f"ingredients[{i}]", ingredient, "INGREDIENT"
+    yield from ingredient_components(recipe.get("ingredients"), "ingredients")
 
     solutions = recipe.get("solutions")
     if not isinstance(solutions, list):
@@ -228,9 +234,7 @@ def iter_solution_components(solution: dict[str, Any], path: str):
         return
 
     nested_key, nested = nested_solution_components(solution)
-    if isinstance(nested, list):
-        for ci, component in enumerate(nested):
-            yield f"{path}.{nested_key}[{ci}]", component, "INGREDIENT"
+    yield from ingredient_components(nested, f"{path}.{nested_key}")
 
     child_solutions = solution.get("solutions")
     if not isinstance(child_solutions, list):
@@ -331,11 +335,9 @@ def summarize_record(
     ingredients = recipe.get("ingredients")
     solutions = recipe.get("solutions")
     composition = recipe.get("composition")
-    row["ingredient_count"] = len(ingredients) if isinstance(ingredients, list) else 0
+    row["ingredient_count"] = 0
     row["solution_count"] = len(solutions) if isinstance(solutions, list) else 0
-    row["top_level_solution_component_count"] = (
-        len(composition) if solution_shape and isinstance(composition, list) else 0
-    )
+    row["top_level_solution_component_count"] = 0
     if not solution_shape and ingredients is not None and not isinstance(ingredients, list):
         flag("MALFORMED_INGREDIENTS", "ingredients")
     if not solution_shape and solutions is not None and not isinstance(solutions, list):
@@ -393,7 +395,11 @@ def summarize_record(
 
     for location, component, component_kind in iter_components(recipe):
         component_entry_count += 1
-        if component_kind == "INGREDIENT" and location.startswith("solutions["):
+        if location.startswith("ingredients["):
+            row["ingredient_count"] += 1
+        elif location.startswith("composition["):
+            row["top_level_solution_component_count"] += 1
+        elif component_kind == "INGREDIENT":
             solution_component_count += 1
 
         if not isinstance(component, dict):

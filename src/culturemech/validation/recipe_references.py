@@ -28,6 +28,12 @@ from linkml_reference_validator.models import (
 )
 from linkml_reference_validator.validation.supporting_text_validator import SupportingTextValidator
 
+# Verified publisher locations for JaLC DOIs missing from Crossref and DataCite.
+# The publisher still has to supply the DOI and title on every parse.
+JSTAGE_ARTICLES = {
+    "doi:10.60369/microresys.25.1_21": "https://www.jstage.jst.go.jp/article/microresys/25/1/25_21/_article/-char/en",
+}
+
 CACHE_VERSION = 1
 PDF_CACHE_VERSION = 2
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
@@ -98,6 +104,8 @@ def recipe_source(reference_id: str) -> RecipeSource | None:
             return RecipeSource(url, "mediadive_" + match[1], match[2])
     if re.fullmatch(r"https://mediadb\.systemsbiology\.net/defined_media/media/[1-9][0-9]*/", url):
         return RecipeSource(url, "mediadb", parsed.path.split("/")[-2])
+    if re.fullmatch(r"https://utex\.org/products/[A-Za-z0-9_-]+", url):
+        return RecipeSource(url, "utex", parsed.path.split("/")[-1])
     if parsed.netloc == "www.dsmz.de" and not parsed.query:
         match = re.fullmatch(
             r"/microorganisms/medium/pdf/DSMZ_Medium([1-9][0-9]*[A-Za-z]?)\.pdf", parsed.path
@@ -150,6 +158,37 @@ def _parse_html_recipe_text(raw: str) -> tuple[str, str]:
         tag.insert_before(" ")
         tag.insert_after(" ")
     return whitespace(soup.get_text()), title
+
+
+UTEX_SUFFIX = " | UTEX Culture Collection of Algae"
+
+
+def utex_product_text(source: RecipeSource, raw: str) -> tuple[str, str]:
+    """Read the display title independently of the stock layout (#582)."""
+    page = BeautifulSoup(raw, "html.parser")
+    canonical = page.find_all("link", rel="canonical")
+    if canonical and (len(canonical) != 1 or canonical[0].get("href") != source.url):
+        raise RecipeReferenceError("source_identity: conflicting UTEX product URL")
+    if len(page.find_all("title")) != 1:
+        raise RecipeReferenceError("source_metadata: missing or ambiguous UTEX title")
+    # The HTML parser already decoded character references once.
+    title = whitespace(page.title.get_text())
+
+    # A joint title/excerpt check needs literal evidence in a single known row.
+    # Layout tables, scripts and unrelated stock headers cannot supply that evidence.
+    for tag in page(["script", "style", "noscript", "template"]):
+        tag.decompose()
+    header = ["#", "Component", "Amount", "Stock Solution Concentration", "Final Concentration"]
+    headers = (header, [*header[:-1], "Final Concentration Per 1 Liter"])
+    lines = []
+    for table in page.find_all("table"):
+        rows = [
+            [whitespace(cell.get_text()) for cell in row.find_all(["th", "td"], recursive=False)]
+            for row in table.find_all("tr")
+        ]
+        if rows and rows[0] in headers and all(len(row) == len(header) for row in rows[1:]):
+            lines.extend(" ".join(row) for row in rows[1:])
+    return "\n".join(lines), title
 
 
 def komodo_recipe_text(source: RecipeSource, raw: str) -> tuple[str, str]:
@@ -485,6 +524,28 @@ def _extract_recipe_pdf(payload, reader_factory, response_limit, page_limit, con
 
 
 def parse_recipe(source: RecipeSource, raw: str, metadata: dict) -> ReferenceContent:
+    if source.provider == "jstage":
+        head = BeautifulSoup(raw, "html.parser").head
+        if not head or len(head.select('meta[name="citation_doi"]')) != 1:
+            raise RecipeReferenceError("source_identity: missing or ambiguous J-STAGE DOI")
+        identifiers = head.select(
+            'meta[name="citation_doi"], meta[name="doi"], meta[name="dc.identifier"]'
+        )
+        if any(tag.get("content", "").strip().lower() != source.accession for tag in identifiers):
+            raise RecipeReferenceError("source_identity: J-STAGE DOI mismatch")
+        # On the English page citation_title can be Japanese.
+        titles = head.select('meta[name="title"]')
+        title = whitespace(titles[0].get("content", "")) if len(titles) == 1 else ""
+        if not title:
+            raise RecipeReferenceError("source_metadata: missing or ambiguous J-STAGE title")
+        return ReferenceContent(
+            reference_id=f"doi:{source.accession}",
+            doi=source.accession,
+            title=title,
+            content_type="metadata",
+            metadata=metadata,
+        )
+
     title = None
     content = raw
     if source.provider == "dsmz_pdf":
@@ -504,6 +565,8 @@ def parse_recipe(source: RecipeSource, raw: str, metadata: dict) -> ReferenceCon
             )
         if "Nothing found." in content:
             raise RecipeReferenceError("source_unavailable: JCM returned no recipe")
+    elif source.provider == "utex":
+        content, title = utex_product_text(source, raw)
     elif source.provider == "komodo":
         content, title = komodo_recipe_text(source, raw)
     elif source.provider == "nbrc":
@@ -765,13 +828,16 @@ class RecipeTextValidator:
         source = recipe_source(reference_id)
         try:
             reference = self.cache.fetch(source)
-            if title is not None and whitespace(title) != whitespace(reference.title):
+            titles = {whitespace(reference.title)}
+            if source.provider == "utex":
+                titles.add(reference.title.removesuffix(UTEX_SUFFIX))
+            if title is not None and whitespace(title) not in titles:
                 message = f"title_mismatch: expected {title!r}; official source title is {reference.title!r}"
             elif quote is not None and not any(
                 literal_match(quote, text)
                 for text in (
                     reference.content.splitlines()
-                    if source.provider == "mediadb"
+                    if source.provider in {"mediadb", "utex"}
                     else [reference.content]
                 )
             ):
@@ -802,9 +868,12 @@ class RecipeTextValidator:
         )
 
     def validate(self, supporting_text, reference_id, expected_title=None, path=None):
+        source = recipe_source(reference_id)
+        # Standalone UTEX excerpts still need the existing validator until the
+        # strict parser covers the saved prose stocks and historical citations.
         result = (
             self._official(reference_id, supporting_text, expected_title, path)
-            if recipe_source(reference_id)
+            if source and (source.provider != "utex" or expected_title is not None)
             else self.fallback.validate(
                 supporting_text, reference_id, expected_title=expected_title, path=path
             )
@@ -812,12 +881,38 @@ class RecipeTextValidator:
         self.results.append(result)
         return result
 
-    def validate_title(self, reference_id, expected_title, path=None):
-        result = (
-            self._official(reference_id, None, expected_title, path)
-            if recipe_source(reference_id)
-            else self.fallback.validate_title(reference_id, expected_title, path=path)
+    def _jstage_title(self, publisher, reference_id, expected_title, path):
+        """Use publisher metadata only when the normal DOI lookup returns no record."""
+        try:
+            result = self.fallback.validate_title(reference_id, expected_title, path=path)
+            if result.is_valid or result.message != f"Could not fetch reference: {reference_id}":
+                return result
+            source = RecipeSource(publisher, "jstage", reference_id.lower()[4:])
+            reference = self.cache.fetch(source)
+            valid = whitespace(expected_title) == reference.title
+            verdict = "Title validated" if valid else "Publisher title mismatch"
+            message = f"{verdict} via J-STAGE {publisher} (SHA-256 {reference.metadata['sha256']})"
+        except (requests.RequestException, RecipeReferenceError) as error:
+            valid = False
+            message = f"Could not verify {reference_id}: {type(error).__name__} {error}"
+        return ValidationResult(
+            is_valid=valid,
+            reference_id=reference_id,
+            supporting_text="",
+            severity=ValidationSeverity.INFO if valid else ValidationSeverity.ERROR,
+            message=message,
+            path=path,
         )
+
+    def validate_title(self, reference_id, expected_title, path=None):
+        publisher = JSTAGE_ARTICLES.get(reference_id.lower())
+        if publisher:
+            result = self._jstage_title(publisher, reference_id, expected_title, path)
+        elif recipe_source(reference_id):
+            result = self._official(reference_id, None, expected_title, path)
+        else:
+            result = self.fallback.validate_title(reference_id, expected_title, path=path)
+
         # DOI registries can retain publisher markup in otherwise identical titles.
         # Retry only a title mismatch; never turn an access failure into a match.
         if (

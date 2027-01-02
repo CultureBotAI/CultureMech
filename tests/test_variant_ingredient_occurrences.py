@@ -135,6 +135,9 @@ def test_native_scan_preserves_all_changes_without_materializing_variant_formula
         zero.concentration_value == "0"
     )  # explicit target, no numerical or base-formulation inference
     assert json.loads(zero.ingredient_json)["concentration"]["per_volume"] == "per liter"
+    assert occurrences._concentration_rows([zero]) == [
+        {"scope": "variant", "value": "0", "unit": "G_PER_L", "notes": ""}
+    ]
     # Defense in depth: even passing the whole ledger to a summary cannot admit removals.
     present = occurrences.build_ingredient_list(result.variant_changes)
     assert sum(row["occurrence_count"] for row in present) == 4

@@ -2,7 +2,7 @@
 <h2>Preparation</h2>
 <ol class="prep">
 {% for step in medium.preparation_steps %}
-  <li class="prewrap">{{ step if step is string else step.text or step.description or step }}</li>
+  <li class="prewrap">{{ (step if step is string else step.text or step.description or step)|wrap_addresses }}</li>
 {% endfor %}
 </ol>
 </section>

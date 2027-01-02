@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -329,6 +330,9 @@ def test_the_gate_baselines_match_the_current_corpus(acp, media_records):
     that cannot fail.
     """
     rows = acp.audit_parsed(media_records)
+    counts = Counter(row["finding"] for row in rows)
+    for detector, count in counts.items():
+        assert count <= acp.DETECTOR_BASELINES[detector], detector
     rows_baseline = CONCENTRATION_BACKLOG_BASELINE
     assert len(rows) <= rows_baseline, f"{len(rows)} rows exceeds the gate baseline {rows_baseline}"
     # A baseline far above the real count cannot fail, which is worse than no gate.
@@ -344,8 +348,6 @@ def test_the_gate_baselines_match_the_current_corpus(acp, media_records):
     # summarize_records re-reads the flagged files and blew the slow-test budget on
     # CI (193s). The cocktail rule mirrors summarize_records: no `solutions:` block
     # and >= COCKTAIL_MIN_ROWS indicator OR trace rows.
-    from collections import Counter
-
     has_solutions = {
         str(p.relative_to(acp.NORMALIZED)): bool(d.get("solutions")) for p, d in media_records
     }
@@ -389,3 +391,42 @@ def test_the_gate_is_wired_into_ci():
     ]
     assert audit_steps, "no executable step runs the plausibility gate"
     assert all("if" not in step for step in audit_steps), "plausibility gate can be skipped"
+
+
+@pytest.mark.parametrize(
+    "water,trace,indicator,increased",
+    [
+        (492, 4328, 4432, None),
+        (491, 4327, 4431, None),
+        (491, 4329, 4432, "TRACE_SALT_AS_STOCK"),
+        (493, 4327, 4432, "WATER_AS_VOLUME"),
+        (491, 4328, 4433, "INDICATOR_UNIT_SLIP"),
+    ],
+)
+def test_gate_reports_each_detector_independently(
+    acp, tmp_path, monkeypatch, capsys, water, trace, indicator, increased
+):
+    def findings(detector, count):
+        return [{"finding": detector, "file_path": "fixture.yaml"}] * count
+
+    rows = (
+        findings("WATER_AS_VOLUME", water)
+        + findings("TRACE_SALT_AS_STOCK", trace)
+        + findings("INDICATOR_UNIT_SLIP", indicator)
+    )
+    monkeypatch.setattr(acp, "audit", lambda root: rows)
+    monkeypatch.setattr(
+        acp, "summarize_records", lambda rows, root: [{"flattened_cocktail": "yes"}] * 171
+    )
+    status = acp.main(
+        ["--out", str(tmp_path / "audit.tsv"), "--max-allowed", "9252", "--max-cocktails", "171"]
+    )
+    captured = capsys.readouterr()
+    if increased:
+        assert len(rows) == 9252
+        assert status == 1
+        assert increased in captured.err
+        assert captured.err.count("FAIL") == 1
+    else:
+        assert status == 0
+        assert not captured.err

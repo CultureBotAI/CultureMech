@@ -300,12 +300,12 @@ def test_shape_selects_the_root_field_and_inline_stocks_add_their_composition(
                 {
                     "preferred_term": "Shared stock",
                     "term": {"id": "mediadive.solution:3"},
-                    "composition": [{"preferred_term": "REFERENCE MUST NOT EXPAND"}],
+                    "composition": [{"preferred_term": "Nicotinic acid"}],
                 },
                 {
                     "preferred_term": "Local reference",
                     "culturemech_term": {"id": "CultureMech:000002"},
-                    "composition": [{"preferred_term": "LOCAL REFERENCE MUST NOT EXPAND"}],
+                    "composition": [{"preferred_term": "Biotin"}],
                 },
             ],
         },
@@ -339,7 +339,10 @@ def test_shape_selects_the_root_field_and_inline_stocks_add_their_composition(
             "record_kind": "SOLUTION",
             "name": "Curated solution retaining media shape",
             "physical_state": "LIQUID",
-            "ingredients": [{"preferred_term": "PABA"}],
+            "ingredients": [
+                {"preferred_term": "See source for composition"},
+                {"preferred_term": "PABA"},
+            ],
         },
     )
 
@@ -354,6 +357,7 @@ def test_shape_selects_the_root_field_and_inline_stocks_add_their_composition(
         ("CultureMech:000003", "composition", "Nicotinic acid"),
         ("CultureMech:000004", "ingredients", "PABA"),
     ]
+    assert rows[-1]["component_index"] == 1  # keep the source coordinate across a stub
     assert {row["recipe_label"] for row in rows if row["recipe_id"] == "CultureMech:000001"} == {
         "legacy_medium_name"
     }
@@ -483,13 +487,46 @@ def test_inline_stocks_sort_in_document_order(occurrence_module, tmp_path):
     assert [row["component_field"] for row in unmapped["recipe_occurrences"]] == expected
 
 
+@pytest.mark.parametrize("summary", [True, False])
+def test_blank_placeholders_follow_stock_and_component_order(occurrence_module, tmp_path, summary):
+    _write(
+        tmp_path,
+        "medium.yaml",
+        {
+            "id": "CultureMech:000001",
+            "name": "many_stocks",
+            "ingredients": [],
+            "physical_state": "LIQUID",
+            "solutions": [
+                {
+                    "preferred_term": f"Stock {i}",
+                    "composition": [{"preferred_term": ""} for _ in range(11 if i == 2 else 1)],
+                }
+                for i in range(11)
+            ],
+        },
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors and len(result.occurrences) == 21
+    expected = [
+        f"blank:{row.recipe_id}:{row.component_field}:{row.component_index}"
+        for row in result.occurrences
+    ]
+    if summary:
+        output = occurrence_module.build_unmapped_output(result.occurrences)
+        assert [row["placeholder_id"] for row in output["unmapped_ingredients"]] == expected
+    else:
+        entries = occurrence_module.build_ingredient_list(result.occurrences)
+        assert [row["preferred_term"] for row in entries] == expected
+
+
 def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence_module, tmp_path):
     """Which nested solutions count as references, and what lies below one.
 
     A ``culturemech_term`` may name a medium as well as a solution record.  A
     local link naming no scanned record falls back to the ``term.id``; with
-    neither, the stock is inline.  Nothing below a reference is expanded,
-    including inline stocks nested in its copy.
+    neither, the stock is inline. Keep new components below the reference
+    without repeating the components already on the referenced record.
     """
 
     corpus = tmp_path / "corpus"
@@ -525,13 +562,13 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
                 {
                     "preferred_term": "Base medium",
                     "culturemech_term": {"id": "CultureMech:000008"},
-                    "composition": [{"preferred_term": "LINK TO A MEDIUM MUST NOT EXPAND"}],
+                    "composition": [{"preferred_term": "PABA"}],
                 },
                 {
                     "preferred_term": "Shared stock",
                     "culturemech_term": {"id": "CultureMech:999999"},
                     "term": {"id": "mediadive.solution:7"},
-                    "composition": [{"preferred_term": "STALE LINK MUST FALL BACK"}],
+                    "composition": [{"preferred_term": "Biotin"}],
                 },
                 {
                     "preferred_term": "Stock with a stale link",
@@ -545,9 +582,7 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
                     "solutions": [
                         {
                             "preferred_term": "Inner stock",
-                            "composition": [
-                                {"preferred_term": "BELOW A REFERENCE MUST NOT EXPAND"}
-                            ],
+                            "composition": [{"preferred_term": "Only in child"}],
                         }
                     ],
                 },
@@ -564,6 +599,76 @@ def test_reference_rules_cover_local_links_fallback_and_nested_stocks(occurrence
     ] == [
         ("ingredients", "EDTA"),
         ("solutions/2/composition", "Nicotinic acid"),
+        ("solutions/3/solutions/0/composition", "Only in child"),
+    ]
+
+
+def test_copies_emit_only_differences_from_the_nearest_reference(occurrence_module, tmp_path):
+    corpus = tmp_path / "corpus"
+    canonical = {"preferred_term": "Shared", "term": {"id": "mediadive.compound:9"}}
+    _write(
+        corpus,
+        "bacterial/z_shared.yaml",
+        {
+            "id": "CultureMech:000007",
+            "name": "Shared",
+            "physical_state": "LIQUID",
+            "ingredients": [canonical],
+            "solutions": [
+                {"preferred_term": "Local", "composition": [{"preferred_term": "Extra"}]}
+            ],
+        },
+    )
+    _write(
+        corpus,
+        "bacterial/z_child.yaml",
+        {
+            "id": "CultureMech:000008",
+            "preferred_term": "Child",
+            "term": {"id": "mediadive.solution:8"},
+            "composition": [{"preferred_term": "Already here"}],
+        },
+    )
+    _write(
+        corpus,
+        "bacterial/a_medium.yaml",
+        {
+            "id": "CultureMech:000001",
+            "name": "Parent",
+            "physical_state": "LIQUID",
+            "ingredients": [],
+            "solutions": [
+                {
+                    "preferred_term": "Shared",
+                    "culturemech_term": {"id": "CultureMech:000007"},
+                    "composition": [
+                        {**canonical, "preferred_term": "Alias"},
+                        {"preferred_term": "EXTRA"},
+                        {"preferred_term": "Only here"},
+                    ],
+                    "solutions": [
+                        {
+                            "preferred_term": "Child",
+                            "term": {"id": "mediadive.solution:8"},
+                            "composition": [
+                                {"preferred_term": "already   HERE"},
+                                {"preferred_term": "Extra"},
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+    scan = occurrence_module.scan_ingredient_occurrences(corpus)
+    assert not scan.errors
+    assert [
+        (row.component_field, row.component_index, row.preferred_term, row.concentration_scope)
+        for row in scan.occurrences
+        if row.recipe_id == "CultureMech:000001"
+    ] == [
+        ("solutions/0/composition", 2, "Only here", "inline_stock"),
+        ("solutions/0/solutions/0/composition", 1, "Extra", "inline_stock"),
     ]
 
 
@@ -1050,6 +1155,116 @@ def test_multi_output_replace_failure_rolls_back_and_preserves_modes(
     assert mapped_path.stat().st_mode & 0o777 == 0o640
 
 
+@pytest.mark.parametrize(
+    "kind, label", [("mapped", "EDTA"), ("unmapped", "Synthetic unmapped ingredient 616")]
+)
+def test_closed_summary_accepts_withheld_and_ordinary_concentrations(
+    occurrence_module, tmp_path, kind, label
+):
+    _write(
+        tmp_path,
+        "stock.yaml",
+        {
+            "id": "CultureMech:000002",
+            "preferred_term": "Stock",
+            "term": {"id": "mediadive.solution:2"},
+            "composition": [
+                {"preferred_term": label, "concentration": {"value": value, "unit": "PERCENT_V_V"}}
+                for value in ("101", "100")
+            ],
+        },
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    output = getattr(occurrence_module, f"build_{kind}_output")(result.occurrences)
+    (ingredient,) = output[f"{kind}_ingredients"]
+    withheld, ordinary = ingredient["concentration_info"]
+    assert withheld == {
+        "scope": "stock",
+        "value": "",
+        "unit": "",
+        "notes": "",
+        "status": "withheld",
+        "source_locator": "stock.yaml#/composition/0/concentration",
+    }
+    assert ordinary == {"scope": "stock", "value": "100", "unit": "PERCENT_V_V", "notes": ""}
+    validator = Validator(
+        schema=str(REPO_ROOT / f"src/culturemech/schema/{kind}_ingredients_schema.yaml"),
+        validation_plugins=[JsonschemaValidationPlugin(closed=True)],
+    )
+    target = f"{kind.capitalize()}IngredientsCollection"
+    report = validator.validate(output, target_class=target)
+    assert not [issue for issue in report.results if issue.severity == Severity.ERROR]
+    withheld["status"] = "unverified"
+    report = validator.validate(output, target_class=target)
+    assert any(issue.severity == Severity.ERROR for issue in report.results)
+
+
+def test_summary_concentrations_deduplicate_only_within_scope(occurrence_module, tmp_path):
+    amounts = [
+        {
+            "preferred_term": label,
+            "concentration": {"value": "5", "unit": "G_PER_L"},
+            "notes": "same note",
+        }
+        for label in ("EDTA", "Synthetic unmapped ingredient 616")
+    ]
+    medium = {
+        "id": "CultureMech:000001",
+        "name": "Example",
+        "physical_state": "LIQUID",
+        "ingredients": amounts,
+        "solutions": [
+            {
+                "preferred_term": "Inline",
+                "composition": amounts,
+                "solutions": [{"preferred_term": "Nested", "composition": amounts}],
+            }
+        ],
+    }
+    _write(tmp_path, "medium.yaml", medium)
+    _write(
+        tmp_path,
+        "stock.yaml",
+        {
+            "id": "CultureMech:000002",
+            "preferred_term": "Stock",
+            "term": {"id": "mediadive.solution:2"},
+            "composition": amounts,
+        },
+    )
+    # A curated stock can have the same root fields as a medium.
+    _write(
+        tmp_path,
+        "curated.yaml",
+        {**medium, "id": "CultureMech:000003", "record_kind": "SOLUTION", "solutions": []},
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    for kind in ("mapped", "unmapped"):
+        builder = getattr(occurrence_module, f"build_{kind}_output")
+        output = builder(result.occurrences)
+        (ingredient,) = output[f"{kind}_ingredients"]
+        assert ingredient["occurrence_count"] == 5
+        expected = [
+            {"scope": scope, "value": "5", "unit": "G_PER_L", "notes": "same note"}
+            for scope in ("inline_stock", "medium", "stock")
+        ]
+        assert ingredient["concentration_info"] == expected
+        curated = builder([row for row in result.occurrences if row.recipe_id.endswith("000003")])
+        assert curated[f"{kind}_ingredients"][0]["concentration_info"] == [expected[-1]]
+        validator = Validator(
+            schema=str(REPO_ROOT / f"src/culturemech/schema/{kind}_ingredients_schema.yaml"),
+            validation_plugins=[JsonschemaValidationPlugin(closed=True)],
+        )
+        target = f"{kind.capitalize()}IngredientsCollection"
+        report = validator.validate(output, target_class=target)
+        assert not [issue for issue in report.results if issue.severity == Severity.ERROR]
+        del ingredient["concentration_info"][0]["scope"]
+        report = validator.validate(output, target_class=target)
+        assert any(issue.severity == Severity.ERROR for issue in report.results)
+
+
 def test_imported_category_outputs_validate_against_closed_summary_schemas(
     occurrence_module, tmp_path
 ):
@@ -1106,10 +1321,11 @@ def test_imported_category_outputs_validate_against_closed_summary_schemas(
         path = tmp_path / f"summary-{index}.yaml"
         occurrence_module.write_yaml_output(path, output)
         published = yaml.safe_load(path.read_text(encoding="utf-8"))
-        report = Validator(
+        validator = Validator(
             schema=str(schema),
             validation_plugins=[JsonschemaValidationPlugin(closed=True)],
-        ).validate(published, target_class=target_class)
+        )
+        report = validator.validate(published, target_class=target_class)
         assert not [result for result in report.results if result.severity == Severity.ERROR]
         entries = next(value for key, value in published.items() if key.endswith("_ingredients"))
         fields = {
@@ -1118,6 +1334,9 @@ def test_imported_category_outputs_validate_against_closed_summary_schemas(
             for occurrence in entry.get("recipe_occurrences") or []
         }
         assert any(field.startswith("solutions/") for field in fields), target_class
+        entries[0]["recipe_occurrences"][0]["component_field"] += "\n"
+        report = validator.validate(published, target_class=target_class)
+        assert any(issue.severity == Severity.ERROR for issue in report.results), target_class
 
 
 def test_output_paths_must_be_distinct_before_publication(occurrence_module, tmp_path):
