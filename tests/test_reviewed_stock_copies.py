@@ -5,9 +5,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-from ingredient_occurrences import scan_ingredient_occurrences
+from ingredient_occurrences import build_unmapped_output, scan_ingredient_occurrences
+from linkml.validator import Validator
+from linkml.validator.plugins import JsonschemaValidationPlugin
+from linkml.validator.report import Severity
 
-SOURCE = Path(__file__).resolve().parents[1] / "data/normalized_yaml/bacterial"
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "data/normalized_yaml/bacterial"
 PARENTS = {
     "013022": (
         "modified_thermus_medium_with_3_nacl",
@@ -74,6 +78,23 @@ def test_source_copy_occurrences(target, scan):
             assert not row.resolved_identifier
         else:
             assert rows == []
+
+
+def test_conflicting_stock_copies_validate_in_unmapped_summary(scan):
+    output = build_unmapped_output(scan.occurrences)
+    conflicts = [
+        row["recipe_id"]
+        for group in output["unmapped_ingredients"]
+        for row in group["recipe_occurrences"]
+        if row["resolution_source"] == "source_conflict"
+    ]
+    assert sorted(conflicts) == ["CultureMech:006689", "CultureMech:006691"]
+    validator = Validator(
+        schema=str(ROOT / "src/culturemech/schema/unmapped_ingredients_schema.yaml"),
+        validation_plugins=[JsonschemaValidationPlugin(closed=True)],
+    )
+    report = validator.validate(output, target_class="UnmappedIngredientsCollection")
+    assert not [issue.message for issue in report.results if issue.severity == Severity.ERROR]
 
 
 @pytest.mark.parametrize("target", PARENTS)
