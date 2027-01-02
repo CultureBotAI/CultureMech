@@ -2,7 +2,7 @@
 <h2>Provenance</h2>
 {% if medium.merged_from %}
   <p class="muted">Merged from {{ medium.merged_from|length }} source record{{ '' if medium.merged_from|length == 1 else 's' }}.</p>
-  <ul>{% for source in medium.merged_from %}<li>{{ source|normalized_source }}</li>{% endfor %}</ul>
+  <ul>{% for source in medium.merged_from %}<li>{{ source|normalized_source(medium) }}</li>{% endfor %}</ul>
 {% endif %}
 {% if medium.curation_history %}
 <table class="curation">

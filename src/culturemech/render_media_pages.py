@@ -172,9 +172,53 @@ def normalized_source_index() -> dict[str, str]:
     return {stem: next(iter(ids)) for stem, ids in candidates.items() if len(ids) == 1}
 
 
-def normalized_source(value: object) -> Markup:
+def _source_key(record: dict) -> tuple[str | None, str | None]:
+    term = (record.get("media_term") or {}).get("term")
+    return record.get("name"), (term or {}).get("id")
+
+
+@lru_cache(maxsize=1)
+def _source_ids(root: Path) -> dict[tuple[str | None, str | None], set[str]]:
+    """Index exact names and source IDs only when filenames are insufficient."""
+    ids: dict[tuple[str | None, str | None], set[str]] = {}
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    for identifier, path in normalized_records(root).items():
+        record = yaml.load((root / path).read_bytes(), Loader=loader)
+        if isinstance(record, dict) and record.get("id") == identifier:
+            ids.setdefault(_source_key(record), set()).add(identifier)
+    return ids
+
+
+def _contributor(name: str, medium: dict) -> str | None:
+    sources = medium.get("merged_from", [])
+    if sources.count(name) != 1:
+        return None
+    canonical = str(medium.get("id", ""))
+    path = normalized_records(REPO_ROOT).get(canonical)
+    if path and Path(path).stem == name:
+        return canonical
+    if len(sources) == 1:
+        key = _source_key(medium)
+        if name != key[0]:
+            return None
+        return canonical if _source_ids(REPO_ROOT).get(key) == {canonical} else None
+
+    refs = {
+        s["source_id"]
+        for s in medium.get("synonyms") or []
+        if isinstance(s, dict) and s.get("name") == name and s.get("source_id")
+    }
+    if len(refs) != 1:
+        return None
+    matches = _source_ids(REPO_ROOT).get((name, refs.pop()), set())
+    return next(iter(matches)) if len(matches) == 1 and canonical not in matches else None
+
+
+def normalized_source(value: object, medium: dict | None = None) -> Markup:
     text = str(value)
     identifier = normalized_source_index().get(text)
+    if not identifier and medium:
+        identifier = _contributor(text, medium)
     if identifier:
         return Markup('<a href="{}">{}</a> <span class="muted">({})</span>').format(
             reference_url(identifier), text, identifier
@@ -390,6 +434,10 @@ def render_one(
         return "error:no-id", None, ""
     slug = slug_for(medium, source_path)
     out_path = out_dir / f"{slug}.html"
+    # A normalized source can change without touching the merged YAML.
+    if sources := medium.get("merged_from"):
+        links = "".join(normalized_source(source, medium) for source in sources)
+        build_sig = hashlib.sha256((build_sig + links).encode()).hexdigest()[:12]
     if not force and out_path.exists():
         # Skip only when the page is fresher than its YAML AND was built with the
         # current template+renderer signature; a template/renderer edit changes
@@ -526,6 +574,7 @@ def render_pages(
     out_dir.mkdir(parents=True, exist_ok=True)
     index_dir.mkdir(parents=True, exist_ok=True)
 
+    _source_ids.cache_clear()
     env = make_env(templates_dir)
     build_sig = hashlib.sha256(
         (build_signature(templates_dir) + relative_href(out_dir, index_dir)).encode()

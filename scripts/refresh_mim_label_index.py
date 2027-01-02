@@ -23,6 +23,7 @@ from culturemech.ingredients.mim_label_index import (
     INDEX_HEADER,
     MIM_REPOSITORY,
     MIM_SOURCE_PATH,
+    SAFE_AMBIGUITIES,
     MIMLabelIndex,
 )
 
@@ -80,6 +81,55 @@ def semantic_delta(
     return added, removed, changed
 
 
+def replay_resolutions(
+    old: MIMLabelIndex, new: MIMLabelIndex, queries: set[str]
+) -> dict[str, list[tuple[str, str | None, str | None]]]:
+    """Compare effective identities, including queries that only match weakly."""
+    results: dict[str, list[tuple[str, str | None, str | None]]] = {
+        "same": [],
+        "lost": [],
+        "gained": [],
+        "moved": [],
+    }
+    for query in sorted(queries):
+        before = old.resolve_label(query).identifier
+        after = new.resolve_label(query).identifier
+        if before == after:
+            kind = "same"
+        elif after is None:
+            kind = "lost"
+        elif before is None:
+            kind = "gained"
+        else:
+            kind = "moved"
+        results[kind].append((query, before, after))
+    return results
+
+
+def report_resolutions(old: MIMLabelIndex, new: MIMLabelIndex) -> None:
+    labels = {row.label for row in old.rows}
+    variants = {
+        re.sub(r"[\s_-]+", separator, label) for label in labels for separator in (" ", "-", "_")
+    } - labels
+    for title, queries in (("old labels", labels), ("separator variants", variants)):
+        results = replay_resolutions(old, new, queries)
+        print(f"{title}: " + " ".join(f"{kind}={len(rows)}" for kind, rows in results.items()))
+        for kind in ("lost", "gained", "moved"):
+            for label, before, after in results[kind][:20]:
+                print(f"{kind.upper()}\t{label}\t{before or '-'} -> {after or '-'}")
+
+    old_answers = old.semantic_answers()
+    new_answers = new.semantic_answers()
+    unsafe = sorted(
+        key
+        for key in old_answers.keys() & new_answers.keys()
+        if old_answers[key][2] in SAFE_AMBIGUITIES and new_answers[key][2] not in SAFE_AMBIGUITIES
+    )
+    print(f"safe to unsafe ambiguity: {len(unsafe)}")
+    for key in unsafe[:20]:
+        print(f"UNSAFE\t{key}\t{old_answers[key][2]} -> {new_answers[key][2]}")
+
+
 def _atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -124,6 +174,7 @@ def refresh(commit: str, data: bytes, *, apply: bool = False) -> tuple[int, int,
         if len(labels) > 20:
             print(f"{kind}\t... {len(labels) - 20} more")
 
+    report_resolutions(old, new)
     if not apply:
         print("Preview only: vendored artifact not changed. Pass --apply to update the pin.")
         return len(added), len(removed), len(changed)

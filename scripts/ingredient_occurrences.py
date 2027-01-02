@@ -42,6 +42,7 @@ from culturemech.ingredients.mim_label_index import (
     ResolutionSource,
     resolve_ingredient,
 )
+from culturemech.ingredients.source_conflicts import JCM1503_HOLD, jcm1503_hold_matches
 from culturemech.validation.variant_ingredients import variant_ingredient_validation_results
 
 VARIANT_CONTEXT_FIELDS = (
@@ -98,7 +99,6 @@ INGREDIENT_LIST_FIELDS = (
     "recipe_categories",
 )
 LIST_SEPARATOR = " | "
-JCM1503_HOLD = ("CultureMech:015920", "solutions/1/composition", 0)
 # MIM #2029: each native source names a hydrate whose ChEBI parent is inexact.
 # Preserve the original source descriptor and abstain until a coordinate-level
 # review supplies a replacement. Material-level approval alone cannot do that.
@@ -356,17 +356,6 @@ def _recipe_label(instance: Mapping[str, Any], record_class: str) -> tuple[str, 
 
 def _decision_value(value: str | None) -> str:
     return value or ""
-
-
-def _jcm1503_hold_matches(recipe: Mapping[str, Any]) -> bool:
-    """Bind the MIM #1241 source conflict before emitting any part of JCM1503."""
-    try:
-        descriptor = recipe["solutions"][1]["composition"][0]
-    except (IndexError, KeyError, TypeError):
-        return False
-    return hashlib.sha256(_cell(descriptor).encode()).hexdigest() == (
-        "370bd435a7b15e1b1a4316bf404cb65f5bd591d1dc116375f735838aa6be59cc"
-    )
 
 
 def _hydrate_parent_source_error(recipe: Mapping[str, Any], recipe_id: str, source_path: str):
@@ -808,7 +797,7 @@ def scan_ingredient_occurrences(
         if parent_error is not None:
             errors.append(parent_error)
             continue
-        if recipe_id == JCM1503_HOLD[0] and not _jcm1503_hold_matches(instance):
+        if recipe_id == JCM1503_HOLD[0] and not jcm1503_hold_matches(instance):
             errors.append(
                 _error(
                     source_path,
