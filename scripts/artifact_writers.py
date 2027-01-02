@@ -65,15 +65,16 @@ class _Scope:
         self.basename = basename
         self.bound: set[str] = set(inherited)
         self.wrote = False
-        self.any_bound = False   # did any scope bind a NEW name to the artifact?
-        self._opened_from: dict[str, str] = {}   # handle name -> path name
+        self.any_bound = False  # did any scope bind a NEW name to the artifact?
+        self._opened_from: dict[str, str] = {}  # handle name -> path name
         # child (def/class) nodes with the bindings visible where they are defined
         self.children: list[tuple[ast.AST, set[str]]] = []
 
     def _mentions(self, node: ast.AST | None) -> bool:
         return node is not None and any(
-            isinstance(n, ast.Constant) and isinstance(n.value, str)
-            and self.basename in n.value for n in ast.walk(node))
+            isinstance(n, ast.Constant) and isinstance(n.value, str) and self.basename in n.value
+            for n in ast.walk(node)
+        )
 
     def _root_name(self, node: ast.AST) -> str | None:
         """The name a path expression resolves to. `args.out` resolves to "out"
@@ -112,7 +113,9 @@ class _Scope:
             self._on_annassign(node)
         elif isinstance(node, ast.With):
             for item in node.items:
-                if isinstance(item.context_expr, ast.Call) and isinstance(item.optional_vars, ast.Name):
+                if isinstance(item.context_expr, ast.Call) and isinstance(
+                    item.optional_vars, ast.Name
+                ):
                     self._track_handle(item.optional_vars, item.context_expr)
         elif isinstance(node, ast.Call):
             self._on_call(node)
@@ -132,7 +135,11 @@ class _Scope:
                     # the rest of this scope (#211).
                     self.bound.discard(tgt.id)
                     self._opened_from.pop(tgt.id, None)
-        if isinstance(node.value, ast.Call) and node.targets and isinstance(node.targets[0], ast.Name):
+        if (
+            isinstance(node.value, ast.Call)
+            and node.targets
+            and isinstance(node.targets[0], ast.Name)
+        ):
             self._track_handle(node.targets[0], node.value)
             self._track_writer_object(node.targets[0], node.value)
 
@@ -148,11 +155,17 @@ class _Scope:
         path_name = mode = None
         if isinstance(call.func, ast.Attribute) and call.func.attr == "open":
             path_name = self._root_name(call.func.value)
-            mode = call.args[0].value if call.args and isinstance(call.args[0], ast.Constant) else "r"
+            mode = (
+                call.args[0].value if call.args and isinstance(call.args[0], ast.Constant) else "r"
+            )
         elif isinstance(call.func, ast.Name) and call.func.id == "open":
             if call.args:
                 path_name = self._root_name(call.args[0])
-            mode = call.args[1].value if len(call.args) > 1 and isinstance(call.args[1], ast.Constant) else "r"
+            mode = (
+                call.args[1].value
+                if len(call.args) > 1 and isinstance(call.args[1], ast.Constant)
+                else "r"
+            )
         for kw in call.keywords:
             if kw.arg == "mode" and isinstance(kw.value, ast.Constant):
                 mode = kw.value.value
@@ -168,24 +181,26 @@ class _Scope:
 
     def _on_call(self, node: ast.Call) -> None:
         func = node.func
-        # Dominant pattern here: the path is a module constant used as an argparse
-        # default, and the write goes through `args.out`. The default resolves
-        # against the bindings visible at this point (module constant inherited).
+        # args.out can carry the module path by default or via const when
+        # --out is given without a filename (nargs="?").
         if isinstance(func, ast.Attribute) and func.attr == "add_argument":
             dest = None
             for arg in node.args:
-                if isinstance(arg, ast.Constant) and isinstance(arg.value, str) \
-                        and arg.value.startswith("--"):
+                if (
+                    isinstance(arg, ast.Constant)
+                    and isinstance(arg.value, str)
+                    and arg.value.startswith("--")
+                ):
                     dest = arg.value.lstrip("-").replace("-", "_")
-            default_bound = False
+            path_bound = False
             for kw in node.keywords:
                 if kw.arg == "dest" and isinstance(kw.value, ast.Constant):
                     dest = str(kw.value.value)
-                if kw.arg == "default":
+                if kw.arg in {"default", "const"}:
                     name = self._root_name(kw.value)
                     if (name and name in self.bound) or self._mentions(kw.value):
-                        default_bound = True
-            if dest and default_bound:
+                        path_bound = True
+            if dest and path_bound:
                 self.bound.add(dest)
                 self.any_bound = True
         if isinstance(func, ast.Attribute):
@@ -210,13 +225,14 @@ def _analyze_child(node: ast.AST, basename: str, inherited: set[str]) -> tuple[b
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
         args = node.args
         positional = [a.arg for a in args.args]
-        for name, default in zip(positional[len(positional) - len(args.defaults):],
-                                 args.defaults, strict=True):
+        for name, default in zip(
+            positional[len(positional) - len(args.defaults) :], args.defaults, strict=True
+        ):
             if scope._mentions(default):
                 scope.bound.add(name)
                 scope.any_bound = True
             elif name in scope.bound:
-                scope.bound.discard(name)   # param shadows an inherited name
+                scope.bound.discard(name)  # param shadows an inherited name
         for kwarg, default in zip([a.arg for a in args.kwonlyargs], args.kw_defaults, strict=True):
             if default is not None and scope._mentions(default):
                 scope.bound.add(kwarg)
@@ -246,8 +262,11 @@ def writes_artifact(source: str, basename: str) -> str:
 
 def _writes_something(tree: ast.AST) -> bool:
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
-                and node.func.attr in (WRITE_METHODS | DUMP_FUNCS):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in (WRITE_METHODS | DUMP_FUNCS)
+        ):
             return True
     return False
 
