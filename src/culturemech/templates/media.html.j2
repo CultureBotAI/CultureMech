@@ -31,7 +31,7 @@
 <header>
   <div class="header-top">
     <div>
-      <h1>{{ medium.name or medium.preferred_term }}</h1>
+      <h1>{{ (medium.name or medium.preferred_term)|break_at_underscores }}</h1>
       <div class="meta">
         <span class="curie">{{ medium.id }}</span>
         {% if medium.category %}
@@ -45,7 +45,7 @@
         {% endif %}
       </div>
       {% if medium.original_name and medium.original_name != medium.name %}
-        <div class="muted">Original name: <em>{{ medium.original_name }}</em></div>
+        <div class="muted">Original name: <em>{{ medium.original_name|break_at_underscores }}</em></div>
       {% endif %}
     </div>
     <form class="record-search" action="{{ browser_href or '../app/browser.html' }}" method="get" role="search">
@@ -74,7 +74,7 @@
 </main>
 <footer>
   <small class="muted">
-    Generated from <code>{{ source_path }}</code> &middot;
+    Generated from <code>{{ source_path|break_at_underscores }}</code> &middot;
     <a href="{{ app_base }}schema.html">LinkML Schema</a> &middot;
     <a href="{{ app_base }}recipes.json">JSON</a> / <a href="{{ app_base }}recipes.tsv">TSV</a> &middot;
     <a href="https://github.com/CultureBotAI/CultureMech">GitHub</a> &middot;

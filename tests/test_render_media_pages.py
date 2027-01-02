@@ -31,6 +31,34 @@ def _write_recipe(
     )
 
 
+def test_wrap_opportunities_preserve_labels_and_url_text(tmp_path):
+    url = "https://example.org/" + "x" * 80 + "?a=1&b=2"
+    escaped_url = url.replace("&", "&amp;")
+    source = tmp_path / "sample.yaml"
+    source.write_text(
+        yaml.safe_dump(
+            {
+                "id": "CultureMech:123456",
+                "name": "two_words",
+                "notes": f"Source <note> {url}",
+                "datasets": [
+                    {"title": "Archive", "url": url},
+                    {"accession": "ArchiveID", "url": url},
+                ],
+            }
+        )
+    )
+    pages = tmp_path / "pages"
+    assert render_pages(source_files=[source], out_dir=pages, index_dir=pages) == 0
+    html = (pages / "123456.html").read_text()
+    assert "<h1>two_<wbr>words</h1>" in html
+    address = f'<span class="web-address">{escaped_url}</span>'
+    assert f"Source &lt;note&gt; {address}" in html
+    assert f'rel="nofollow noreferrer">{address}</a>' in html
+    assert f'href="{escaped_url}" rel="nofollow noreferrer">ArchiveID</a>' in html
+    assert '<div class="table-scroll">\n<table class="datasets">' in html
+
+
 def test_safe_mermaid_keeps_graph_source_as_text() -> None:
     rendered = str(safe_mermaid("graph TD; A[</pre><script>alert(1)</script>]"))
 
