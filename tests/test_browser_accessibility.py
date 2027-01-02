@@ -26,6 +26,18 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = "https://culturebotai.github.io/mechs/"
 
 
+@pytest.mark.parametrize(
+    "page", ["ingredient_umap.html", "umap.html", "umap_graph.html", "schema.html"]
+)
+def test_primary_map_links_name_their_destination(page):
+    from bs4 import BeautifulSoup
+
+    html = (ROOT / "app" / page).read_text()
+    header = BeautifulSoup(html.partition("</header>")[0], "html.parser").header
+    for label, destination in [("Text Map", "../pages/text-map/"), ("Merged map", "text_map.html")]:
+        assert [a.get("href") for a in header.find_all("a", string=label)] == [destination]
+
+
 def test_browser_names_search_and_announces_result_changes():
     dom = Elements((ROOT / "app/browser.html").read_text())
     assert dom.find("label", for_="searchInput")
