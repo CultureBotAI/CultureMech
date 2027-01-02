@@ -495,6 +495,7 @@ def write_index(
         by_cat.setdefault(cat, []).append(
             {
                 "id": r["medium"].get("id") or "",
+                "layer": "Merged" if r["medium"].get("merged_from") else "Normalized",
                 "name": r["medium"].get("name") or r["medium"].get("preferred_term") or slug,
                 "href": relative_href(index_dir, page_dir / f"{slug}.html"),
                 "content_vector": content_vector(r["medium"]) if content_facets else "",
@@ -504,7 +505,9 @@ def write_index(
         (category, sorted(items, key=lambda item: item["name"].lower()))
         for category, items in sorted(by_cat.items())
     ]
+    layers = {item["layer"] for _, items in groups for item in items}
     html = env.get_template("index.html.j2").render(
+        layer=next(iter(layers)) if len(layers) == 1 else "",
         count=sum(len(items) for _, items in groups),
         groups=groups,
         content_facets=content_facets,
