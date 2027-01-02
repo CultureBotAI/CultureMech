@@ -575,3 +575,54 @@ def test_inclusive_disagreement_counts_only_mismatched_rows_without_changing_gat
     assert re.search(r"DIVERGENT\s+1 names \(2 rows\)", output)
     assert "Disagreement including splits: 3 names (5 rows)" in output
     assert aud.main([*args, "--max-divergent", "0"]) == 1
+
+
+def test_report_is_written_only_when_requested(aud, tmp_path, monkeypatch):
+    sssom = _sssom(tmp_path, [("Example", "skos:exactMatch", "CHEBI:1", "Example")])
+    corpus = _corpus(tmp_path, [{"ingredients": [{"preferred_term": "Example"}]}])
+    report = tmp_path / "report.tsv"
+    report.write_text("previous report\n")
+    monkeypatch.setattr(aud, "DEFAULT_OUT", report)
+    args = ["--normalized-dir", str(corpus), "--sssom", str(sssom)]
+    assert aud.main(args) == 0
+    assert report.read_text() == "previous report\n"
+    separate = tmp_path / "copy.tsv"
+    assert aud.main([*args, "--out", str(separate)]) == 0
+    assert "MISSING_GROUNDING" in separate.read_text()
+    assert report.read_text() == "previous report\n"
+    assert aud.main([*args, "--out"]) == 0
+    assert report.read_bytes() == separate.read_bytes()
+
+
+def test_default_reads_pinned_git_object_even_with_a_different_working_file(
+    aud, tmp_path, monkeypatch, capsys
+):
+    import subprocess
+
+    from culturemech.ingredients.mim_label_index import get_default_mim_label_index
+
+    corpus = _corpus(tmp_path, [{"ingredients": [{"preferred_term": "Example"}]}])
+    live = _sssom(tmp_path, [("Elsewhere", "skos:exactMatch", "CHEBI:2", "Elsewhere")])
+    monkeypatch.setattr(aud, "DEFAULT_SSSOM", live)
+    monkeypatch.setattr(aud, "DEFAULT_OUT", tmp_path / "report.tsv")
+    commit = get_default_mim_label_index().metadata["source_commit"]
+
+    def pinned(command, **kwargs):
+        assert command[-1] == f"{commit}:mappings/ingredient_mappings.sssom.tsv"
+        return SSSOM_HEADER + COLUMNS + "MIM:1\tExample\tskos:exactMatch\tCHEBI:1\tExample\n"
+
+    monkeypatch.setattr(subprocess, "check_output", pinned)
+    assert aud.main(["--normalized-dir", str(corpus)]) == 0
+    out = capsys.readouterr().out
+    assert commit in out
+    assert re.search(r"MISSING_GROUNDING\s+1 names", out)
+    assert not (tmp_path / "report.tsv").exists()
+
+
+def test_missing_pin_does_not_fall_back_to_the_working_file(aud, tmp_path, monkeypatch):
+    live = _sssom(tmp_path, [("Example", "skos:exactMatch", "CHEBI:1", "Example")])
+    monkeypatch.setattr(aud, "DEFAULT_SSSOM", live)
+    monkeypatch.setattr(aud, "DEFAULT_OUT", tmp_path / "report.tsv")
+    with pytest.raises(SystemExit, match="pinned MIM SSSOM"):
+        aud.main(["--mim-repo", str(tmp_path / "absent")])
+    assert not (tmp_path / "report.tsv").exists()
