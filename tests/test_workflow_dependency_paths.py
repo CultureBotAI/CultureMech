@@ -22,6 +22,7 @@ is not in MIM's filter, and `id-label-gate` still ran.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -111,6 +112,8 @@ def test_path_discovery_handles_yaml_boolean_keys_and_unfiltered_events(on_key):
         "src/culturemech/templates/media.html.j2",
         "pages/media_growth_review.html",
         "scripts/update_readme_stats.py",
+        "scripts/embedding_pipeline.py",
+        "src/culturemech/text_map_site.py",
     ],
 )
 def test_pages_rebuilds_when_publication_inputs_change(publication_input):
@@ -122,6 +125,23 @@ def test_pages_rebuilds_when_publication_inputs_change(publication_input):
     assert any(
         fnmatchcase(publication_input, pattern) for pattern in paths
     ), f"Pages stages or reads {publication_input}, but a change cannot trigger its build"
+
+
+def test_pages_watches_the_scripts_it_runs():
+    from fnmatch import fnmatchcase
+
+    document = yaml.safe_load((WORKFLOWS / "generate-pages.yaml").read_text())
+    paths = document.get(True, document.get("on"))["push"]["paths"]
+    scripts = {
+        script
+        for step in document["jobs"]["build"]["steps"]
+        for script in re.findall(r"\bpython\s+(scripts/[\w./-]+\.py)\b", step.get("run", ""))
+    }
+    assert "scripts/stage_text_map.py" in scripts
+    missing = sorted(
+        script for script in scripts if not any(fnmatchcase(script, path) for path in paths)
+    )
+    assert not missing, f"Pages runs scripts absent from push paths: {missing}"
 
 
 def test_pages_refreshes_shared_claw_inputs_and_checks_published_counts():
