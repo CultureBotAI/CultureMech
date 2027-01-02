@@ -270,16 +270,30 @@ def test_active_registry_accepts_a_recorded_retirement(tmp_path):
     assert result == 0
 
 
-def test_unrecorded_gap_is_rejected(tmp_path):
+def _assert_retirements(rows, tombstones):
+    with tombstones.open(encoding="utf-8", newline="") as stream:
+        expected = {
+            row["culturemech_id"].strip(): row["lifecycle_status"].strip()
+            for row in csv.DictReader(stream, delimiter="\t")
+        }
+    assert {
+        key: row.lifecycle_status for key, row in rows.items() if row.lifecycle_status != "ACTIVE"
+    } == expected
+
+
+def test_sixth_retirement_requires_a_ledger_entry(tmp_path):
     corpus = tmp_path / "corpus"
-    _recipe(corpus / "one.yaml", "CultureMech:000001")
-    _recipe(corpus / "three.yaml", "CultureMech:000003")
+    _recipe(corpus / "seven.yaml", "CultureMech:000007")
     tombstones = tmp_path / "tombstones.tsv"
-    _tombstones(tombstones)
-
+    retired = [f"CultureMech:{i:06d}\tRecipe {i}\tDELETED\t\tcurated deletion" for i in range(1, 7)]
+    _tombstones(tombstones, *retired[:-1])
     _, errors = catalog.build_catalog(corpus, tombstones, repo_root=tmp_path)
+    assert any("CultureMech:000006" in error and "absent" in error for error in errors)
 
-    assert any("CultureMech:000002" in error and "absent" in error for error in errors)
+    _tombstones(tombstones, *retired)
+    rows, errors = catalog.build_catalog(corpus, tombstones, repo_root=tmp_path)
+    assert errors == []
+    _assert_retirements(rows, tombstones)
 
 
 @pytest.mark.parametrize(
@@ -347,15 +361,7 @@ def test_tracked_catalog_is_complete_current_and_versioned():
     assert catalog.DEFAULT_OUT.read_text(encoding="utf-8") == catalog.render_catalog(rows)
     live_files = sum(1 for _ in catalog.DEFAULT_CORPUS.rglob("*.yaml"))
     assert sum(row.lifecycle_status == "ACTIVE" for row in rows.values()) == live_files
-    retired = {key for key, row in rows.items() if row.lifecycle_status != "ACTIVE"}
-    assert retired == {
-        "CultureMech:000190",
-        "CultureMech:000306",
-        "CultureMech:003009",
-        "CultureMech:015406",
-        "CultureMech:015891",
-    }
-    assert {row.lifecycle_status for row in rows.values()} == {"ACTIVE", "DELETED"}
+    _assert_retirements(rows, catalog.DEFAULT_TOMBSTONES)
     assert all(
         line.endswith("\t" + catalog.CATALOG_SCHEMA_VERSION)
         for line in catalog.DEFAULT_OUT.read_text(encoding="utf-8").splitlines()[1:]

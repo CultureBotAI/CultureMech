@@ -113,7 +113,11 @@ CHECKABLE: dict[str, list[str]] = {
 # and source index sat at "no writer found" while recipe_index.json, named
 # literally, was CURRENT_VIEW. Declared by pattern, freshness guarded by
 # tests/test_recipe_indexes.py, which recomputes every entry with the generator.
+TEXT_MAP_WRITER = "scripts/embedding_pipeline.py"
+TEXT_MAP_GENERATION = re.compile(r"^data/text_map/[0-9a-f]{64}/(?:manifest|points)\.json$")
 PATTERN_WRITERS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^data/text_map/current\.json$"), TEXT_MAP_WRITER),
+    (TEXT_MAP_GENERATION, TEXT_MAP_WRITER),
     (
         re.compile(
             r"^data/(?:normalized_yaml|merge_yaml/merged)/(?:[a-z]+|by_source_[a-z0-9-]+)_index\.json$"
@@ -183,6 +187,11 @@ def find_writers(artifact: str, sources: dict[str, str] | None = None) -> list[s
 def classify(artifact: str, writer: str | None) -> tuple[str, str]:
     if artifact in AUTHORITATIVE_INPUTS:
         return "AUTHORITATIVE", AUTHORITATIVE_INPUTS[artifact]
+    if writer == TEXT_MAP_WRITER:
+        if artifact == "data/text_map/current.json":
+            return "CURRENT_VIEW", "selected text map generation"
+        if TEXT_MAP_GENERATION.fullmatch(artifact):
+            return "SNAPSHOT", "immutable text map generation checked during Pages staging"
     if artifact.startswith("reports/archive/"):
         return "SNAPSHOT", "archived"
     if CONCENTRATION_SNAPSHOT.match(artifact):
@@ -224,6 +233,9 @@ def inventory() -> list[dict[str, str]]:
         # registry to build an index and appeared among its "writers" (#209). This
         # traces the binding through the module instead.
         confirmed = [m for m in mentions if classify_file(REPO / m, base) == "yes"]
+        if declared_by_pattern == TEXT_MAP_WRITER:
+            # Other scripts also write files called manifest.json in unrelated directories.
+            confirmed = [TEXT_MAP_WRITER]
         writers = confirmed.copy() or mentions.copy()
         if declared_by_pattern and declared_by_pattern not in writers:
             writers = [declared_by_pattern] + writers
