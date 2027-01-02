@@ -19,7 +19,6 @@ The tracked corpus currently contains **15,915 normalized records** and **6,325 
 | archaea | 747 |
 | bacterial | 14,333 |
 | fungal | 126 |
-| solutions | 0 |
 | specialized | 455 |
 | **Total normalized** | **15,915** |
 | **Total merged** | **6,325** |

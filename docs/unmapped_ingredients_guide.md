@@ -54,15 +54,14 @@ labels never merge distinct recipes.
 `source_path` is a POSIX path relative to `--input-dir`, keeping custom corpus
 scans portable and byte-identical across worktrees.
 
-`concentration_value` and `concentration_unit` are relative to the row's own
-container: the medium for a MediaRecipe's root `ingredients`, the stock for a
-solution record's `composition` and for an inline stock's rows (#611).
-For variant rows, `change_stage`, `change_action`, `ingredient_json` and
-`change_json` preserve the original experimental and quantity basis. A stock dose,
-pre-culture amendment and assay exposure cannot be treated as one concentration.
-`component_field` and `record_class` distinguish the other containers. The summaries'
-`concentration_info` lists an ingredient's distinct values from every
-container without saying which (#616).
+The TSV keeps each reported `concentration_value` and `concentration_unit`
+in its original context. In both YAML summaries, each `concentration_info`
+entry carries a `scope`. A root medium uses `medium`. A standalone stock uses
+`stock`, even when a curated stock stores its components in `ingredients`.
+Stocks nested at any depth use `inline_stock`. No dilution is inferred.
+A `variant` entry belongs to a change event. See the occurrence's
+`change_stage`, `change_action` and `change_json` for its experimental context.
+Equal values, units and notes are combined only within the same scope (#616).
 
 For display, the extractor uses a root `preferred_term` when present and falls
 back to `name` only for MediaRecipe-shaped legacy records. It never falls back
