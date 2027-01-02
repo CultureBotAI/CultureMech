@@ -270,12 +270,21 @@ def scan(roots, *, cached_doc=None):
 CASE_FIELDS = ("name", "linked_id", "kind")
 
 
-def read_baseline():
+def baseline_differences(findings):
+    """Report new cases and the reviewed lines for cases the scan has lost."""
     with BASELINE.open(encoding="utf-8") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         if reader.fieldnames != list(CASE_FIELDS):
             raise ValueError(f"Expected {CASE_FIELDS} in {BASELINE}")
-        return {(row["name"], row["linked_id"], row["kind"]) for row in reader}
+        reviewed = {(row["name"], row["linked_id"], row["kind"]): reader.line_num for row in reader}
+
+    messages = ["New case: " + "\t".join(case) for case in sorted(findings - reviewed.keys())]
+    for case in sorted(reviewed.keys() - findings):
+        description = "\t".join(case)
+        messages.append(
+            f"Missing case: {description}. If corrected, remove {BASELINE}:{reviewed[case]}."
+        )
+    return messages
 
 
 def write_baseline(path, findings):
@@ -334,19 +343,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--check",
         action="store_true",
-        help="Fail on grounding contradictions absent from the reviewed corpus baseline.",
+        help="Fail when the scan adds or loses a reviewed contradiction case.",
     )
     args = ap.parse_args(argv)
     if args.check:
         roots = ROOTS if args.yaml_dir == NORMALIZED else (args.yaml_dir.resolve(),)
         findings = scan(roots)
-        new = findings - read_baseline()
+        differences = baseline_differences(findings)
         if args.out:
             write_baseline(args.out, findings)
-        for case in sorted(new):
-            print(*case, sep="\t")
-        print(f"{len(findings)} distinct contradiction cases, {len(new)} new.")
-        return int(bool(new))
+        counts = Counter(kind for _, _, kind in findings)
+        print(f"{len(findings)} distinct contradiction cases: {dict(sorted(counts.items()))}")
+        for message in differences:
+            print(message)
+        return int(bool(differences))
 
     output = args.out or REPO / "data" / "import_tracking" / "reports" / "grounding_consistency.tsv"
     all_names = groundings(args.yaml_dir.resolve())

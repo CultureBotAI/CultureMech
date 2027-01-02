@@ -90,7 +90,7 @@ def test_scan_groups_nested_stock_and_standalone_copies(tmp_path):
     assert audit.scan([tmp_path]) == set()
 
 
-def test_cli_only_fails_on_unreviewed_cases(tmp_path, monkeypatch):
+def test_cli_checks_distinct_cases_across_files(tmp_path, monkeypatch):
     root = tmp_path / "data"
     root.mkdir()
     original = root / "first.yaml"
@@ -116,7 +116,9 @@ def test_cli_only_fails_on_unreviewed_cases(tmp_path, monkeypatch):
     # Removing a reviewed kind reactivates just that case.
     baseline.write_text(header + "KNO3\tCHEBI:17632\telement\n")
     assert audit.main(args) == 1
-    assert audit.scan([root]) - audit.read_baseline() == {("KNO3", "CHEBI:17632", "salt/ion")}
+    assert audit.baseline_differences(audit.scan([root])) == [
+        "New case: KNO3\tCHEBI:17632\tsalt/ion"
+    ]
     baseline.write_bytes(output.read_bytes())
     (root / "new.yaml").write_text(
         yaml.safe_dump(
@@ -124,6 +126,23 @@ def test_cli_only_fails_on_unreviewed_cases(tmp_path, monkeypatch):
         )
     )
     assert audit.main(args) == 1
+
+
+@pytest.mark.parametrize("replace_case", [False, True])
+def test_lost_case_reports_its_reviewed_line(tmp_path, monkeypatch, capsys, replace_case):
+    baseline = tmp_path / "grounding_contradictions.tsv"
+    baseline.write_text("name\tlinked_id\tkind\n\nNa2HPO4 x 12 H2O\tCHEBI:34683\thydration\n")
+    monkeypatch.setattr(audit, "BASELINE", baseline)
+    name = "Na2HPO4 x 2 H2O" if replace_case else "Na2HPO4"
+    (tmp_path / "recipe.yaml").write_text(
+        yaml.safe_dump({"ingredients": [{"preferred_term": name, "term": {"id": "CHEBI:34683"}}]})
+    )
+    assert audit.main(["--check", "--yaml-dir", str(tmp_path)]) == 1
+    message = capsys.readouterr().out
+    assert "grounding_contradictions.tsv:3" in message
+    assert "Na2HPO4 x 12 H2O\tCHEBI:34683\thydration" in message
+    if replace_case:
+        assert "Na2HPO4 x 2 H2O\tCHEBI:34683\thydration" in message
 
 
 def test_corpus_links_resolve_without_an_ontology_service(monkeypatch):
@@ -158,5 +177,5 @@ def test_empty_corpus_cannot_pass(tmp_path):
 
 def test_current_recipe_groundings(corpus_yaml_loader):
     findings = audit.scan(audit.ROOTS, cached_doc=corpus_yaml_loader)
-    new = findings - audit.read_baseline()
-    assert not new, f"New ingredient grounding contradictions: {sorted(new)[:15]}"
+    differences = audit.baseline_differences(findings)
+    assert not differences, "\n".join(differences)
