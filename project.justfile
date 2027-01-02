@@ -507,9 +507,9 @@ apply-mim-groundings *args="":
 # Read the label-index commit from the sibling Git repository or --mim-repo.
 # Print only by default. Pass --out to refresh the tracked report or --out PATH for a private TSV.
 [group('QC')]
-audit-mim-sssom *args="":
+audit-mim-sssom *args:
     uv run --extra dev python scripts/audit_mim_sssom_divergence.py \
-        --max-divergent 5 --max-split 44 {{args}}
+        --max-divergent 5 --max-split 44 "$@"
 
 # Verify the immutable MediaIngredientMech label-index dependency used by KGX.
 # Entirely offline: hash, source pin, header, enums, row count, and label-group

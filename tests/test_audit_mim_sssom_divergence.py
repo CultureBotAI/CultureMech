@@ -10,7 +10,9 @@ holds our CHEBI, and which SSSOM predicates count as a grounding verdict.
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -681,3 +683,34 @@ def test_incomplete_table_preserves_report(aud, tmp_path, capsys, missing):
     )
     assert missing in capsys.readouterr().err
     assert report.read_bytes() == b"last good report\n"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [[], ["--sssom", "source tables/MIM.tsv", "--out", "private reports/my comparison.tsv"]],
+)
+def test_just_recipe_forwards_each_argument(tmp_path, extra):
+    # Capture the actual argv from just without accessing the corpus or a sibling checkout.
+    uv = tmp_path / "uv"
+    uv.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    uv.chmod(0o755)
+    run = subprocess.run(
+        ["just", "--no-dotenv", "audit-mim-sssom", *extra],
+        cwd=REPO_ROOT,
+        env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert run.stdout.splitlines() == [
+        "run",
+        "--extra",
+        "dev",
+        "python",
+        "scripts/audit_mim_sssom_divergence.py",
+        "--max-divergent",
+        "5",
+        "--max-split",
+        "44",
+        *extra,
+    ]

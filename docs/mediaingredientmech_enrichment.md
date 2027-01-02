@@ -182,5 +182,7 @@ Use `just audit-mim-sssom` to compare CHEBI exact matches with the SSSOM at
 the packaged label index’s source commit. Git reads that commit from the
 neighbouring MediaIngredientMech repository or from `--mim-repo PATH`. The
 command prints a summary. Add `--out` to refresh the tracked report or
-`--out PATH` to save a separate TSV. `--sssom FILE` explicitly bypasses the
-pin for a local comparison. KGX continues to use the packaged resolver.
+`--out PATH` to save a separate TSV, for example
+`just audit-mim-sssom --out "curation reports/MIM comparison.tsv"`.
+`--sssom FILE` explicitly bypasses the pin for a local comparison. KGX continues
+to use the packaged resolver.
