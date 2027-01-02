@@ -2888,6 +2888,27 @@ embed:
 embed-map:
     python3 scripts/embed_map.py
 
+# Refresh the normalized text map using cached weights and unchanged vectors
+[group('Visualization')]
+refresh-text-map device="cpu":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+    export OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+    work=.temp/text-map
+    mkdir -p "$work"
+    pipeline=(uv run --project conf/embedding-runtime --frozen python scripts/embedding_pipeline.py)
+    inputs=(--input "$work/input.jsonl" --cache "$work/vectors.sqlite")
+    uv run python -m culturemech.text_map_inputs --output "$work/input.jsonl"
+    "${pipeline[@]}" embed "${inputs[@]}" --device "$1" --batch-size 16 --profile-output "$work/profile.json"
+    "${pipeline[@]}" project "${inputs[@]}" --profile "$work/profile.json" --output data/text_map
+    "${pipeline[@]}" check "${inputs[@]}" --output data/text_map
+    # The inventory reads tracked paths. Include the new generation without staging user changes.
+    export GIT_INDEX_FILE="$PWD/$work/inventory.index"
+    git read-tree HEAD
+    git add -- data/text_map
+    uv run python scripts/audit_derived_artifacts.py
+
 # =============================================================================
 # CURATED UNIPROT PROTEIN EXAMPLES (#659)
 # =============================================================================

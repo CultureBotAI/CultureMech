@@ -679,7 +679,22 @@ def current_bundle(output: Path) -> Path:
 def stage_map(
     output: Path, published_dir: Path, *, input_path: Path, expected_bundle: str | None = None
 ) -> dict:
-    """Stage a verified map into a site build, restoring old files on exceptions.
+    """Strict numerical staging requires an exact input match."""
+    with verified_stage(
+        output, published_dir, input_path=input_path, expected_bundle=expected_bundle
+    ) as (_, manifest):
+        return manifest
+
+
+@contextlib.contextmanager
+def verified_stage(
+    output: Path,
+    published_dir: Path,
+    *,
+    input_path: Path | None,
+    expected_bundle: str | None = None,
+):
+    """Yield a checked private copy. Install only after site preparation succeeds.
 
     The caller owns the repository/build lock. The site's later deployment is
     its publication boundary; the two directory renames are not a live-server
@@ -700,7 +715,7 @@ def stage_map(
         or (published_dir.exists() and not published_dir.is_dir())
         or source.resolve().is_relative_to(published_dir.resolve())
         or published_dir.resolve().is_relative_to(output.resolve())
-        or input_path.resolve().is_relative_to(published_dir.resolve())
+        or (input_path is not None and input_path.resolve().is_relative_to(published_dir.resolve()))
     ):
         raise ContractError("unsafe map staging destination")
     published_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -712,6 +727,7 @@ def stage_map(
         copied = validate_bundle(temporary, input_path=input_path)
         if copied != manifest:
             raise ContractError("map source changed during site staging")
+        yield temporary, manifest
         if published_dir.exists():
             backup = Path(tempfile.mkdtemp(prefix=".text-map-recovery-", dir=published_dir.parent))
             backup.rmdir()
@@ -724,13 +740,19 @@ def stage_map(
             raise
         if backup is not None:
             shutil.rmtree(backup)
-        return manifest
     finally:
         if temporary.exists():
             shutil.rmtree(temporary)
 
 
-def render_html(title: str, points: list[dict], total: int) -> str:
+def render_html(
+    title: str,
+    points: list[dict],
+    total: int,
+    *,
+    summary: str | None = None,
+    additions: list[dict] | None = None,
+) -> str:
     """Only the fields needed for drawing and search travel with the page."""
     import html
     from string import Template
@@ -738,18 +760,31 @@ def render_html(title: str, points: list[dict], total: int) -> str:
     path = (
         Path(__file__).resolve().parents[1] / "src/culturemech/templates/normalized_text_map.html"
     )
-    rows = [
-        [p["identifier"], p["label"], p["page"], int(p["category"] == "solution"), p["x"], p["y"]]
-        for p in points
-    ]
-    payload = canonical(rows).decode().replace("<", "\\u003c").replace("&", "\\u0026")
+
+    def payload(records, *, coordinates):
+        rows = []
+        for p in records:
+            row = [p["identifier"], p["label"], p["page"], int(p["category"] == "solution")]
+            if coordinates:
+                row.extend([p["x"], p["y"]])
+            rows.append(row)
+        return canonical(rows).decode().replace("<", "\\u003c").replace("&", "\\u0026")
+
+    extra = ""
+    if additions:
+        script = path.with_name("text_map_additions.js").read_text(encoding="utf-8")
+        extra = "\n" + Template(script).substitute(records=payload(additions, coordinates=False))
     solutions = sum(p["category"] == "solution" for p in points)
+    count = f"{len(points):,}" if len(points) == total else f"{len(points):,} of {total:,}"
+    if summary is None:
+        summary = f"Explore {count} normalized records. Nearby points have similar descriptions."
     return Template(path.read_text(encoding="utf-8")).substitute(
         title=html.escape(title),
-        count=f"{len(points):,}" if len(points) == total else f"{len(points):,} of {total:,}",
+        summary=html.escape(summary),
         media=f"{len(points) - solutions:,}",
         solutions=f"{solutions:,}",
-        points=payload,
+        points=payload(points, coordinates=True),
+        additions=extra,
     )
 
 

@@ -1,44 +1,43 @@
 # Normalized text map
 
-The landing page and record browser use `pages/text-map/`. A search can be shared with
-`?q=CultureMech%3A012616`. The existing `app/text_map.html` view is still the merged
-catalogue with its original projection and colour controls. Its `just embed` and
-`just embed-map` recipes have a different input.
+The landing page and record browser use `pages/text-map/`. Search by name or ID,
+or link directly with `?q=CultureMech%3A012616`. The merged map at
+`app/text_map.html` keeps its own projection, controls and build recipes.
 
-## Regenerate the normalized map
+## Between projections
 
-Run from the repository root. The adapter needs the standard CultureMech environment.
-Encoding and projection use the separate locked Python 3.13 environment in
-`conf/embedding-runtime/`. The commands assume the pinned snapshot of `BAAI/bge-large-en-v1.5`
-is already in the local Hugging Face cache. Its revision is `MODEL_REVISION` in
-`scripts/embedding_pipeline.py`. The model reads at most 512 tokens per record.
-Long descriptions can therefore leave later fields out of the vector.
+Pages runs `uv run python scripts/stage_text_map.py` after rendering normalized
+pages. It checks the saved generation without a model and joins its coordinates
+to the current catalogue by CultureMech ID. It updates names and links, drops
+removed records and makes newly added records searchable under **Not yet mapped**.
+New records get positions on the next refresh.
 
-```sh
-mkdir -p .temp/text-map
-export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
-export OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-uv run python -m culturemech.text_map_inputs --output .temp/text-map/input.jsonl
-uv run --project conf/embedding-runtime --frozen python scripts/embedding_pipeline.py embed --device mps --batch-size 16 \
-  --input .temp/text-map/input.jsonl --cache .temp/text-map/vectors.sqlite \
-  --profile-output .temp/text-map/profile.json
-uv run --project conf/embedding-runtime --frozen python scripts/embedding_pipeline.py project --input .temp/text-map/input.jsonl \
-  --cache .temp/text-map/vectors.sqlite --profile .temp/text-map/profile.json --output data/text_map
-uv run --project conf/embedding-runtime --frozen python scripts/embedding_pipeline.py check --input .temp/text-map/input.jsonl \
-  --cache .temp/text-map/vectors.sqlite --output data/text_map
-uv run python scripts/stage_text_map.py
-```
+The map date is the UTC projection date. Coverage counts current IDs that have
+a point. A changed record still counts toward coverage. The change count tracks
+differences in the text used for embedding or the map category, excluding edits
+only to curation history and references. Positions still reflect the earlier text.
 
-This generation used Apple Metal (`mps`),
-sentence-transformers 6.0.0, torch 2.14.0, transformers 5.17.0, tokenizers 0.23.2,
-NumPy 2.3.5, PaCMAP 0.9.1, numba 0.63.1, scikit-learn 1.8.0 and faiss-cpu 1.15.0.
-Use `--device cpu` elsewhere. A change of encoder profile creates a separate set
-of cache entries. The cache reuses a vector only when the profile, record ID
-and input text checksum agree.
+Publication stops if the saved files disagree, a record lacks its rendered page,
+or coverage drops below the minimum set in `MIN_COVERAGE_PERCENT` in
+`src/culturemech/text_map_site.py`. The boundary itself passes. The staged
+`points.json` matches the visible points. For changed records it also carries
+`projected_text_sha256` for the text behind the coordinates. The staged manifest
+keeps the original vector receipt under `source_manifest`.
 
-Stage after rendering `pages/normalized/`. Pages CI performs only the last step for
-the map. It exports current inputs again, checks the selected generation and the
-viewer built from those points, checks each destination and refuses partial coverage.
-A change to map inputs requires a fresh generation. A viewer-only change requires
-projection and staging again, with cached vectors. Keep the selected directory
-and `current.json` in `data/text_map/`. The cache, JSONL and staged pages stay local.
+## When to refresh
+
+Refresh after a large import, when many descriptions have changed, or when
+coverage approaches the publication minimum. A small rename can wait.
+
+From the repository root, run `just refresh-text-map` for CPU or
+`just refresh-text-map mps` for Apple Metal. This exports the current records,
+reuses matching vectors, projects the full map, verifies it against the inputs
+and cache, and updates the derived-file inventory. Commit the new directory
+under `data/text_map/`, its `current.json` pointer and the inventory together.
+The recipe leaves your Git index alone. Pages stages the viewer during deployment.
+
+The separate Python 3.13 environment is locked in `conf/embedding-runtime/`.
+The pinned `BAAI/bge-large-en-v1.5` snapshot specified by `MODEL_REVISION` in
+`scripts/embedding_pipeline.py` must be in the local Hugging Face cache.
+The encoder reads up to 512 tokens per record. Local inputs and vectors stay
+in `.temp/text-map/`. Reuse requires the same encoder profile, ID and text hash.

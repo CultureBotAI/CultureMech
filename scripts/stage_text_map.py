@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage the full text map after the normalized pages have been rendered."""
+"""Stage the saved text map with current labels after the normalized pages have been rendered."""
 
 import sys
 from pathlib import Path
@@ -12,4 +12,9 @@ from culturemech.text_map_site import stage_text_map  # noqa: E402
 
 if __name__ == "__main__":
     result = stage_text_map(ROOT, embedding_pipeline)
-    print(f"Staged {result['coverage']['displayed']:,} records at pages/text-map/")
+    coverage = result["coverage"]
+    print(
+        f"Staged {coverage['displayed']:,} of {coverage['total']:,} records at pages/text-map/ "
+        f"({coverage['added']:,} added, {coverage['changed']:,} changed, "
+        f"{coverage['removed']:,} removed since projection)"
+    )
