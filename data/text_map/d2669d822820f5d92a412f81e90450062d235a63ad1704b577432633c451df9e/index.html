@@ -89,10 +89,15 @@ const spanX = Math.max(...xs) - left || 1, spanY = Math.max(...ys) - bottom || 1
 const perPage = 6;
 let hits, start, selected;
 
+function remember(row, detail = false) {
+  history.replaceState({start, selectedId: row?.id, detail}, "");
+}
 function link(r) {
   const a = document.createElement("a");
   a.href = "../" + r.page;
   a.textContent = r.name;
+  a.dataset.recipe = r.id;
+  a.addEventListener("click", () => remember(r, a.parentElement === byId("detail")));
   const meta = document.createElement("small");
   meta.textContent = r.id + (r.stock ? " · Stock solution" : " · Medium");
   a.append(" ", meta);
@@ -147,12 +152,15 @@ function select(r) {
   byId("detail").replaceChildren(r ? link(r) : "Select a point or open a record from the results.");
   draw();
 }
-function filter() {
+function filter(saved) {
   const q = normalize(search.value);
   hits = rows.filter(r => r.text.includes(q));
-  start = 0;
+  const index = saved?.selectedId ? hits.findIndex(r => r.id === saved.selectedId) : -1;
+  // A link under the plot can refer to a recipe outside the visible result page.
+  const offset = index >= 0 && !saved.detail ? index : Math.min(saved?.start ?? 0, hits.length - 1);
+  start = Math.floor(Math.max(0, offset) / perPage) * perPage;
   list();
-  select(hits.length === 1 ? hits[0] : null);
+  select(hits[index] || (hits.length === 1 ? hits[0] : null));
 }
 canvas.addEventListener("click", e => {
   let nearest = null, distance = 15;
@@ -161,19 +169,35 @@ canvas.addEventListener("click", e => {
     if (d < distance) { distance = d; nearest = r; }
   }
   select(nearest);
+  remember(nearest, true);
 });
-byId("prev").onclick = () => { start -= perPage; list(); };
-byId("next").onclick = () => { start += perPage; list(); };
+function changePage(event, step) {
+  start += step * perPage;
+  remember();
+  list();
+  if (event.detail === 0) byId("matches").querySelector("a").focus();
+}
+byId("prev").onclick = event => changePage(event, -1);
+byId("next").onclick = event => changePage(event, 1);
 search.value = new URLSearchParams(location.search).get("q") || "";
 search.addEventListener("input", () => {
   const url = new URL(location.href);
+  const sameQuery = normalize(url.searchParams.get("q") || "") === normalize(search.value);
   if (search.value) url.searchParams.set("q", search.value);
   else url.searchParams.delete("q");
-  history.replaceState(null, "", url);
-  filter();
+  history.replaceState(sameQuery ? history.state : null, "", url);
+  if (!sameQuery) filter();
 });
 window.addEventListener("resize", draw);
-filter();
+window.addEventListener("pageshow", event => {
+  const saved = history.state;
+  // A cached document resumes without running the initial filter again.
+  if (event.persisted) filter(saved);
+  if (!saved?.selectedId) return;
+  const region = saved.detail ? byId("detail") : document.querySelector(".results");
+  region.querySelector('a[data-recipe="' + CSS.escape(saved.selectedId) + '"]')?.focus();
+});
+filter(history.state);
 </script>
 </body>
 </html>
