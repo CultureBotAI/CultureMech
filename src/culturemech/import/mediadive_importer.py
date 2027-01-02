@@ -28,6 +28,8 @@ from pathlib import Path
 
 import yaml
 
+from culturemech.utils.volume_units import concentration
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -416,33 +418,9 @@ class MediaDiveImporter:
 
             # Add concentration if available
             if comp_item.get("concentration") and comp_item.get("unit"):
-                # Handle both string and numeric concentrations
-                conc_value = comp_item["concentration"]
-                if isinstance(conc_value, (int, float)):
-                    conc_value = str(conc_value)
-
-                unit = comp_item["unit"]
-
-                # Map unit to CultureMech enums
-                unit_map = {
-                    "g/L": "G_PER_L",
-                    "mg/L": "MG_PER_L",
-                    "ml/L": "ML_PER_L",
-                    "µg/L": "UG_PER_L",
-                    "μg/L": "UG_PER_L",  # Alternative unicode
-                    "mM": "MM",
-                    "µM": "UM",
-                    "μM": "UM",
-                    "%": "PERCENT",
-                    "g": "G_PER_L",  # Assume per liter
-                    "mg": "MG_PER_L",
-                    "ml": "ML_PER_L",
-                    "µg": "UG_PER_L",
-                    "μg": "UG_PER_L",
-                }
-                standard_unit = unit_map.get(unit, "G_PER_L")
-
-                ing_desc["concentration"] = {"value": conc_value, "unit": standard_unit}
+                ing_desc["concentration"] = concentration(
+                    comp_item["concentration"], comp_item["unit"]
+                )
 
             # Add role as notes if available (from medium_* files)
             if comp_item.get("role"):
@@ -521,10 +499,9 @@ class MediaDiveImporter:
             if item.get("g_l") is not None:
                 ingredient["concentration"] = {"value": str(item["g_l"]), "unit": "G_PER_L"}
             elif item.get("amount") is not None:
-                ingredient["concentration"] = {
-                    "value": str(item["amount"]),
-                    "unit": self._normalize_unit(item.get("unit", "g")),
-                }
+                ingredient["concentration"] = concentration(
+                    item["amount"], item.get("unit", "g"), primary_solutions[0].get("volume")
+                )
 
             if item.get("optional", 0) == 1:
                 ingredient["notes"] = "Optional ingredient"
@@ -609,46 +586,15 @@ class MediaDiveImporter:
                     "label": str(item.get("solution") or solution["preferred_term"]),
                 }
             if item.get("amount") is not None:
-                solution["concentration"] = {
-                    "value": str(item["amount"]),
-                    "unit": self._normalize_unit(item.get("unit", "ml")),
-                }
+                solution["concentration"] = concentration(
+                    item["amount"], item.get("unit", "ml"), primary_solutions[0].get("volume")
+                )
             attribute = str(item.get("attribute") or "").strip()
             if attribute:
                 solution["notes"] = f"MediaDive source attribute: {attribute}"
             solutions.append(solution)
 
         return solutions if solutions else None
-
-    def _normalize_unit(self, unit: str) -> str:
-        """
-        Normalize concentration unit to CultureMech enum.
-
-        Args:
-            unit: Raw unit string from API (e.g., "g", "mg", "ml")
-
-        Returns:
-            Normalized unit enum value
-        """
-        unit_map = {
-            "g": "G_PER_L",
-            "g/L": "G_PER_L",
-            "mg": "MG_PER_L",
-            "mg/L": "MG_PER_L",
-            "µg": "MICROG_PER_L",
-            "µg/L": "MICROG_PER_L",
-            "μg": "MICROG_PER_L",
-            "μg/L": "MICROG_PER_L",
-            "ml": "ML_PER_L",
-            "ml/L": "ML_PER_L",
-            "mM": "MILLIMOLAR",
-            "µM": "MICROMOLAR",
-            "μM": "MICROMOLAR",
-            "%": "PERCENT_W_V",
-            "% (w/v)": "PERCENT_W_V",
-            "% (v/v)": "PERCENT_V_V",
-        }
-        return unit_map.get(unit, "G_PER_L")
 
     def _parse_preparation_steps(self, medium_id: str) -> list | None:
         """

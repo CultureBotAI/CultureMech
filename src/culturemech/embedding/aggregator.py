@@ -8,7 +8,6 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import numpy as np
 import yaml
@@ -30,7 +29,9 @@ class MediaEmbedding:
 class MediaVectorAggregator:
     """Aggregate node embeddings into media-level embeddings."""
 
-    def __init__(self, embeddings_dict: Dict[str, np.ndarray], solution_mapping_path: Optional[Path] = None):
+    def __init__(
+        self, embeddings_dict: dict[str, np.ndarray], solution_mapping_path: Path | None = None
+    ):
         """
         Initialize aggregator with embeddings dictionary.
 
@@ -52,11 +53,13 @@ class MediaVectorAggregator:
             if default_path.exists():
                 with open(default_path) as f:
                     self.solution_to_chebi = json.load(f)
-                print(f"✓ Loaded {len(self.solution_to_chebi)} solution→CHEBI mappings from KG (default path)")
+                print(
+                    f"✓ Loaded {len(self.solution_to_chebi)} solution→CHEBI mappings from KG (default path)"
+                )
 
     def aggregate_derived_embeddings(
-        self, media_yamls: List[Path], min_coverage: float = 0.5
-    ) -> Dict[str, MediaEmbedding]:
+        self, media_yamls: list[Path], min_coverage: float = 0.5
+    ) -> dict[str, MediaEmbedding]:
         """
         Aggregate derived media embeddings from ingredients and organisms.
 
@@ -78,7 +81,7 @@ class MediaVectorAggregator:
 
         for yaml_path in tqdm(media_yamls, desc="Aggregating derived embeddings"):
             try:
-                with open(yaml_path, "r") as f:
+                with open(yaml_path) as f:
                     media_data = yaml.safe_load(f)
 
                 if not media_data:
@@ -114,7 +117,7 @@ class MediaVectorAggregator:
         print(f"✓ Aggregated {len(media_embeddings):,} derived media embeddings")
         return media_embeddings
 
-    def get_direct_embeddings(self, media_yamls: List[Path]) -> Dict[str, MediaEmbedding]:
+    def get_direct_embeddings(self, media_yamls: list[Path]) -> dict[str, MediaEmbedding]:
         """
         Extract direct media embeddings from mediadive.medium nodes.
 
@@ -133,7 +136,7 @@ class MediaVectorAggregator:
 
         for yaml_path in tqdm(media_yamls, desc="Extracting direct embeddings"):
             try:
-                with open(yaml_path, "r") as f:
+                with open(yaml_path) as f:
                     media_data = yaml.safe_load(f)
 
                 if not media_data:
@@ -173,7 +176,7 @@ class MediaVectorAggregator:
         print(f"✓ Extracted {len(media_embeddings):,} direct media embeddings")
         return media_embeddings
 
-    def _extract_ingredient_ids(self, media_data: dict) -> List[str]:
+    def _extract_ingredient_ids(self, media_data: dict) -> list[str]:
         """
         Extract CHEBI/FOODON/mediadive.ingredient IDs.
 
@@ -272,7 +275,7 @@ class MediaVectorAggregator:
 
         return ingredient_ids
 
-    def _extract_organism_ids(self, media_data: dict) -> List[str]:
+    def _extract_organism_ids(self, media_data: dict) -> list[str]:
         """Extract NCBITaxon IDs from target organisms."""
         organism_ids = []
 
@@ -287,7 +290,7 @@ class MediaVectorAggregator:
 
         return organism_ids
 
-    def _extract_media_term_id(self, media_data: dict) -> Optional[str]:
+    def _extract_media_term_id(self, media_data: dict) -> str | None:
         """Extract media term ID from media_term field."""
         media_term = media_data.get("media_term")
         if isinstance(media_term, dict) and "term" in media_term:
@@ -296,7 +299,7 @@ class MediaVectorAggregator:
                 return term["id"]
         return None
 
-    def _map_to_embedding_node_id(self, media_term_id: str) -> Optional[str]:
+    def _map_to_embedding_node_id(self, media_term_id: str) -> str | None:
         """
         Map media/solution term ID to embedding node ID.
 
@@ -311,8 +314,7 @@ class MediaVectorAggregator:
             return media_term_id
         return None
 
-
-    def _find_mediadive_ingredient(self, chem_name: str) -> Optional[str]:
+    def _find_mediadive_ingredient(self, chem_name: str) -> str | None:
         """
         Find mediadive.ingredient embedding ID by chemical name.
 
@@ -333,20 +335,21 @@ class MediaVectorAggregator:
                 ingredient_normalized = ingredient_name.replace(" ", "").replace("_", "").lower()
 
                 # Check for exact match or substring match
-                if (chem_normalized == ingredient_normalized or
-                    chem_normalized in ingredient_normalized or
-                    ingredient_normalized in chem_normalized):
+                if (
+                    chem_normalized == ingredient_normalized
+                    or chem_normalized in ingredient_normalized
+                    or ingredient_normalized in chem_normalized
+                ):
                     return embedding_id
 
         return None
 
-    def _extract_chemical_from_notes(self, notes: str) -> Optional[str]:
+    def _extract_chemical_from_notes(self, notes: str) -> str | None:
         """
         Extract chemical name from notes field.
 
         Examples:
             "NaNO3(Fisher BP360-500)" -> "NaNO3"
-            "Original amount: K2HPO4(Sigma P 3786)" -> "K2HPO4"
             "CaCl2•2H2O(Sigma C-3881)" -> "CaCl2•2H2O"
 
         Args:
@@ -355,26 +358,23 @@ class MediaVectorAggregator:
         Returns:
             Extracted chemical name/formula or None
         """
-        # Remove "Original amount:" prefix if present
-        notes = re.sub(r'^Original amount:\s*', '', notes, flags=re.IGNORECASE)
-
         # Extract chemical formula before parenthesis (vendor info)
-        match = re.match(r'^([A-Za-z0-9•·\s-]+?)[\(]', notes)
+        match = re.match(r"^([A-Za-z0-9•·\s-]+?)[\(]", notes)
         if match:
             chem_name = match.group(1).strip()
             # Clean up bullet characters
-            chem_name = re.sub(r'[•·]', '', chem_name).strip()
+            chem_name = re.sub(r"[•·]", "", chem_name).strip()
             return chem_name if chem_name else None
 
         return None
 
     def _aggregate_components(
         self,
-        ingredient_ids: List[str],
-        organism_ids: List[str],
+        ingredient_ids: list[str],
+        organism_ids: list[str],
         ingredient_weight: float = 0.6,
         organism_weight: float = 0.4,
-    ) -> tuple[Optional[np.ndarray], float]:
+    ) -> tuple[np.ndarray | None, float]:
         """
         Aggregate ingredient and organism embeddings with weighting.
 
@@ -409,17 +409,13 @@ class MediaVectorAggregator:
         coverage = found_components / total_components
 
         # Mean pool each component type
-        ingredient_mean = (
-            np.mean(ingredient_vectors, axis=0) if ingredient_vectors else None
-        )
+        ingredient_mean = np.mean(ingredient_vectors, axis=0) if ingredient_vectors else None
         organism_mean = np.mean(organism_vectors, axis=0) if organism_vectors else None
 
         # Weighted combination
         if ingredient_mean is not None and organism_mean is not None:
             # Both available - use weighted average
-            aggregated = (
-                ingredient_weight * ingredient_mean + organism_weight * organism_mean
-            )
+            aggregated = ingredient_weight * ingredient_mean + organism_weight * organism_mean
         elif ingredient_mean is not None:
             # Only ingredients available
             aggregated = ingredient_mean

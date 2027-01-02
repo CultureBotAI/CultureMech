@@ -6,10 +6,10 @@ name: label-correspondence
 # (MISMATCH / ID_NOT_FOUND / EMPTY_LABEL / MISSING_COLUMN / MISSING_GLOB /
 # UNKNOWN_PREFIX / ID_OUT_OF_RANGE) across recipe YAMLs + the SSSOM product.
 #
-# IMPLAUSIBLE_LABEL (a waived curator label with no plausible relationship to the
-# term it grounds) is reported but NON-blocking while
-# `plausibility_severity: warn` is set in conf/id_label_targets.yaml. Flip that to
-# `error` once the surfaced backlog is cleared.
+# Published merged records also block malformed inputs, unavailable adapters
+# and unapproved IMPLAUSIBLE_LABEL findings in the local preflight. Other
+# targets retain the shared plausibility warning. Hydration differences and
+# lost subscript diagnostics remain advisory across targets.
 #
 # Engine B (single-process) is the CI gate; the per-file Engine A
 # (`just validate-terms-all`, linkml-term-validator) is a dev-only tool — it
@@ -30,6 +30,8 @@ on:
     - output/**.sssom.tsv
     - src/culturemech/schema/**
     - scripts/validate_id_label_correspondence.py
+    - scripts/check_merged_inputs.py
+    - project.justfile
     - conf/id_label_targets.yaml
     - pyproject.toml
     - uv.lock

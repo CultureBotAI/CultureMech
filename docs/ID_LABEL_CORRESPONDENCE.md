@@ -1,5 +1,20 @@
 # ID↔Label correspondence
 
+## CultureMech merged input coverage
+
+`just validate-products` requires readable published records under
+`data/merge_yaml/merged/` with record IDs and identifiers in term blocks.
+The repository preflight uses the pinned CLAW classifier. It rejects unavailable
+or empty configured adapters, missing ontology IDs even on excepted pairs, and
+new implausible ingredient labels. Only reviewed exact pairs in
+`conf/id_label_targets.yaml` can excuse a label discrepancy.
+
+The shared pass enforces identifier existence, unknown prefixes and canonical
+labels outside ingredient waivers across the merged YAML tree. Explicitly
+ignored non-ontology prefixes are outside ontology lookup. Hydration differences
+and lost subscripts remain advisory. Other targets retain their existing
+plausibility warning. The drift report alone does not run the input preflight.
+
 A cross-repo invariant for CultureMech, MIM, and CommunityMech.
 
 ## The invariant
