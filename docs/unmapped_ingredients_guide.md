@@ -25,14 +25,19 @@ These fields are alternatives. They are never concatenated. Consequently,
 
 A stock written inline in a record's `solutions[]` also contributes its
 `composition`, at any depth, because it belongs to that record alone (#604).
-A nested solution that references another record in the same scan, through a
-`culturemech_term` or a `term.id` that a standalone solution record carries, is
-not expanded once per referencing medium; that record contributes its own
-components. Content an inline copy carries beyond its referenced record is not
-counted (#607, #609). The artifact represents direct containment and explicit
-variant change targets, without expanding complete variant formulations.
+A reference to a scanned record uses its `culturemech_term`, falling back
+to the standalone solution's `term.id`. The nearest referenced record
+contributes each shared ingredient once. A local concentration for a unique
+match by explicit ID or normalized label appears in `local_amounts_json` on
+that shared row, with the referring recipe and source position (#896).
+These notes never change ingredient totals. A child stock listed at its
+recorded dose adds no ingredient row.
 
-`variants[].ingredient_changes[]` contributes `ADD`, `SET_CONCENTRATION`, and
+Extra components stay on the referring recipe at their own positions (#609).
+If a direct copy omits a shared member, its extra rows carry a source conflict
+and no resolved ID. The scanner does not expand complete variant formulations.
+
+`variants[].ingredient_changes[]` contributes `ADD`, `SET_CONCENTRATION`, `SET_AMOUNT`, and
 the introduced side of `REPLACE`. Removed ingredients and displaced replacement
 targets appear only in `variant_ingredient_changes.tsv`. The original modification
 text is not parsed for additional ingredients. Every structured change must bind
@@ -54,8 +59,10 @@ labels never merge distinct recipes.
 `source_path` is a POSIX path relative to `--input-dir`, keeping custom corpus
 scans portable and byte-identical across worktrees.
 
-The TSV keeps each reported `concentration_value` and `concentration_unit`
-in its original context. In both YAML summaries, each `concentration_info`
+The TSV keeps the source descriptor in `ingredient_json`. For a withheld
+volume percentage, `concentration_value` and `concentration_unit` stay blank.
+The summaries mark the amount as withheld and give its source locator.
+In both YAML summaries, each `concentration_info`
 entry carries a `scope`. A root medium uses `medium`. A standalone stock uses
 `stock`, even when a curated stock stores its components in `ingredients`.
 Stocks nested at any depth use `inline_stock`. No dilution is inferred.
@@ -123,7 +130,7 @@ do not maintain separate traversal or grounding rules. Each rewrites
 occurrence path does not leave a list from a different scan at the default
 location.
 `--changes-output` overrides the ledger destination; otherwise it is written
-beside the occurrence TSV. See the [version 2 contract](ingredient_release.md#version-2-exchange-contract)
+beside the occurrence TSV. See the [version 4 contract](ingredient_release.md#version-4-exchange-contract)
 before admitting these products into an older consumer.
 
 A mapped identity's `preferred_term` (and the list's) is the most frequent MIM

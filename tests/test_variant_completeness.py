@@ -174,7 +174,7 @@ def test_native_bundle_keeps_literal_amount_and_unresolved_name_separate(tmp_pat
     assert all(row.preferred_term == "water" for row in scanned.occurrences)
     output = tmp_path / "bundle"
     manifest = bundle.build(inputs, output)
-    assert manifest["contract"] == "culturemech-direct-ingredients-v3"
+    assert manifest["contract"] == "culturemech-direct-ingredients-v4"
     assert manifest["counts"]["variant_held_mentions"] == 1
     assert manifest["counts"]["variant_changes_by_action"] == {"SET_AMOUNT": 1}
     assert bundle.verify(output, inputs)["status"] == "VERIFIED_CANDIDATE"

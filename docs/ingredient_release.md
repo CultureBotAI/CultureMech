@@ -28,10 +28,11 @@ quantity, operation or stage. These rows do not assert positive presence or an
 ontology identity. A quantity hold does not invalidate a separately supported
 ingredient identity. Text not yet curated into either structured collection,
 including other notes and protocol prose, remains outside this extraction.
-Inline copies with extra content beyond
-their referenced stock are also outside its direct-containment contract; see
-[the occurrence guide](unmapped_ingredients_guide.md). These limitations remain
-visible curation work. Do not turn a prose mention or a name match into an
+A copy can add components beyond the referenced stock. The scanner keeps
+those rows on the referring recipe. If a direct copy also omits a member,
+it flags the extra rows as source conflicts and leaves their identity
+unresolved. See the [occurrence guide](unmapped_ingredients_guide.md).
+Do not turn a prose mention or a name match into an
 identity assertion merely to claim complete chemical coverage.
 
 The separate [variant prose inventory](variant_prose_inventory.md) produces a
@@ -49,9 +50,25 @@ source labels, compound IDs, descriptor JSON and resolution evidence with each
 occurrence. Counts of distinct names, resolved identities, review cases, recipes
 and occurrences are different measurements.
 
+## Version 4 exchange contract
+
+`culturemech-direct-ingredients-v4` appends `local_amounts_json` only to
+`ingredient_occurrences.tsv`. A blank cell means no local amount was attached.
+For a unique match by explicit identifier or normalized label, each item in
+the JSON array gives the referring `recipe_id`, relative `source_path`,
+zero-based `descriptor_path` and original `concentration` object. Follow the
+path in that source file to check the amount. A copy without a concentration
+adds no note. A dose of a child stock is distinct from an ingredient amount.
+
+The shared row still counts once. Its own source descriptor remains in
+`ingredient_json`. When the shared amount is withheld, the two concentration
+columns stay blank even if the local note has a value. No conversion or
+dilution is implied. The variant ledgers keep their previous columns.
+Version 3 consumers must explicitly adopt the new occurrence header.
+
 ## Version 3 exchange contract
 
-The manifest contract is `culturemech-direct-ingredients-v3`. The occurrence TSV
+In `culturemech-direct-ingredients-v3`, the occurrence TSV
 keeps its original columns and appends variant context. The new
 `variant_ingredient_changes.tsv` contains one descriptor row for each change,
 plus a second row for the displaced descriptor of a replacement. It preserves

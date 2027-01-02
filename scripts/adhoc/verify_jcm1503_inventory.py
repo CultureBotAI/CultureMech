@@ -27,7 +27,6 @@ from ingredient_occurrences import (  # noqa: E402
     scan_ingredient_occurrences,
 )
 from ingredient_release_bundle import (  # noqa: E402
-    _rows,
     _tsv_rows,
     dependency_inventory,
     fingerprint,
@@ -88,7 +87,10 @@ def verify(input_dir, v1, v3, *, include_hydrate_parents=False):
         raise ValueError(f"Native producer reported {len(scan.errors)} input errors")
     fields = OCCURRENCE_FIELDS[: -len(VARIANT_CONTEXT_FIELDS)]
     old_base = (r for r in _tsv_rows(original, fields) if full or r["source_path"] in selected)
-    old_v3 = (r for r in _rows(prior) if full or r["source_path"] in selected)
+    # This pinned v3 snapshot predates local_amounts_json on the live occurrence TSV.
+    old_v3 = (
+        r for r in _tsv_rows(prior, OCCURRENCE_FIELDS) if full or r["source_path"] in selected
+    )
     base_digest, combined_digest = Digest(), Digest()
     variant_digest, hold_digest = Digest(), Digest()
     writer = csv.DictWriter(base_digest, fieldnames=fields, delimiter="\t", lineterminator="\n")

@@ -402,6 +402,70 @@ def _medium_with_references(recipe_id: str) -> dict[str, Any]:
     }
 
 
+def test_stock_amount_notes_keep_each_recipe_coordinate_without_counting_again(
+    occurrence_module, tmp_path
+):
+    corpus = tmp_path / "corpus"
+    shared = {
+        "preferred_term": "Biotin",
+        "term": {"id": "mediadive.compound:7"},
+        "concentration": {"value": "3", "unit": "G_PER_L"},
+    }
+    stock = _write(
+        corpus,
+        "stocks/shared.yaml",
+        {
+            "id": "CultureMech:000007",
+            "preferred_term": "Shared stock",
+            "term": {"id": "mediadive.solution:7"},
+            "composition": [{"preferred_term": "EDTA"}, shared],
+        },
+    )
+    original = stock.read_bytes()
+    expected = []
+    for number, value in enumerate(("0.010", "0.020"), 1):
+        medium = _medium_with_references(f"CultureMech:{number:06d}")
+        local = medium["solutions"][0]["composition"][0]
+        amount = {"value": value, "unit": "L", "per_volume": "stock batch"}
+        local["concentration"] = amount
+        prefix = "/solutions/0"
+        if number == 2:
+            local.update(preferred_term="Local label", term=shared["term"])
+            medium["solutions"] = [
+                {
+                    "preferred_term": "First medium",
+                    "culturemech_term": {"id": "CultureMech:000001"},
+                    "solutions": [medium["solutions"][0]],
+                }
+            ]
+            prefix += "/solutions/0"
+        path = f"media/{number}.yaml"
+        _write(corpus, path, medium)
+        expected.append(
+            {
+                "recipe_id": medium["id"],
+                "source_path": path,
+                "descriptor_path": f"{prefix}/composition/0",
+                "concentration": amount,
+            }
+        )
+
+    scan = occurrence_module.scan_ingredient_occurrences(corpus)
+    assert not scan.errors
+    output = tmp_path / "occurrences.tsv"
+    occurrence_module.write_occurrences_tsv(output, scan.occurrences)
+    with output.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    (row,) = [r for r in rows if r["preferred_term"] == "Biotin"]
+    assert (row["recipe_id"], row["component_index"]) == ("CultureMech:000007", "1")
+    assert (row["concentration_value"], row["concentration_unit"]) == ("3", "G_PER_L")
+    assert json.loads(row["ingredient_json"]) == shared
+    assert stock.read_bytes() == original
+    assert json.loads(row["local_amounts_json"]) == expected
+    assert not any(r["local_amounts_json"] for r in rows if r != row)
+    assert all(r["preferred_term"] != "Local label" for r in rows)
+
+
 def test_a_reference_is_skipped_only_when_its_record_is_in_the_same_scan(
     occurrence_module, tmp_path
 ):
