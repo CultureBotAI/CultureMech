@@ -10,7 +10,9 @@ holds our CHEBI, and which SSSOM predicates count as a grounding verdict.
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -575,3 +577,140 @@ def test_inclusive_disagreement_counts_only_mismatched_rows_without_changing_gat
     assert re.search(r"DIVERGENT\s+1 names \(2 rows\)", output)
     assert "Disagreement including splits: 3 names (5 rows)" in output
     assert aud.main([*args, "--max-divergent", "0"]) == 1
+
+
+def test_report_is_written_only_when_requested(aud, tmp_path, monkeypatch):
+    sssom = _sssom(tmp_path, [("Example", "skos:exactMatch", "CHEBI:1", "Example")])
+    corpus = _corpus(tmp_path, [{"ingredients": [{"preferred_term": "Example"}]}])
+    report = tmp_path / "report.tsv"
+    report.write_text("previous report\n")
+    monkeypatch.setattr(aud, "DEFAULT_OUT", report)
+    args = ["--normalized-dir", str(corpus), "--sssom", str(sssom)]
+    assert aud.main(args) == 0
+    assert report.read_text() == "previous report\n"
+    separate = tmp_path / "copy.tsv"
+    assert aud.main([*args, "--out", str(separate)]) == 0
+    assert "MISSING_GROUNDING" in separate.read_text()
+    assert report.read_text() == "previous report\n"
+    assert aud.main([*args, "--out"]) == 0
+    assert report.read_bytes() == separate.read_bytes()
+
+
+def test_default_reads_pinned_git_object_even_with_a_different_working_file(
+    aud, tmp_path, monkeypatch, capsys
+):
+    import subprocess
+
+    from culturemech.ingredients.mim_label_index import get_default_mim_label_index
+
+    corpus = _corpus(tmp_path, [{"ingredients": [{"preferred_term": "Example"}]}])
+    live = _sssom(tmp_path, [("Elsewhere", "skos:exactMatch", "CHEBI:2", "Elsewhere")])
+    monkeypatch.setattr(aud, "DEFAULT_SSSOM", live)
+    monkeypatch.setattr(aud, "DEFAULT_OUT", tmp_path / "report.tsv")
+    commit = get_default_mim_label_index().metadata["source_commit"]
+
+    def pinned(command, **kwargs):
+        assert command[-1] == f"{commit}:mappings/ingredient_mappings.sssom.tsv"
+        return SSSOM_HEADER + COLUMNS + "MIM:1\tExample\tskos:exactMatch\tCHEBI:1\tExample\n"
+
+    monkeypatch.setattr(subprocess, "check_output", pinned)
+    assert aud.main(["--normalized-dir", str(corpus)]) == 0
+    out = capsys.readouterr().out
+    assert commit in out
+    assert re.search(r"MISSING_GROUNDING\s+1 names", out)
+    assert not (tmp_path / "report.tsv").exists()
+
+
+def test_missing_pin_does_not_fall_back_to_the_working_file(aud, tmp_path, monkeypatch):
+    live = _sssom(tmp_path, [("Example", "skos:exactMatch", "CHEBI:1", "Example")])
+    monkeypatch.setattr(aud, "DEFAULT_SSSOM", live)
+    monkeypatch.setattr(aud, "DEFAULT_OUT", tmp_path / "report.tsv")
+    with pytest.raises(SystemExit, match="pinned MIM SSSOM"):
+        aud.main(["--mim-repo", str(tmp_path / "absent")])
+    assert not (tmp_path / "report.tsv").exists()
+
+
+@pytest.mark.parametrize(
+    "problem", ["missing", "empty", "denied", "unreadable", "invalid", "scalar"]
+)
+def test_incomplete_corpus_preserves_report(aud, tmp_path, monkeypatch, capsys, problem):
+    corpus = tmp_path / "corpus"
+    expected = str(corpus)
+    if problem == "empty":
+        corpus.mkdir()
+    elif problem != "missing":
+        _corpus(tmp_path, [{"ingredients": []}])
+        category = corpus / "other"
+        category.mkdir()
+        damaged = category / "bad.yaml"
+        expected = str(damaged)
+        if problem == "denied":
+            expected = str(category)
+            list_dir = Path.iterdir
+
+            def deny_category(path):
+                if path == category:
+                    raise PermissionError(f"Cannot list {path}")
+                return list_dir(path)
+
+            monkeypatch.setattr(Path, "iterdir", deny_category)
+        elif problem == "unreadable":
+            damaged.symlink_to(category / "missing-target")
+        else:
+            damaged.write_text("notes: [" if problem == "invalid" else "unparsed record")
+    report = tmp_path / "report.tsv"
+    report.write_bytes(b"last good report\n")
+    table = _sssom(tmp_path, [])
+    status = aud.main(
+        ["--normalized-dir", str(corpus), "--sssom", str(table), "--out", str(report)]
+    )
+    assert status != 0
+    assert expected in capsys.readouterr().err
+    assert report.read_bytes() == b"last good report\n"
+
+
+@pytest.mark.parametrize("missing", ["predicate_id", "subject_label", "object_id", "object_label"])
+def test_incomplete_table_preserves_report(aud, tmp_path, capsys, missing):
+    table = _sssom(tmp_path, [])
+    fields = [field for field in COLUMNS.strip().split("\t") if field != missing]
+    table.write_text(SSSOM_HEADER + "\t".join(fields) + "\n")
+    corpus = _corpus(tmp_path, [{"ingredients": []}])
+    report = tmp_path / "report.tsv"
+    report.write_bytes(b"last good report\n")
+    assert (
+        aud.main(["--normalized-dir", str(corpus), "--sssom", str(table), "--out", str(report)])
+        != 0
+    )
+    assert missing in capsys.readouterr().err
+    assert report.read_bytes() == b"last good report\n"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [[], ["--sssom", "source tables/MIM.tsv", "--out", "private reports/my comparison.tsv"]],
+)
+def test_just_recipe_forwards_each_argument(tmp_path, extra):
+    # Capture the actual argv from just without accessing the corpus or a sibling checkout.
+    uv = tmp_path / "uv"
+    uv.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    uv.chmod(0o755)
+    run = subprocess.run(
+        ["just", "--no-dotenv", "audit-mim-sssom", *extra],
+        cwd=REPO_ROOT,
+        env={**os.environ, "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert run.stdout.splitlines() == [
+        "run",
+        "--extra",
+        "dev",
+        "python",
+        "scripts/audit_mim_sssom_divergence.py",
+        "--max-divergent",
+        "5",
+        "--max-split",
+        "44",
+        *extra,
+    ]

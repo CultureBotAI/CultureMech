@@ -35,6 +35,7 @@ from markupsafe import Markup, escape
 from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.record_links import normalized_records
 from culturemech.utils.volume_units import unsupported_volume_fraction
+from culturemech.yaml_reader import YAML_LOADER
 
 # Make the shared kg_microbe_browser package importable. PYTHONPATH may
 # already provide it; sibling-dir fallback covers default `python -m` runs.
@@ -200,9 +201,8 @@ def _source_key(record: dict) -> tuple[str | None, str | None]:
 def _source_ids(root: Path) -> dict[tuple[str | None, str | None], set[str]]:
     """Index exact names and source IDs only when filenames are insufficient."""
     ids: dict[tuple[str | None, str | None], set[str]] = {}
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     for identifier, path in normalized_records(root).items():
-        record = yaml.load((root / path).read_bytes(), Loader=loader)
+        record = yaml.load((root / path).read_bytes(), Loader=YAML_LOADER)
         if isinstance(record, dict) and record.get("id") == identifier:
             ids.setdefault(_source_key(record), set()).add(identifier)
     return ids

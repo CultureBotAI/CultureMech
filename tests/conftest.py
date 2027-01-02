@@ -27,7 +27,6 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 NORMALIZED = REPO_ROOT / "data" / "normalized_yaml"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
@@ -108,11 +107,13 @@ def pytest_collection_modifyitems(items) -> None:
 @pytest.fixture(scope="session")
 def corpus() -> list[tuple[Path, dict[str, Any]]]:
     """Every parseable record under data/normalized_yaml, parsed once per session."""
+    from culturemech.yaml_reader import YAML_ERRORS, YAML_LOADER
+
     out: list[tuple[Path, dict[str, Any]]] = []
     for path in sorted(NORMALIZED.rglob("*.yaml")):
         try:
             doc = yaml.load(path.read_text(errors="replace"), Loader=YAML_LOADER)
-        except (yaml.YAMLError, OSError):
+        except (OSError, *YAML_ERRORS):
             continue
         if isinstance(doc, dict):
             out.append((path, doc))

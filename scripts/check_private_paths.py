@@ -4,9 +4,12 @@ Compare a Git base with --head or the worktree, including nonignored new files.
 Ignore only the runner/work and username/repo checkouts under home prefixes.
 Same-count replacements, nested escapes and unreadable content can hide paths.
 So can an exempt checkout with an escaped slash after the account (%2F, \\u002f).
-A dot or two letters before /home also hide it, including multi-letter options.
-Users is case-sensitive and can count inside relative paths or web addresses.
-Adapted from CultureBotAI/PathwayMech fa29962a6 and 8ba586d69.
+Resolve dot segments in absolute file URIs. Users is case-insensitive.
+Drive paths and Users or USERS also count in web links and relative references.
+For other spellings and Linux, ignore web routes and paths after a dot or two
+letters. This can miss multi-letter options.
+Report totals by platform at head. Decode percent and JSON escapes in one pass.
+Adapted from CultureBotAI/PathwayMech.
 See check_private_paths.LICENSE for redistribution terms.
 """
 
@@ -15,6 +18,7 @@ import io
 import json
 import lzma
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -30,31 +34,80 @@ ZIP_ERRORS = (OSError, EOFError, RuntimeError, ValueError, BadZipFile, zlib.erro
 # These two are not people. Decoding can turn the \r of a Windows \repo into a CR.
 CHECKOUT = rb"(?!(?:runner[\\/]+work|username(?:[\\/]+r|\r)epo)(?![\w-]|\.\w))"
 ACCOUNT = CHECKOUT + rb"(?=[.-]*[\w\x80-\xff])"
-USERS = re.compile(rb"[\\/]Users[\\/]+" + ACCOUNT)
-HOME = re.compile(rb"(?<![A-Za-z]{2})(?<!\.)/home/" + ACCOUNT)
-WEB = re.compile(rb"""(?i:https?://)[^\s"'<>?,;|#()]+""")
+# Match the drive first so its profile cannot also count as a macOS prefix.
+USERS = re.compile(
+    rb"(?:(?P<Windows>(?<![A-Za-z])[A-Za-z]:[\\/]+(?i:Users))|"
+    rb"(?P<macOS>[\\/](?:Users|USERS)))[\\/]+" + ACCOUNT
+)
+# The remaining spellings are also common web routes and documentation paths.
+LOCAL = re.compile(
+    rb"(?<![A-Za-z]{2})(?<!\.)"
+    rb"(?:(?P<Linux>/home/)|"
+    rb"(?P<macOS>[\\/](?i:users)[\\/]+))" + ACCOUNT
+)
+WEB = re.compile(
+    rb"""(?:(?i:https?://)|(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) /)[^\s"'<>?,;|#()]+"""
+    rb"""|/users[/]me(?![\w./-])"""
+)
+FILE_URI = re.compile(rb"""(?i:\bfile:)(?://[^/\s"'<>]*)?(/[^\s"'<>?,;|#()]*)""")
+
+
+def local_path(match):
+    # Apply the relative-documentation rule only outside absolute file URIs.
+    path = posixpath.normpath(match[1])
+    if path.lower().startswith(b"/users/"):
+        return b" /Users/" + path[len(b"/users/") :]
+    return b" " + path if path.startswith(b"/home/") or USERS.search(path) else b" "
+
+
 # Preserve a native separator before an account starting with a JSON escape letter.
-ESCAPE = re.compile(rb'(?:%[\da-fA-F]{2})+|\\["\\/]|(?<![\\/]Users)\\(?:[bfnrt]|u[\da-fA-F]{4})')
+ESCAPE = re.compile(
+    rb"(?:%[\da-fA-F]{2})+|\\u0025([\da-fA-F]{2})|"
+    rb'\\["\\/]|\\(?<![\\/](?i:Users)\\)(?:[bfnrt]|u[\da-fA-F]{4})'
+)
 
 
 def decode(match):
+    if match[1]:
+        return bytes([int(match[1], 16)])
     if match[0].startswith(b"%"):
         return unquote_to_bytes(match[0])
     return json.loads(b'"' + match[0] + b'"').encode("utf-8", "surrogatepass")
 
 
-def count(data):
+def has_users(lower):
+    return b"/users" in lower or b"\\users" in lower
+
+
+def counts(data):
     def prefixes(text):
-        total = sum(1 for _ in USERS.finditer(text)) if b"Users" in text else 0
-        if b"/home/" in text:
-            total += sum(1 for _ in HOME.finditer(WEB.sub(b" ", text)))
-        return total
+        # Skip the lowercase copy for large tables without either possible root.
+        if b"u" not in text and b"U" not in text and b"/home/" not in text:
+            return Counter()
+        lower = text.lower()
+        users = has_users(lower)
+        if not users and b"/home/" not in text:
+            return Counter()
+        if b"file:" in lower:
+            text = FILE_URI.sub(local_path, text)
+        found = Counter()
+
+        def take_profile(match):
+            found[match.lastgroup] += 1
+            return b" "
+
+        # Count unambiguous profiles once before masking public routes.
+        if users:
+            text = USERS.sub(take_profile, text)
+        if b"/home/" in text or (users and has_users(text.lower())):
+            found.update(m.lastgroup for m in LOCAL.finditer(WEB.sub(b" ", text)))
+        return found
 
     raw = prefixes(data)
     if b"%" not in data and b"\\" not in data:
         return raw
     # A single pass never reinterprets its own output. Avoid counting plain text twice.
-    return max(raw, prefixes(ESCAPE.sub(decode, data)))
+    return max(prefixes(ESCAPE.sub(decode, data)), raw, key=Counter.total)
 
 
 def inspect(data):
@@ -62,15 +115,15 @@ def inspect(data):
     if data is None or len(data) > STORED:
         return {None: None}
     if not data.startswith((b"PK\x03\x04", b"PK\x05\x06")):
-        return {None: None if b"\0" in data else count(data)}
+        return {None: None if b"\0" in data else counts(data)}
 
     remaining = EXPANDED
     occurrences = Counter()
     try:
         with ZipFile(io.BytesIO(data)) as archive:
-            parts = {None: count(archive.comment)}
+            parts = {None: counts(archive.comment)}
             for member in archive.infolist():
-                parts[None] += count(member.filename.encode()) + count(member.comment)
+                parts[None] += counts(member.filename.encode()) + counts(member.comment)
                 key = (member.filename, occurrences[member.filename])
                 occurrences[member.filename] += 1
                 parts[key] = None
@@ -82,7 +135,7 @@ def inspect(data):
                 except ZIP_ERRORS:
                     continue
                 if b"\0" not in body:
-                    parts[key] = count(body)
+                    parts[key] = counts(body)
             return parts
     except (BadZipFile, ValueError):
         return {None: None}
@@ -172,10 +225,13 @@ def main():
             if None in skipped:  # The entire file is unreadable on one side.
                 continue
             keys = (before.keys() | after.keys()) - skipped
-            previous = sum(before.get(k, 0) for k in keys)
-            current = sum(after.get(k, 0) for k in keys)
-            if current > previous:
-                print(label, f"home prefixes {previous} -> {current}")
+            previous = sum(before[k].total() for k in keys if k in before)
+            current = Counter()
+            for key in keys & after.keys():
+                current.update(after[key])
+            if current.total() > previous:
+                detail = " ".join(f"{p}={current[p]}" for p in ("Linux", "macOS", "Windows"))
+                print(label, f"home prefixes {previous} -> {current.total()} ({detail})")
                 failed = True
     return int(failed)
 

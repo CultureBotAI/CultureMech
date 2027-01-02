@@ -3,13 +3,14 @@
 from pathlib import Path
 
 import yaml
+from recipe_yaml import YAML_LOADER
 from record_kinds import is_solution_record
 
 
 def mediadive_solution_files(root: Path) -> list[Path]:
     paths = []
     for path in sorted([*root.glob("*.yaml"), *root.glob("*/*.yaml")]):
-        record = yaml.load(path.read_bytes(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        record = yaml.load(path.read_bytes(), Loader=YAML_LOADER)
         if not is_solution_record(record):
             continue
         term = record.get("term") or {}

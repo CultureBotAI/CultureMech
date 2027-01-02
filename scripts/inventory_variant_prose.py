@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from recipe_yaml import YAML_ERRORS, YAML_LOADER
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_INPUT = REPO_ROOT / "data" / "normalized_yaml"
@@ -56,9 +57,6 @@ SCOPE = {
 
 class InventoryError(ValueError):
     """An incomplete or inconsistent review inventory cannot be accepted."""
-
-
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 class InventoryLoader(YAML_LOADER):
@@ -113,6 +111,8 @@ def dependency_inventory() -> dict[str, Any]:
         name: fingerprint(REPO_ROOT / name)
         for name in (
             "scripts/inventory_variant_prose.py",
+            "scripts/recipe_yaml.py",
+            "src/culturemech/yaml_reader.py",
             "src/culturemech/schema/culturemech.yaml",
             "pyproject.toml",
             "uv.lock",
@@ -225,7 +225,7 @@ def extract(input_dir: Path, sources: dict[str, Any]) -> tuple[list[dict], dict[
                             modification_text=text,
                         )
                     )
-        except (yaml.YAMLError, ValueError, TypeError, RecursionError) as error:
+        except (ValueError, TypeError, RecursionError, *YAML_ERRORS) as error:
             raise InventoryError(f"{relative}: {error}") from error
     counts["queue_rows"] = len(rows)
     return rows, counts

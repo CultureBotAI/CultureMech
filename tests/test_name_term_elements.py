@@ -11,6 +11,7 @@ is the discriminator, so this compares ELEMENTS against ChEBI's own formula.
 
 from __future__ import annotations
 
+import csv
 import sys
 from pathlib import Path
 
@@ -19,27 +20,21 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
+from audit_grounding_consistency import chebi_terms  # noqa: E402
 from audit_name_term_elements import formula_elements, name_elements  # noqa: E402
 
 ROOTS = [REPO / "data" / "normalized_yaml", REPO / "data" / "merge_yaml" / "merged"]
 
-# Ingredients ChEBI has no salt term for, so the free acid/base is the best available
-# grounding and the mismatch is permanent. Listed EXPLICITLY with the reason, because a
-# fuzzy tolerance would hide the next real one.
-KNOWN_NO_SALT_TERM = {
-    # ChEBI has `Resazurin` (CHEBI:8806) but no "resazurin sodium salt".
-    ("sodium resazurin", "CHEBI:8806"),
-    ("resazurin sodium salt", "CHEBI:8806"),
-    # ChEBI has `2-oxoglutarate(2-)` but no disodium salt.
-    ("na2 alpha-ketoglutarate", "CHEBI:16810"),
-    # MIM exact-matches CAS:13408-09-8 but has only a narrow ChEBI mapping;
-    # ChEBI has the phosphate anion, not the disodium pentahydrate substance.
-    ("na2glycerophosphate x 5 h2o", "CHEBI:15978"),
-    # ChEBI has the anions but no sodium salts.
-    ("nahseo3", "CHEBI:29924"),
-    ("na2-9,10-anthraquinone-2,6-disulfonate", "CHEBI:85112"),
-    ("sodium crotonate", "CHEBI:35899"),
-}
+# Share the reviewed chemical exceptions with the three-way check.
+with (REPO / "conf" / "grounding_no_exact_term.tsv").open() as handle:
+    KNOWN_NO_SALT_TERM = {
+        (name.casefold(), row["linked_id"])
+        for row in csv.DictReader(handle, delimiter="\t")
+        if row["class"] == "salt"
+        for name in row["waters_or_names"].split(" | ")
+        if name_elements(name)
+    }
+
 
 # #279 is CLOSED. These two were grounded to the wrong SUBSTANCE -- selenate read as
 # sulfate, silicate as sulfite -- the same Se/Si -> S collapse that put `H2SeO3` on
@@ -49,29 +44,17 @@ KNOWN_NO_SALT_TERM = {
 # than emptied -- which is what its own test asked for.
 
 
-FORMULA_PREDICATE = "chemrof:generalized_empirical_formula"
-
-
-def formula_map(adapter, curies):
-    """Query only formulas once; unavailable metadata must not disable this gate."""
-    requested = set(curies)
-    assert requested, "No element-bearing ChEBI terms were selected"
-    formulas = {}
-    for curie, predicate, value, _, _ in adapter.entities_metadata_statements(
-        sorted(requested), predicates=[FORMULA_PREDICATE]
-    ):
-        assert curie in requested and predicate == FORMULA_PREDICATE
-        formulas.setdefault(curie, value)
+def formula_map(curies):
+    """A missing offline table or entirely empty formula selection must fail the gate."""
+    terms = chebi_terms(curies)
+    assert terms, "No element-bearing ChEBI terms were selected"
+    formulas = {curie: term.formula for curie, term in terms.items()}
     assert any(formulas.values()), "No ChEBI formula metadata was returned"
     return formulas
 
 
 @pytest.fixture(scope="module")
 def mismatches():
-    from oaklib import get_adapter
-
-    adapter = get_adapter("sqlite:obo:chebi")
-
     # Line-based, not yaml.safe_load: parsing both corpora costs ~4 minutes, past this
     # suite's budget. Only preferred_term and the CHEBI id under it are needed, and
     # distinct (name, id) pairs are checked once rather than per row.
@@ -98,7 +81,6 @@ def mismatches():
                     pairs.add((name, mi.group(1)))
                     name = ""
     formulas = formula_map(
-        adapter,
         {
             tid
             for name, tid in pairs
@@ -121,59 +103,24 @@ def mismatches():
     return sorted(set(bad))
 
 
-def test_formula_lookup_is_batched_and_preserves_first_values():
-    class Adapter:
-        def entities_metadata_statements(self, curies, *, predicates):
-            assert curies == ["CHEBI:1", "CHEBI:2", "CHEBI:3"]
-            assert predicates == [FORMULA_PREDICATE]
-            yield "CHEBI:1", FORMULA_PREDICATE, "H2O", None, {}
-            yield "CHEBI:1", FORMULA_PREDICATE, "second value", None, {}
-            yield "CHEBI:2", FORMULA_PREDICATE, "NaCl", None, {}
-
-    assert formula_map(Adapter(), ["CHEBI:3", "CHEBI:2", "CHEBI:1", "CHEBI:1"]) == {
-        "CHEBI:1": "H2O",
-        "CHEBI:2": "NaCl",
-    }
+def test_formula_lookup_uses_only_selected_offline_terms():
+    curies = ["CHEBI:39745", "CHEBI:2509", "CHEBI:39745"]
+    assert formula_map(curies) == {"CHEBI:39745": "H2O4P", "CHEBI:2509": ""}
 
 
-@pytest.mark.parametrize("failure_after_row", [False, True])
-def test_formula_lookup_failure_cannot_disable_the_gate(failure_after_row):
-    class Adapter:
-        def entities_metadata_statements(self, curies, *, predicates):
-            if failure_after_row:
-                yield "CHEBI:1", FORMULA_PREDICATE, "H2O", None, {}
-            raise OSError("metadata unavailable")
-
-    with pytest.raises(OSError, match="metadata unavailable"):
-        formula_map(Adapter(), ["CHEBI:1"])
+def test_missing_term_cannot_disable_the_gate():
+    with pytest.raises(ValueError, match="CHEBI:99999999"):
+        formula_map(["CHEBI:39745", "CHEBI:99999999"])
 
 
-@pytest.mark.parametrize("value", [None, ""])
-def test_empty_formula_coverage_cannot_pass(value):
-    class Adapter:
-        def entities_metadata_statements(self, curies, *, predicates):
-            if value is not None:
-                yield "CHEBI:1", FORMULA_PREDICATE, value, None, {}
-
+def test_empty_formula_coverage_cannot_pass():
     with pytest.raises(AssertionError, match="No ChEBI formula metadata"):
-        formula_map(Adapter(), ["CHEBI:1"])
+        formula_map(["CHEBI:2509"])
 
 
 def test_empty_formula_selection_cannot_pass():
     with pytest.raises(AssertionError, match="No element-bearing ChEBI terms"):
-        formula_map(object(), [])
-
-
-@pytest.mark.parametrize(
-    "curie,predicate", [("CHEBI:2", FORMULA_PREDICATE), ("CHEBI:1", "rdfs:label")]
-)
-def test_unrequested_formula_rows_are_rejected(curie, predicate):
-    class Adapter:
-        def entities_metadata_statements(self, curies, *, predicates):
-            yield curie, predicate, "H2O", None, {}
-
-    with pytest.raises(AssertionError):
-        formula_map(Adapter(), ["CHEBI:1"])
+        formula_map([])
 
 
 def test_no_grounding_lacks_an_element_its_name_demands(mismatches):

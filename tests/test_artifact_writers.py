@@ -55,19 +55,19 @@ def load():
     assert aw.writes_artifact(src, "culturemech_id_registry.tsv") == "no"
 
 
-def test_the_argparse_default_pattern_is_followed(aw):
-    """The dominant shape here: a module constant used as an --out default, with
-    the write going through `args.out`. Tracing only direct assignments scored
-    1/6 on real scripts."""
-    src = """
+@pytest.mark.parametrize("output_option", ["default=DEFAULT_OUT", 'nargs="?", const=DEFAULT_OUT'])
+def test_the_argparse_output_path_is_followed(aw, output_option):
+    """A writer can use the path by default or only when given a bare --out."""
+    src = f"""
 from pathlib import Path
 import argparse
 DEFAULT_OUT = Path("data/x/report.tsv")
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--out", type=Path, {output_option})
     args = ap.parse_args()
-    args.out.write_text("hi")
+    if args.out is not None:
+        args.out.write_text("hi")
 """
     assert aw.writes_artifact(src, "report.tsv") == "yes"
 

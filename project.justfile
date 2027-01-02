@@ -481,7 +481,7 @@ audit-unparsed-composition *args="":
     uv run --extra dev python scripts/audit_unparsed_composition.py \
         --max-allowed 0 --max-exported 0 {{args}}
 
-# Historical CHEBI-only diagnostic against a sibling MIM SSSOM (#256).
+# Historical CHEBI-only diagnostic against the pinned MIM SSSOM (#256).
 # KGX identity now comes from the pinned label-index resolver (#260); this report
 # remains useful for recipe-local curation but does not decide publication.
 #
@@ -494,7 +494,6 @@ audit-unparsed-composition *args="":
 # internally split names. Lower them as the backlog is curated; never raise one
 # to make a run pass.
 #
-# Needs MediaIngredientMech checked out beside this repo; pass --sssom otherwise.
 # Legacy recipe-local migration where we hold no CHEBI grounding (#308).
 # KGX publication no longer requires materializing this into recipe YAML.
 #
@@ -505,10 +504,12 @@ audit-unparsed-composition *args="":
 apply-mim-groundings *args="":
     uv run --extra dev python scripts/apply_mim_groundings.py {{args}}
 
+# Read the label-index commit from the sibling Git repository or --mim-repo.
+# Print only by default. Pass --out to refresh the tracked report or --out PATH for a private TSV.
 [group('QC')]
-audit-mim-sssom *args="":
+audit-mim-sssom *args:
     uv run --extra dev python scripts/audit_mim_sssom_divergence.py \
-        --max-divergent 5 --max-split 44 {{args}}
+        --max-divergent 5 --max-split 44 "$@"
 
 # Verify the immutable MediaIngredientMech label-index dependency used by KGX.
 # Entirely offline: hash, source pin, header, enums, row count, and label-group
@@ -2887,6 +2888,27 @@ embed:
 [group('Visualization')]
 embed-map:
     python3 scripts/embed_map.py
+
+# Refresh the normalized text map using cached weights and unchanged vectors
+[group('Visualization')]
+refresh-text-map device="cpu":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+    export OMP_NUM_THREADS=1 NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+    work=.temp/text-map
+    mkdir -p "$work"
+    pipeline=(uv run --project conf/embedding-runtime --frozen python scripts/embedding_pipeline.py)
+    inputs=(--input "$work/input.jsonl" --cache "$work/vectors.sqlite")
+    uv run python -m culturemech.text_map_inputs --output "$work/input.jsonl"
+    "${pipeline[@]}" embed "${inputs[@]}" --device "$1" --batch-size 16 --profile-output "$work/profile.json"
+    "${pipeline[@]}" project "${inputs[@]}" --profile "$work/profile.json" --output data/text_map
+    "${pipeline[@]}" check "${inputs[@]}" --output data/text_map
+    # The inventory reads tracked paths. Include the new generation without staging user changes.
+    export GIT_INDEX_FILE="$PWD/$work/inventory.index"
+    git read-tree HEAD
+    git add -- data/text_map
+    uv run python scripts/audit_derived_artifacts.py
 
 # =============================================================================
 # CURATED UNIPROT PROTEIN EXAMPLES (#659)

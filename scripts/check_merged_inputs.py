@@ -4,6 +4,7 @@ from pathlib import Path
 
 import validate_id_label_correspondence as validator
 import yaml
+from recipe_yaml import YAML_LOADER
 
 
 def _check_shape(node, path):
@@ -34,7 +35,7 @@ def check_merged_inputs(directory: Path) -> None:
     # check each distinct waived label only once, using the pinned classifier.
     checked = set()
     for path in files:
-        record = yaml.load(path.read_bytes(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        record = yaml.load(path.read_bytes(), Loader=YAML_LOADER)
         if not isinstance(record, dict) or not record.get("id"):
             raise ValueError(f"{path}: expected a merged record with an id")
         _check_shape(record, path)

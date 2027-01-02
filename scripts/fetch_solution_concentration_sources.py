@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 import yaml
+from recipe_yaml import YAML_LOADER
 from repair_mediadive_stock_concentration_evidence import require, sha
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +28,7 @@ PRIOR_ACTIONS = {"CURATED_MEDIADIVE_STOCK_CONCENTRATION_EVIDENCE"}
 
 
 def load_yaml(raw):
-    return yaml.load(raw, Loader=yaml.CSafeLoader)
+    return yaml.load(raw, Loader=YAML_LOADER)
 
 
 def inventory(root):

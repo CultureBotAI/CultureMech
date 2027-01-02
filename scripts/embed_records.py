@@ -19,15 +19,11 @@ from typing import Any
 import numpy as np
 import yaml
 
-try:
-    from yaml import CSafeLoader as SafeLoader
-except ImportError:
-    from yaml import SafeLoader
-
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
+from culturemech.yaml_reader import YAML_LOADER  # noqa: E402
 
 DEFAULT_YAML_DIR = REPO_ROOT / "data" / "merge_yaml" / "merged"
 DEFAULT_OUTPUT = REPO_ROOT / "data" / "embeddings" / "records.npz"
@@ -73,7 +69,7 @@ def extract_record(yaml_path: Path) -> dict[str, Any] | None:
     """Extract text passage and facet metadata from a CultureMech YAML file."""
     try:
         with open(yaml_path, encoding="utf-8") as f:
-            data = yaml.load(f, Loader=SafeLoader)
+            data = yaml.load(f, Loader=YAML_LOADER)
     except Exception:
         return None
     if not isinstance(data, dict):

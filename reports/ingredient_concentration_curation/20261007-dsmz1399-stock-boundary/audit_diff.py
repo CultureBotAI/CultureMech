@@ -158,6 +158,23 @@ def invert_review(before, after, item):
         assert item == records()[item["path"]], "Unexpected soft hyphen successor"
         counts["new_curation_history"] += 1
         return
+    if item.get("action") == "RESTORED_BUFFER_NAME_FROM_SOURCE":
+        restored = copy.deepcopy(after)
+        event = restored["curation_history"].pop()
+        assert event["action"] == item["action"] and event["source"] == item["source"]
+        row = restored["ingredients"][item["index"]]
+        label = row["preferred_term"]
+        assert before["notes"].startswith(f"pH buffer: {label} |")
+        assert row["data_quality_flags"] == ["extracted_from_notes", "needs_manual_curation"]
+        row["preferred_term"] = {
+            "Na-sesquicarbonate": "Na",
+            "alginic acid": "alginic",
+            "sodium bicarbonate": "sodium",
+        }[label]
+        row["data_quality_flags"].pop()
+        assert restored == before
+        counts["new_curation_history"] += 1
+        return
     if item.get("action") == "CORRECTED_SOURCE_AMOUNT":
         # Only the named quantities and their appended provenance may differ.
         restored = copy.deepcopy(after)
@@ -1565,6 +1582,8 @@ def review_plans():
         GROUNDING_PLAN,
         PLAN.parent.parent / "20270101-soft-hyphens/plan.json",
         SOURCE_AMOUNTS_PLAN,
+        PLAN.parent.parent / "20270102-buffer-names/plan.json",
+        PLAN.parent.parent / "20270102-buffer-phrases/plan.json",
     )
 
 

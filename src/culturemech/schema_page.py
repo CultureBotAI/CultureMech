@@ -226,7 +226,8 @@ def render_schema_html(schema_path: Path = SCHEMA_PATH, out_path: Path = DEFAULT
     <nav class="header-nav" aria-label="Primary navigation">
       <a href="index.html">Home</a>
       <a href="browser.html">Browse Recipes</a>
-      <a href="text_map.html">Text Map</a>
+      <a href="../pages/text-map/">Text Map</a>
+      <a href="text_map.html">Merged map</a>
       <a href="umap.html">Media PaCMAP</a>
       <a href="umap_graph.html">Media Graph</a>
       <a href="ingredient_umap.html">Ingredient PaCMAP</a>

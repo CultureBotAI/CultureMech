@@ -13,11 +13,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from recipe_yaml import YAML_LOADER
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REPORTS_DIR = REPO_ROOT / "reports"
 DEFAULT_MANIFEST = REPORTS_DIR / "media_content_review_manifest.tsv"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 IGNORED_RECIPE_PAIRS: frozenset[frozenset[str]] = frozenset(
     {
