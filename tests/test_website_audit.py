@@ -168,16 +168,18 @@ def test_scientific_zero_and_false_are_preserved():
     assert "source link unavailable" in str(render.identifier_link("CultureMech:999999"))
 
 
-def test_record_link_helper_is_part_of_incremental_build_signature(tmp_path, monkeypatch):
+def test_helpers_are_part_of_incremental_build_signature(tmp_path, monkeypatch):
     original = Path(render.__file__)
-    local_renderer = tmp_path / original.name
-    local_renderer.write_bytes(original.read_bytes())
-    helper = tmp_path / "record_links.py"
-    helper.write_bytes(original.with_name("record_links.py").read_bytes())
-    monkeypatch.setattr(render, "__file__", str(local_renderer))
-    before = render.build_signature()
-    helper.write_text(helper.read_text() + "\n# Different verified-identity rules\n")
-    assert render.build_signature() != before
+    helpers = ("record_links.py", "recipe_ingredients.py")
+    for name in (original.name, *helpers):
+        (tmp_path / name).write_bytes(original.with_name(name).read_bytes())
+    monkeypatch.setattr(render, "__file__", str(tmp_path / original.name))
+
+    for name in helpers:
+        before = render.build_signature()
+        helper = tmp_path / name
+        helper.write_text(helper.read_text() + "\n# Changed helper\n")
+        assert render.build_signature() != before, name
 
 
 @pytest.mark.parametrize("page", ["umap.html", "umap_graph.html"])

@@ -1,14 +1,7 @@
 """What the KGX export drops, and what kind of thing it is (#372).
 
-`kgx_export` mints an edge only when an ingredient resolves, and neither of its
-two `if not chem_id: return None` sites counts what it discarded — so the
-export's totals read as complete while 14,793 rows leave no trace anywhere.
-
-The classification is the load-bearing part. #372 proposes emitting these rows
-under kg-microbe's `INGREDIENT_CATEGORY`, and most of them are not ingredients:
-one placeholder string accounts for 4,775 rows. Minting thousands of
-`biolink:ChemicalEntity` nodes called "See source for composition" would be
-worse than dropping them.
+The classifier describes unresolved names. The scanner separately excludes
+the SolutionRecipe instruction before trying to resolve it (#444).
 
 Every literal is a real `preferred_term` from the corpus.
 """

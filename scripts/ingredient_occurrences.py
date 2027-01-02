@@ -37,6 +37,7 @@ from linkml.validator.report import Severity
 from record_kinds import has_solution_shape
 from validate_strict import _get_validator, classify, infer_target_class
 
+from culturemech import recipe_ingredients
 from culturemech.ingredients.mim_label_index import (
     GroundingDecision,
     ResolutionSource,
@@ -555,6 +556,8 @@ def scan_ingredient_occurrences(
     def emit(context: Mapping[str, str], component_field: str, components: Sequence[Any]) -> None:
         source_path = context["source_path"]
         for index, descriptor in enumerate(components):
+            if recipe_ingredients.is_composition_marker(descriptor):
+                continue
             descriptor_path = f"/{component_field}/{index}"
             if not isinstance(descriptor, Mapping):
                 errors.append(

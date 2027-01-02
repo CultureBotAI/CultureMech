@@ -433,16 +433,13 @@ audit-concentration-plausibility *args="":
 #
 # Baselined on distinct NAMES, not rows: one grounding decision fixes every row
 # carrying a name, so the name count is the size of the work and the row count
-# is the size of the loss. 3,217 names / 14,793 rows today.
-#
-# The classification matters more than the total. Only 5,047 of those rows are
-# UNRESOLVED_CHEMICAL; the rest are one PLACEHOLDER string (4,775 rows),
-# SOLUTION_NAME (3,225) and CROSS_REFERENCE (1,746), none of which wants a
-# ChEBI id. See the issue before "fixing" this by emitting them.
+# is the size of the loss. Include unresolved stock components, excluding
+# the SolutionRecipe instruction (#444). A solution name or cross-reference
+# may need a source record rather than a chemical identifier.
 [group('Audit')]
 audit-ungrounded-ingredients *args="":
     uv run --extra dev python scripts/audit_ungrounded_ingredients.py \
-        --max-names 3217 {{args}}
+        --max-names 3216 {{args}}
 
 [group('Audit')]
 audit-merged-duplicates *args="":

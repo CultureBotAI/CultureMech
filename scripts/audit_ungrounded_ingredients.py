@@ -40,6 +40,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 from culturemech.ingredients import resolve_ingredient  # noqa: E402
+from culturemech.recipe_ingredients import ingredient_rows  # noqa: E402
 
 DEFAULT_RECORDS = REPO_ROOT / "data" / "normalized_yaml"
 DEFAULT_REPORT = REPO_ROOT / "data" / "import_tracking" / "reports" / "ungrounded_ingredients.tsv"
@@ -53,10 +54,8 @@ HEADER = [
     "section",
 ]
 
-# Why the classification matters: #372 proposes emitting these rows under
-# kg-microbe's `INGREDIENT_CATEGORY`. Most of them are not ingredients. Minting
-# 4,775 `biolink:ChemicalEntity` nodes called "See source for composition" would
-# be worse than dropping them, so the split has to come before the decision.
+# The schema marker is excluded before classification. Other placeholders
+# and cross-references still need to be distinguished from chemical names.
 _PLACEHOLDER = (
     "see source",
     "see recipe",
@@ -109,7 +108,8 @@ def scan(records_dir: Path) -> tuple[list[dict[str, Any]], Counter]:
         identifier = str(record.get("id") or path.name)
 
         found: list[tuple[str, str, dict[str, Any]]] = []
-        _walk(record.get("ingredients"), "ingredients", found)
+        section = "composition" if record.get("composition") else "ingredients"
+        _walk(ingredient_rows(record), section, found)
         _walk(record.get("solutions"), "solutions", found)
 
         for name, section, ingredient in found:

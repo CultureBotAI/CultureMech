@@ -13,6 +13,8 @@ import numpy as np
 import yaml
 from tqdm import tqdm
 
+from culturemech.recipe_ingredients import ingredient_rows
+
 
 @dataclass
 class MediaEmbedding:
@@ -203,14 +205,7 @@ class MediaVectorAggregator:
                     # Return early - solutions use KG mappings, not YAML composition
                     return ingredient_ids
 
-        # Extract from main ingredients (media files)
-        ingredients = media_data.get("ingredients", [])
-
-        # Also check composition (for solution files without media_term)
-        if not ingredients:
-            ingredients = media_data.get("composition", [])
-
-        for ing in ingredients:
+        for ing in ingredient_rows(media_data):
             if not isinstance(ing, dict):
                 continue
 

@@ -279,6 +279,62 @@ def test_label_misses_and_unconfigured_prefixes_keep_quiet_fallbacks(
     assert not caplog.records
 
 
+@pytest.mark.parametrize("collection", ["composition", "ingredients", "inline"])
+def test_chebi_exports_use_only_the_ingredient_grounding(tmp_path, monkeypatch, collection):
+    # The first three descriptors reproduce 010634 and 012616.
+    rows = [
+        {
+            "preferred_term": "Agar",
+            "term": {"id": "mediadive.compound:3", "label": "Agar"},
+            "chebi_term": {"id": "CHEBI:2509", "label": "agar"},
+        },
+        {
+            "preferred_term": "p-Aminobenzoic acid",
+            "term": {"id": "mediadive.compound:47"},
+            "chebi_term": {"id": "CHEBI:30753", "label": "4-aminobenzoic acid"},
+        },
+        {"preferred_term": "Na-Phosphate-Buffer", "term": {"id": "mediadive.compound:1524"}},
+        {"preferred_term": "Casein peptone", "term": {"id": "FOODON:03315719"}},
+        {"preferred_term": "Malformed", "term": {"id": "CHEBI:2509extra"}},
+        {"preferred_term": "Registry only", "mediaingredientmech_chebi_term": {"id": "CHEBI:2509"}},
+    ]
+    root = tmp_path / "normalized_yaml"
+    root.mkdir()
+    record = (
+        {"solutions": [{"composition": rows}]} if collection == "inline" else {collection: rows}
+    )
+    (root / "record.yaml").write_text(yaml.safe_dump(record))
+    monkeypatch.setattr(generator, "canonical_label", lambda _, label: label)
+    unique = extract_unique_ingredients([root]).set_index("ingredient_name")
+    mappings = generate_sssom_mappings(root, include_unmapped=True).set_index("subject_label")
+    expected = {"Agar": "CHEBI:2509", "p-Aminobenzoic acid": "CHEBI:30753"}
+    for row in rows:
+        name = row["preferred_term"]
+        target = expected.get(name, "")
+        assert unique.at[name, "chebi_id"] == target
+        assert unique.at[name, "has_chebi_mapping"] == bool(target)
+        assert mappings.at[name, "object_id"] == target
+        assert mappings.at[name, "predicate_id"] == (
+            "skos:exactMatch" if target else "semapv:Unmapped"
+        )
+    assert mappings.at["p-Aminobenzoic acid", "object_label"] == "4-aminobenzoic acid"
+    assert set(generate_sssom_mappings(root)["object_id"]) == set(expected.values())
+
+
+def test_chebi_mapping_validation_refuses_an_upstream_id():
+    frame = pd.DataFrame(
+        [
+            {
+                "subject_id": "culturemech:Agar",
+                "predicate_id": "skos:exactMatch",
+                "object_id": "mediadive.compound:3",
+                "mapping_justification": "semapv:ManualMappingCuration",
+            }
+        ]
+    )
+    assert not validate_sssom_format(frame)
+
+
 def test_fallback_generation_keeps_mapping_identity_and_format_validation(
     monkeypatch, tmp_path, caplog, isolated_label_lookup
 ):
@@ -290,8 +346,8 @@ def test_fallback_generation_keeps_mapping_identity_and_format_validation(
             {
                 "ingredients": [
                     {
-                        "preferred_term": "Casein peptone",
-                        "term": {"id": "FOODON:03315719", "label": "Casein peptone"},
+                        "preferred_term": "Agar",
+                        "term": {"id": "CHEBI:2509", "label": "agar"},
                     }
                 ]
             }
@@ -302,9 +358,9 @@ def test_fallback_generation_keeps_mapping_identity_and_format_validation(
 
     assert len(mappings) == 1
     row = mappings.iloc[0]
-    assert row["subject_label"] == "Casein peptone"
-    assert row["object_id"] == "FOODON:03315719"
-    assert row["object_label"] == "Casein peptone"
+    assert row["subject_label"] == "Agar"
+    assert row["object_id"] == "CHEBI:2509"
+    assert row["object_label"] == "agar"
     assert row["predicate_id"] == "skos:exactMatch"
     assert validate_sssom_format(mappings)
     assert len(caplog.records) == 1

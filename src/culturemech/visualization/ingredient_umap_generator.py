@@ -17,12 +17,12 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import umap
 import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from tqdm import tqdm
 
 from culturemech.embedding.loader import EmbeddingLoader
+from culturemech.recipe_ingredients import CHEBI_ID, explicit_chebi_term, ingredient_rows
 
 
 @dataclass
@@ -96,7 +96,7 @@ class IngredientUMAPGenerator:
 
             media_id = data.get("id", yaml_file.stem)
 
-            for ing in data.get("ingredients", []) or []:
+            for ing in ingredient_rows(data):
                 if not isinstance(ing, dict):
                     continue
 
@@ -133,19 +133,9 @@ class IngredientUMAPGenerator:
 
     def _extract_chebi(self, ing: dict) -> str | None:
         """Extract CHEBI ID from ingredient dict using priority order."""
-        # 1. term.id (CHEBI)
-        term = ing.get("term") or {}
-        if isinstance(term, dict):
-            tid = term.get("id", "")
-            if tid.startswith("CHEBI:"):
-                return tid
-
-        # 2. chebi_term.id (enriched)
-        chebi_term = ing.get("chebi_term") or {}
-        if isinstance(chebi_term, dict):
-            cid = chebi_term.get("id", "")
-            if cid.startswith("CHEBI:"):
-                return cid
+        term = explicit_chebi_term(ing)
+        if term:
+            return term["id"]
 
         # 3. Name fallback
         name = ing.get("preferred_term", "").lower().strip()
@@ -154,7 +144,7 @@ class IngredientUMAPGenerator:
             # JSON values may be a list of CHEBI IDs; take the first
             if isinstance(val, list):
                 val = val[0] if val else None
-            if val and isinstance(val, str) and val.startswith("CHEBI:"):
+            if isinstance(val, str) and CHEBI_ID.fullmatch(val):
                 return val
 
         return None
@@ -216,6 +206,8 @@ class IngredientUMAPGenerator:
         chebi_ids = list(embedded.keys())
         matrix = np.array([embedded[c] for c in chebi_ids], dtype=np.float32)
         print(f"  Reducing {len(chebi_ids)} ingredients from {matrix.shape[1]}D → 2D...")
+
+        import umap
 
         reducer = umap.UMAP(
             n_neighbors=n_neighbors,
