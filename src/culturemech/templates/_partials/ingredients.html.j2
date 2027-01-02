@@ -4,6 +4,7 @@
 <section id="ingredients">
 <h2>{{ 'Stock composition' if stock_composition else 'Ingredients' }} <small class="muted">({{ ingredients|length }})</small></h2>
 {% if ingredients %}
+<div class="table-scroll">
 <table class="ingredients">
 <thead>
 <tr>
@@ -48,11 +49,12 @@
       <div class="muted small">{{ ing.term.label or '' }}</div>
     {% endif %}
   </td>
-  <td class="prewrap small">{{ ing.notes or '' }}</td>
+  <td class="prewrap small">{{ (ing.notes or '')|wrap_addresses }}</td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
+</div>
 {% else %}
 <p class="muted"><em>No ingredients recorded.</em></p>
 {% endif %}

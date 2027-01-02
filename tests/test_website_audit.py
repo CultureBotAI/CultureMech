@@ -304,7 +304,8 @@ def test_merged_contributor_identity(filename, target):
     medium = yaml.safe_load((render.DEFAULT_YAML_DIR / f"{filename}.yaml").read_text())
     template = render.make_env().get_template("_partials/provenance.html.j2")
     source = medium["merged_from"][0]
-    page = template.render(medium=medium)
+    # Optional word breaks leave the contributor label and link destination intact.
+    page = template.render(medium=medium).replace("<wbr>", "")
     if target is None:
         assert page.count(f'{source} <span class="muted">(normalized source unresolved)') == 2
         return

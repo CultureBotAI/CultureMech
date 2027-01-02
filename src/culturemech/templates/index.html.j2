@@ -50,11 +50,11 @@ ingredient composition graphs are unavailable because the optional
 <ul class="medium-index">
 {% for item in items %}
 {% if item.layer == "Merged" %}
-<li><a href="{{ item.href }}">{{ item.name }}</a>
+<li><a href="{{ item.href }}">{{ item.name|break_at_underscores }}</a>
 <span class="muted">— Primary source</span> {{ item.id|identifier_link }}</li>
 {% else %}
 <li><a href="{{ item.href }}"><code>{{ item.id }}</code></a>
-<span class="muted">—</span> {{ item.name }}{% if content_facets %} {{ content_facets.strip(item.content_vector)|safe }}{% endif %}</li>
+<span class="muted">—</span> {{ item.name|break_at_underscores }}{% if content_facets %} {{ content_facets.strip(item.content_vector)|safe }}{% endif %}</li>
 {% endif %}
 {% endfor %}
 </ul>

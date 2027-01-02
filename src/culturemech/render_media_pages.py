@@ -120,11 +120,28 @@ def reference_url(value: str) -> str:
     return curie_to_url(value)
 
 
+def break_at_underscores(value: object) -> Markup:
+    """Allow source names and paths to wrap without changing their displayed text."""
+    return Markup("_<wbr>").join(str(value).split("_"))
+
+
+_WEB_ADDRESS = re.compile(r"(https?://[^\s<>]+)", re.I)
+
+
+def wrap_addresses(value: object) -> Markup:
+    """Allow a displayed URL in plain text to wrap, preserving text and escaping."""
+    parts = _WEB_ADDRESS.split(str(value))
+    for i in range(1, len(parts), 2):
+        parts[i] = Markup('<span class="web-address">{}</span>').format(parts[i])
+    return Markup("").join(parts)
+
+
 def identifier_link(value: object) -> Markup:
     text = "" if value is None else str(value)
     url = reference_url(text)
     if url:
-        return Markup('<a href="{}" rel="noreferrer">{}</a>').format(url, text)
+        label = wrap_addresses(text) if text == url else text
+        return Markup('<a href="{}" rel="noreferrer">{}</a>').format(url, label)
     return Markup('{} <span class="muted">(source link unavailable)</span>').format(text)
 
 
@@ -222,9 +239,11 @@ def normalized_source(value: object, medium: dict | None = None) -> Markup:
         identifier = _contributor(text, medium)
     if identifier:
         return Markup('<a href="{}">{}</a> <span class="muted">({})</span>').format(
-            reference_url(identifier), text, identifier
+            reference_url(identifier), break_at_underscores(text), identifier
         )
-    return Markup('{} <span class="muted">(normalized source unresolved)</span>').format(text)
+    return Markup('{} <span class="muted">(normalized source unresolved)</span>').format(
+        break_at_underscores(text)
+    )
 
 
 _SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -354,6 +373,8 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
     env.filters["safe_mermaid"] = safe_mermaid
     env.filters["identifier_link"] = identifier_link
     env.filters["linked_text"] = linked_text
+    env.filters["wrap_addresses"] = wrap_addresses
+    env.filters["break_at_underscores"] = break_at_underscores
     env.filters["structured"] = structured
     env.filters["normalized_source"] = normalized_source
     return env

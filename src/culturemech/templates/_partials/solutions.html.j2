@@ -11,6 +11,7 @@
   {% endif %}
   {% set composition = ingredient_rows(sol) %}
   {% if composition %}
+  <div class="table-scroll">
   <table class="ingredients">
     <caption>Stock composition</caption>
     <thead>
@@ -21,13 +22,14 @@
       <tr>
         <td>{{ ing.preferred_term or ing.name or '' }}</td>
         <td class="right">{{ quantity(ing.concentration) }}</td>
-        <td class="prewrap small">{{ ing.notes or '' }}</td>
+        <td class="prewrap small">{{ (ing.notes or '')|wrap_addresses }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% endif %}
-  {% if sol.notes %}<div class="prewrap small">{{ sol.notes }}</div>{% endif %}
+  {% if sol.notes %}<div class="prewrap small">{{ sol.notes|wrap_addresses }}</div>{% endif %}
   {% for child in sol.solutions %}
     {{ solution(child, loop.index, [level + 1, 6]|min) }}
   {% endfor %}

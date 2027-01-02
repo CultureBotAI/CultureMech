@@ -7,7 +7,7 @@
     {% if d.status %}<span class="badge">{{ d.status }}</span>{% endif %}
     {{ d.prompt }}
   </h3>
-  {% if d.rationale %}<p class="prewrap">{{ d.rationale }}</p>{% endif %}
+  {% if d.rationale %}<p class="prewrap">{{ d.rationale|wrap_addresses }}</p>{% endif %}
   {% if d.attaches_to %}<p class="muted small">Attaches to: {% for a in d.attaches_to %}<code>{{ a }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if d.proposed_experiments %}
   <details>
@@ -15,8 +15,8 @@
     {% for exp in d.proposed_experiments %}
     <div class="experiment">
       <strong>{{ exp.name or exp.experiment_id or 'Experiment ' ~ loop.index }}</strong>
-      {% if exp.approach %}<br><span class="small">Approach: {{ exp.approach }}</span>{% endif %}
-      {% if exp.decision_criterion %}<br><span class="small">Decision: {{ exp.decision_criterion }}</span>{% endif %}
+      {% if exp.approach %}<br><span class="small">Approach: {{ exp.approach|wrap_addresses }}</span>{% endif %}
+      {% if exp.decision_criterion %}<br><span class="small">Decision: {{ exp.decision_criterion|wrap_addresses }}</span>{% endif %}
     </div>
     {% endfor %}
   </details>
@@ -28,9 +28,9 @@
     <div class="evidence">
       {% if ev.evidence_source %}<span class="badge small">{{ ev.evidence_source }}</span>{% endif %}
       {% if ev.supports %}<span class="badge small">{{ ev.supports }}</span>{% endif %}
-      {% if ev.reference %}{% set ref = ev.reference %}{% if ref.startswith('PMID:') %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ ref|replace('PMID:','') }}/" rel="nofollow noreferrer">{{ ref }}</a>{% else %}{{ ref }}{% endif %}{% endif %}
-      {% if ev.snippet %}<p class="small prewrap">{{ ev.snippet }}</p>{% endif %}
-      {% if ev.explanation %}<p class="muted small prewrap">{{ ev.explanation }}</p>{% endif %}
+      {% if ev.reference %}{% set ref = ev.reference %}{% if ref.startswith('PMID:') %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ ref|replace('PMID:','') }}/" rel="nofollow noreferrer">{{ ref|wrap_addresses }}</a>{% else %}{{ ref|wrap_addresses }}{% endif %}{% endif %}
+      {% if ev.snippet %}<p class="small prewrap">{{ ev.snippet|wrap_addresses }}</p>{% endif %}
+      {% if ev.explanation %}<p class="muted small prewrap">{{ ev.explanation|wrap_addresses }}</p>{% endif %}
     </div>
     {% endfor %}
   </details>
