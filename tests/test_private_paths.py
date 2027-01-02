@@ -123,7 +123,7 @@ def examples():
     yield "relative", "links.md", "", f"[docs](.{LINUX}) [doc](..{LINUX}) src{LINUX}", 0, 0
     yield "remote", "links.md", "", f"https://example.invalid{MAC} -Ihttps://site{LINUX}", 0, 1
     yield "flags", "build.log", "", f"cc prefix-I{LINUX} src/-L{MAC} -Irel{LINUX}", 0, 2
-    yield "file-uri", "log", "", "file://" + MAC + " file://localhost" + LINUX, 0, 1
+    yield "file-uri", "log", "", "file://" + MAC + " file://localhost" + LINUX, 0, 2
     yield "cleanup", "log", loc + " " + MAC, loc + ".new", 2, 1
     yield "account", "log", loc, MAC.replace(ACCOUNT, "other"), 1, 1
     yield "repeat", "log", loc, loc + " " + loc, 1, 2
@@ -321,3 +321,59 @@ def test_platform_totals_in_zip(tmp_path):
     commit(tmp_path, "trace.zip", pack(old=MAC))
     commit(tmp_path, "trace.zip", pack(old=MAC, windows=WIN, linux=LINUX))
     assert compare(tmp_path, "HEAD^", "HEAD", 1) == increase("trace.zip", 1, 3, linux=1, windows=1)
+
+
+@pytest.mark.parametrize("root,total", [("home", 4), ("Users", 7)])
+def test_local_links_are_independent_of_site_files(tmp_path, root, total):
+    folder = tmp_path / root / ACCOUNT
+    folder.mkdir(parents=True)
+    (folder / "index.html").write_text("page")
+    route = "/" + root + "/" + ACCOUNT + "/"
+    body = "\n".join(
+        [
+            f"[page]({route})",
+            f'<a href="{route}index.html">file</a>',
+            "." + route,
+            ".." + route,
+            "../../.." + route,
+            f"[local](file:///var/..{route}file)",
+            f'<a href="file:///var/%2e%2e{route}file">file</a>',
+        ]
+    )
+    # Absolute links count with or without a matching page. Only Users counts in relative links.
+    check_addition(
+        tmp_path, body, increase("trace", 0, total, linux=total if root == "home" else 0)
+    )
+
+
+@pytest.mark.parametrize("authority", ["file:", "file://", "file://localhost"])
+def test_local_uri_prefix_boundaries(authority):
+    from check_private_paths import counts
+
+    for prefix in ("", "/var/..", "/var/%2e%2e"):
+        assert counts((authority + prefix + LINUX).encode()) == {"Linux": 1}
+    for prefix in ("/var/sub/..", "/var/sub/%2e%2e"):
+        assert not counts((authority + prefix + LINUX).encode())
+    assert counts((authority + MAC).encode()) == {"macOS": 1}
+
+
+def test_localhost_file_authority_matches_empty_authority(tmp_path):
+    git(tmp_path, "init", "-q")
+    commit(tmp_path, "trace", "file://" + MAC + "/old")
+    (tmp_path / "trace").write_text("file://localhost" + MAC + "/old")
+    assert not check(tmp_path, 0, "--base", "HEAD")
+    (tmp_path / "trace").write_text("file://localhost" + MAC + "/new\nfile://localhost" + LINUX)
+    assert check(tmp_path, 1, "--base", "HEAD") == increase("trace", 1, 2, linux=1)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        f"[log](file:///var/..{LINUX}/local.log)",
+        f'<a href="file:///var/..{LINUX}/local.log">log</a>',
+        f"[log](file:///var/%2e%2e{LINUX}/local.log)",
+        f'<a href="file:///var/%2e%2e{LINUX}/local.log">log</a>',
+    ],
+)
+def test_absolute_file_link(tmp_path, link):
+    check_addition(tmp_path, link, increase("trace", linux=1))

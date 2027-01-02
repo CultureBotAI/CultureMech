@@ -4,7 +4,8 @@ Compare a Git base with --head or the worktree, including nonignored new files.
 Ignore only the runner/work and username/repo checkouts under home prefixes.
 Same-count replacements, nested escapes and unreadable content can hide paths.
 So can an exempt checkout with an escaped slash after the account (%2F, \\u002f).
-A dot or two letters before /home also hide it, including multi-letter options.
+Resolve dot segments in absolute file URIs. Elsewhere a dot or two letters
+before /home can hide it, including multi-letter options.
 Drive-qualified Windows roots ignore case. Users is otherwise case-sensitive.
 Report totals by platform at head. Decode percent and JSON escapes in one pass.
 Adapted from CultureBotAI/PathwayMech.
@@ -16,6 +17,7 @@ import io
 import json
 import lzma
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -38,6 +40,17 @@ USERS = re.compile(
 )
 HOME = re.compile(rb"(?<![A-Za-z]{2})(?<!\.)/home/" + ACCOUNT)
 WEB = re.compile(rb"""(?i:https?://)[^\s"'<>?,;|#()]+""")
+FILE_URI = re.compile(rb"""(?i:\bfile:)(?://[^/\s"'<>]*)?(/[^\s"'<>?,;|#()]*)""")
+
+
+def local_path(match):
+    # Apply the relative-documentation rule only outside absolute file URIs.
+    path = posixpath.normpath(match[1])
+    if path.lower().startswith(b"/users/"):
+        return b" /Users/" + path[len(b"/users/") :]
+    return b" " + path if path.startswith(b"/home/") or USERS.search(path) else b" "
+
+
 # Preserve a native separator before an account starting with a JSON escape letter.
 ESCAPE = re.compile(
     rb"(?:%[\da-fA-F]{2})+|\\u0025([\da-fA-F]{2})|"
@@ -59,8 +72,14 @@ def has_users(lower):
 
 def counts(data):
     def prefixes(text):
+        lower = text.lower()
+        users = has_users(lower)
+        if not users and b"/home/" not in text:
+            return Counter()
+        if b"file:" in lower:
+            text = FILE_URI.sub(local_path, text)
         found = Counter()
-        if has_users(text.lower()):
+        if users:
             found.update(m.lastgroup for m in USERS.finditer(text))
         if b"/home/" in text:
             found["Linux"] = sum(1 for _ in HOME.finditer(WEB.sub(b" ", text)))
