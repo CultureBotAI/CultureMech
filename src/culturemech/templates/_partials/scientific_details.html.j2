@@ -1,6 +1,16 @@
 {% if medium.target_organisms %}
 <section id="target-organisms"><h2>Target organisms and growth evidence</h2>
 <p>These are curated observations and conditions for named organisms; they do not imply universal growth suitability.</p>
-{{ medium.target_organisms|structured }}</section>
-{% else %}<section id="target-organisms"><h2>Target organisms</h2><p class="muted">No target organisms are recorded.</p></section>{% endif %}
+{{ medium.target_organisms|structured }}
+{% else %}<section id="target-organisms"><h2>Target organisms</h2>
+{% if not source_observations %}<p class="muted">No target organisms are recorded.</p>{% endif %}
+{% endif %}
+{% if source_observations %}
+<h3>Source records</h3>
+<p>These observations apply only to the linked source recipes and their named variants.</p>
+<ul>{% for identifier, count in source_observations.items() %}
+  <li><a href="{{ identifier|reference_url }}#target-organisms">{{ identifier }} · {{ count }} target organism {{ "entry" if count == 1 else "entries" }}</a></li>
+{% endfor %}</ul>
+{% endif %}
+</section>
 {% if medium.variants %}<section id="variants"><h2>Recipe variants</h2>{{ medium.variants|structured }}</section>{% endif %}

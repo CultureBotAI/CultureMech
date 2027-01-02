@@ -250,8 +250,7 @@ def test_a_nested_solution_naming_a_record_links_to_it_and_mints_nothing():
 
 
 def test_an_upstream_solution_id_resolves_to_the_record_that_carries_it(tmp_path, monkeypatch):
-    """The 1,228 `mediadive.solution:` references; none carries a composition of
-    its own, so the record's exported composition (#442) is the depth."""
+    """An upstream reference without inline additions needs only the record edge."""
     records = tmp_path / "bacterial"
     records.mkdir()
     (records / "sol.yaml").write_text(

@@ -254,3 +254,64 @@ def test_unresolved_volume_keeps_its_source_notation(unit):
     payload = {"medium": {"id": "test"}, "solutions": [{"volume": 250, "recipe": [item]}]}
     quantity = importer_for(payload)._parse_api_composition("test")[0]["concentration"]
     assert quantity == {"value": f"3 {unit}", "unit": "VARIABLE"}
+
+
+def test_volume_attribute_and_source_amount_survive_import_without_a_percentage(tmp_path):
+    from import_mediadive_solutions import MediaDiveSolutionImporter
+
+    source = tmp_path / "example.json"
+    source.write_text('{"data": []}')
+    reader = MediaDiveSolutionImporter(source, tmp_path, dry_run=True)
+    item = {
+        "compound": "Example",
+        "compound_id": 1524,
+        "amount": 100,
+        "unit": "ml",
+        "attribute": "Example attribute",
+        "condition": "Example condition",
+        "g_l": None,
+    }
+    row = reader._convert_ingredient(item, None)
+    assert row["term"]["id"] == "mediadive.compound:1524"
+    assert row["concentration"]["unit"] != "PERCENT_V_V"
+    assert "100 ml" in row["notes"]
+    assert "Example attribute" in row["notes"] and "Example condition" in row["notes"]
+
+
+def test_unsupported_percentage_is_kept_as_source_text_only(tmp_path):
+    import json
+
+    from ingredient_occurrences import scan_ingredient_occurrences
+
+    from culturemech.export.kgx_export import _quantity
+
+    doc = tmp_path / "example.yaml"
+    doc.write_text(
+        "id: CultureMech:900001\npreferred_term: Sample\nterm:\n  id: mediadive.solution:1\n"
+        "composition:\n- preferred_term: Example\n  concentration: {value: '1000.0', unit: PERCENT_V_V}\n"
+    )
+    result = scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    (row,) = result.occurrences
+    quantity = json.loads(row.ingredient_json)["concentration"]
+    assert quantity == {"value": "1000.0", "unit": "PERCENT_V_V"}
+    assert (row.concentration_value, row.concentration_unit) == ("", "")
+    qualifiers, value, unit = _quantity(quantity)
+    assert (value, unit) == (None, None)
+    assert "1000.0 PERCENT_V_V" in qualifiers[0]["qualifier_value"]
+    assert _quantity({"value": "100", "unit": "PERCENT_V_V"})[1:] == ("100", "PERCENT_V_V")
+    assert _quantity({"value": "1000", "unit": "ML_PER_L"})[1:] == ("1000", "ML_PER_L")
+
+
+def test_unsupported_volume_fraction_cannot_distinguish_stock_identities():
+    from culturemech.export.kgx_export import _solution_fingerprint
+
+    def stock(quantity):
+        return {
+            "preferred_term": "Example",
+            "composition": [{"preferred_term": "Component", "concentration": quantity}],
+        }
+
+    unknown = _solution_fingerprint(stock({}))
+    assert _solution_fingerprint(stock({"unit": "PERCENT_V_V", "value": "1000.0"})) == unknown
+    assert _solution_fingerprint(stock({"unit": "PERCENT_V_V", "value": "100"})) != unknown

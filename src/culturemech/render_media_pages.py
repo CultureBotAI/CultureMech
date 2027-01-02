@@ -34,6 +34,7 @@ from markupsafe import Markup, escape
 
 from culturemech.recipe_ingredients import ingredient_rows
 from culturemech.record_links import normalized_records
+from culturemech.utils.volume_units import unsupported_volume_fraction
 
 # Make the shared kg_microbe_browser package importable. PYTHONPATH may
 # already provide it; sibling-dir fallback covers default `python -m` runs.
@@ -173,6 +174,26 @@ def normalized_source_index() -> dict[str, str]:
     return {stem: next(iter(ids)) for stem, ids in candidates.items() if len(ids) == 1}
 
 
+def source_observations(medium: dict) -> dict[str, int]:
+    """Link observations to their own source, without attributing them to a merge."""
+    counts = {}
+    for stem in medium.get("merged_from") or []:
+        identifier = normalized_source_index().get(str(stem))
+        if not identifier:
+            continue
+        path = REPO_ROOT / normalized_records(REPO_ROOT)[identifier]
+        raw = path.read_bytes()
+        if b"target_organisms" not in raw:
+            continue
+        source = yaml.safe_load(raw)
+        if not isinstance(source, dict) or source.get("id") != identifier:
+            continue
+        targets = source.get("target_organisms")
+        if isinstance(targets, list) and targets:
+            counts[identifier] = len(targets)
+    return counts
+
+
 def normalized_source(value: object) -> Markup:
     text = str(value)
     identifier = normalized_source_index().get(text)
@@ -303,6 +324,7 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
         lstrip_blocks=True,
     )
     env.globals["ingredient_rows"] = ingredient_rows
+    env.globals["unsupported_volume_fraction"] = unsupported_volume_fraction
     env.globals["curie_to_url"] = curie_to_url
     env.globals["chebi_structure"] = chebi_structure
     env.globals["cross_mech_ingredient_links"] = cross_mech_ingredient_links
@@ -312,6 +334,7 @@ def make_env(templates_dir: Path = TEMPLATES_DIR) -> Environment:
     env.filters["linked_text"] = linked_text
     env.filters["structured"] = structured
     env.filters["normalized_source"] = normalized_source
+    env.filters["reference_url"] = reference_url
     return env
 
 
@@ -393,6 +416,10 @@ def render_one(
         return "error:no-id", None, ""
     slug = slug_for(medium, source_path)
     out_path = out_dir / f"{slug}.html"
+    observations = source_observations(medium)
+    if observations:
+        # A source can gain or lose observations while the merged YAML stays unchanged.
+        build_sig = hashlib.sha256((build_sig + json.dumps(observations)).encode()).hexdigest()[:12]
     if not force and out_path.exists():
         # Skip only when the page is fresher than its YAML AND was built with the
         # current template+renderer signature; a template/renderer edit changes
@@ -416,6 +443,7 @@ def render_one(
         src_display = str(abs_source)
     html = template.render(
         medium=medium,
+        source_observations=observations,
         composition_graph=build_ingredient_composition_graph(
             {**medium, "ingredients": ingredient_rows(medium)}
         ),

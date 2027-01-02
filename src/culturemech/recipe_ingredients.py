@@ -35,3 +35,61 @@ def export_ingredients(recipe: Mapping[str, Any]) -> Iterator[dict[str, Any]]:
     yield from ingredient_rows(recipe)
     for stock in recipe.get("solutions") or []:
         yield from ingredient_rows(stock)
+
+
+def component_keys(row: Mapping[str, Any]) -> set[tuple[str, str]]:
+    """Compare source rows by explicit term ID or by label, preserving punctuation and digits."""
+    keys = set()
+    label = " ".join(str(row.get("preferred_term") or "").casefold().split())
+    if label:
+        keys.add(("label", label))
+    term = row.get("term")
+    if isinstance(term, Mapping) and term.get("id"):
+        keys.add(("term", term["id"]))
+    if chebi := explicit_chebi_term(row):
+        keys.add(("term", chebi["id"]))
+    return keys
+
+
+def _stock_dose(row):
+    quantity = row.get("concentration") or {}
+    label = " ".join(str(row.get("preferred_term") or "").casefold().split())
+    if label and quantity.get("value") and quantity.get("unit"):
+        return label, quantity["value"], quantity["unit"], quantity.get("per_volume")
+    return None
+
+
+class StockMembers:
+    """Compare a source copy with the composition and child stocks of its reference."""
+
+    def __init__(self, components):
+        self.direct = [
+            component_keys(row)
+            for row in components
+            if isinstance(row, Mapping) and not is_composition_marker(row)
+        ]
+        self.keys = set().union(*self.direct)
+        self.doses = set()
+        self.links = set()
+
+    def index_children(self, owner, reference):
+        for child in owner.get("solutions") or []:
+            if not isinstance(child, Mapping):
+                continue
+            if dose := _stock_dose(child):
+                self.doses.add(dose)
+            if target := reference(child):
+                self.links.add(target)
+            else:
+                for row in ingredient_rows(child):
+                    if isinstance(row, Mapping):
+                        self.keys.update(component_keys(row))
+                self.index_children(child, reference)
+
+    def covers(self, row):
+        return bool(self.keys & component_keys(row)) or _stock_dose(row) in self.doses
+
+    def omits_direct_member(self, rows):
+        """An extra row cannot establish a union when the copy also omits a member."""
+        copied = set().union(*(component_keys(row) for row in rows if isinstance(row, Mapping)))
+        return any(keys and keys.isdisjoint(copied) for keys in self.direct)
