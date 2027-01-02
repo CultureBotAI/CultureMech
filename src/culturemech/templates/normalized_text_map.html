@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: #18382f; background: #f5f8f4; font: 16px/1.45 system-ui,sans-serif }
+  main, nav { max-width: 1240px; margin: auto; padding: 0 24px }
+  header { background: linear-gradient(110deg,#ffe0b5,#cdebc5) }
+  nav, .legend, .pager { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px }
+  nav { padding-block: 16px; font-size: .92rem }
+  nav a:first-child { margin-right: auto; font-size: 1.16rem; font-weight: 750; text-decoration: none }
+  a { color: #165c46; text-underline-offset: 3px; overflow-wrap: anywhere }
+  a:hover { color: #853914 }
+  :focus-visible { outline: 3px solid #297352; outline-offset: 2px }
+  h1 { font-size: clamp(1.75rem,4vw,2.4rem); letter-spacing: -.03em; margin: 22px 0 4px }
+  p { margin: 0 0 16px }
+  .layout { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(320px,1fr);
+    grid-template-areas: "plot find" "plot results"; grid-template-rows: auto 1fr; gap: 16px 24px }
+  figure, .results { padding: 16px; margin: 0; background: white; border: 1px solid #d6e1d9; border-radius: 14px }
+  figure { grid-area: plot; align-self: start }
+  .legend { font-size: .91rem; font-weight: 600 }
+  .legend span::before { content: ""; display: inline-block; width: .7em; height: .7em;
+    margin-right: .45em; background: #16745b; border-radius: 50% }
+  .legend span + span::before { background: #cd5c21 }
+  canvas { display: block; width: 100%; height: clamp(360px,56vh,630px); cursor: crosshair }
+  figcaption, small, footer { color: #496259; font-size: .9rem }
+  .find { grid-area: find; font-weight: 650 }
+  button, input { font: inherit; background: white; color: inherit; border: 1px solid #829c90;
+    padding: 9px 12px; border-radius: 8px; min-height: 44px }
+  input { display: block; margin-top: 6px; width: 100%; font-weight: 400 }
+  button:enabled { cursor: pointer; color: #165c46 }
+  button:disabled { opacity: .5 }
+  .results { grid-area: results; min-width: 0 }
+  ul { list-style: none; padding: 0; margin: 6px 0 14px }
+  li { border-bottom: 1px solid #e2e9e4 }
+  li a { display: block; padding: 8px 0; font-weight: 550; line-height: 1.3 }
+  small { display: block; font-weight: 400; margin-top: 3px }
+  footer { margin: 18px 0 28px }
+  @media (max-width: 760px) {
+    main, nav { padding-inline: 14px }
+    nav { font-size: .85rem; gap: 8px 12px; padding-block: 12px }
+    nav a:first-child { font-size: 1rem }
+    h1 { margin-top: 12px }
+    .layout { grid-template-columns: minmax(0,1fr); grid-template-areas: "find" "plot" "results"; gap: 12px }
+    canvas { height: clamp(210px,32vh,320px) }
+    figure { padding: 12px }
+    .legend { font-size: .85rem; gap: 6px 12px }
+  }
+</style>
+</head>
+<body>
+<header><nav><a href="../../app/">CultureMech</a><a href="../../app/browser.html">Browse</a>
+<a href="../../app/text_map.html">Merged map</a><a href="../../app/ingredient_umap.html">Ingredients</a></nav></header>
+<main>
+<h1>Text map</h1>
+<p>$summary</p>
+<div class="layout">
+  <label class="find" for="search">Find a record
+    <input id="search" type="search" placeholder="Name or CultureMech ID" autocomplete="off">
+  </label>
+  <figure>
+    <div class="legend"><span>$media media</span><span>$solutions stock solutions</span></div>
+    <canvas id="map" role="img" aria-label="Map of media and stock solutions. All points are also available in the results."></canvas>
+    <figcaption id="detail" aria-live="polite">Select a point or open a record from the results.</figcaption>
+  </figure>
+  <section class="results" aria-label="Search results">
+    <strong id="count" aria-live="polite"></strong>
+    <ul id="matches"></ul>
+    <div class="pager"><button id="prev">Previous</button><button id="next">Next</button></div>
+  </section>
+</div>
+<footer>Positions use BGE-large-en-v1.5 and PaCMAP. <a href="manifest.json">Map details</a> · <a href="points.json" download>Download points</a></footer>
+</main>
+<script type="application/json" id="points">$points</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const normalize = s => s.toLowerCase().replace(/[_\s]+/g, " ").trim();
+const rows = JSON.parse(byId("points").textContent).map(([id, name, page, stock, x, y]) =>
+  ({id, name, page, stock, x, y, text: normalize(name + " " + id)}));
+rows.sort((a,b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+const search = byId("search"), canvas = byId("map"), ctx = canvas.getContext("2d");
+const xs = rows.map(r => r.x), ys = rows.map(r => r.y);
+const left = Math.min(...xs), bottom = Math.min(...ys);
+const spanX = Math.max(...xs) - left || 1, spanY = Math.max(...ys) - bottom || 1;
+const perPage = 6;
+let hits, start, selected;
+
+function link(r) {
+  const a = document.createElement("a");
+  a.href = "../" + r.page;
+  a.textContent = r.name;
+  const meta = document.createElement("small");
+  meta.textContent = r.id + (r.stock ? " · Stock solution" : " · Medium");
+  a.append(" ", meta);
+  return a;
+}
+function list() {
+  byId("matches").replaceChildren();
+  const end = Math.min(start + perPage, hits.length);
+  byId("count").textContent = hits.length
+    ? (start+1) + "–" + end + " of " + hits.length.toLocaleString() + " records"
+    : "No matches. Try a shorter name or an ID.";
+  for (const r of hits.slice(start, end)) {
+    const li = document.createElement("li");
+    li.append(link(r));
+    byId("matches").append(li);
+  }
+  byId("prev").disabled = !start;
+  byId("next").disabled = end === hits.length;
+}
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, ratio = window.devicePixelRatio;
+  canvas.width = w * ratio;
+  canvas.height = h * ratio;
+  ctx.scale(ratio, ratio);
+  const scale = Math.min((w - 22) / spanX, (h - 22) / spanY);
+  for (const r of rows) {
+    r.px = w / 2 + (r.x - left - spanX/2) * scale;
+    r.py = h / 2 - (r.y - bottom - spanY/2) * scale;
+  }
+  function dot(r, color, size) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(r.px, r.py, size, 0, 2*Math.PI);
+    ctx.fill();
+  }
+  if (hits.length < rows.length) {
+    for (const r of rows) dot(r, "#e1e8e4", 1);
+  }
+  ctx.globalAlpha = hits.length < 500 ? 1 : .55;
+  for (const r of hits) dot(r, r.stock ? "#cd5c21" : "#16745b", hits.length < 500 ? 3.5 : w < 500 ? 1 : 1.6);
+  ctx.globalAlpha = 1;
+  if (selected) {
+    ctx.beginPath();
+    ctx.arc(selected.px, selected.py, 7, 0, 2*Math.PI);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#14253a";
+    ctx.stroke();
+  }
+}
+function select(r) {
+  selected = r;
+  byId("detail").replaceChildren(r ? link(r) : "Select a point or open a record from the results.");
+  draw();
+}
+function filter() {
+  const q = normalize(search.value);
+  hits = rows.filter(r => r.text.includes(q));
+  start = 0;
+  list();
+  select(hits.length === 1 ? hits[0] : null);
+}
+canvas.addEventListener("click", e => {
+  let nearest = null, distance = 15;
+  for (const r of hits) {
+    const d = Math.hypot(e.offsetX - r.px, e.offsetY - r.py);
+    if (d < distance) { distance = d; nearest = r; }
+  }
+  select(nearest);
+});
+byId("prev").onclick = () => { start -= perPage; list(); };
+byId("next").onclick = () => { start += perPage; list(); };
+search.value = new URLSearchParams(location.search).get("q") || "";
+search.addEventListener("input", () => {
+  const url = new URL(location.href);
+  if (search.value) url.searchParams.set("q", search.value);
+  else url.searchParams.delete("q");
+  history.replaceState(null, "", url);
+  filter();
+});
+window.addEventListener("resize", draw);
+filter();$additions
+</script>
+</body>
+</html>

@@ -61,6 +61,8 @@ def test_generated_record_shell_has_mobile_landmarks_and_resolvable_theme(
         ]
         assert len(browser_links) == 1
         assert (page.parent / browser_links[0]).resolve() == tmp_path / "site/app/browser.html"
+        merged_map = browser_links[0].replace("browser.html", "text_map.html")
+        assert f'href="{merged_map}">Merged map</a>' in page.read_text()
         theme = [
             a["src"] for a in dom.find("script") if a.get("src", "").endswith("record-theme.js")
         ]
