@@ -18,8 +18,9 @@ composition:
     match_type: exact_match
 - preferred_term: Dimethyl sulfoxide
   concentration:
-    value: '1000'
-    unit: PERCENT_V_V
+    value: '1'
+    unit: L
+    per_volume: absolute input to this batch
   term:
     id: mediadive.compound:1890
     label: Dimethyl sulfoxide
@@ -28,6 +29,16 @@ composition:
     label: dimethyl sulfoxide
     confidence: 1.0
     match_type: exact_match
+  notes: Source input 1000 ml. This is a batch volume, not a percentage.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/5620
+    supports: SUPPORT
+    snippet: |-
+      "amount": 1000,
+                      "unit": "ml"
+    explanation: composition[1], Dimethyl sulfoxide. MediaDive recipe order 2, compound
+      1890. The provider lists a 1000 mL batch. 1000 ml / 1000 = 1 L of input. No
+      final-volume or receiving-medium concentration inferred.
 preparation_notes: Dissolve 8.4 g/l dibenzofuran in DMSO (dimethylsulfoxide) and filtersterilize.
 curation_history:
 - timestamp: '2026-03-13T06:20:38.104050Z'
@@ -52,6 +63,13 @@ curation_history:
   curator: migrate_legacy_fields.py
   action: MIGRATED_LEGACY_FIELDS
   notes: curation_history.date->timestamp=1
+- timestamp: '2027-01-01T14:49:09.159827+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/5620
+  changes: composition[1] Dimethyl sulfoxide from 1000 PERCENT_V_V to 1 L.
 ingredients:
 - preferred_term: See source for composition
   concentration:
@@ -60,3 +78,8 @@ ingredients:
 data_quality_flags:
 - incomplete_composition
 category: bacterial
+references:
+- reference: https://mediadive.dsmz.de/rest/solution/5620
+  title: Dibenzofuran solution
+  notes: source_type=dataset, discovery_mode=existing_record_reference, accessed_on=2027-01-01,
+    response_sha256=3e4c2cc631073adc1ed4bcd609f63b1a3bc10b8fb538dbc80ad2120291560026

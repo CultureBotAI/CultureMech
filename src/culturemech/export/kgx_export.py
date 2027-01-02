@@ -456,7 +456,7 @@ def nodes(record: dict[str, Any]) -> Iterator[dict[str, Any]]:
                 Node(
                     id=target,
                     category=[CHEMICAL_MIXTURE],
-                    name=str(solution.get("preferred_term")),
+                    name=_stock_label(solution),
                 )
             )
 
@@ -1373,6 +1373,11 @@ def _solution_fingerprint(solution: dict, ancestors: frozenset[int] = frozenset(
     return hashlib.sha1(payload).hexdigest()[:8]
 
 
+def _stock_label(solution: dict) -> str:
+    name = str(solution.get("preferred_term") or "")
+    return name if name.strip() else "Unnamed stock"
+
+
 def nested_solution_target(
     solution: dict, *, ancestors: frozenset[int] = frozenset()
 ) -> tuple[str | None, bool]:
@@ -1389,9 +1394,6 @@ def nested_solution_target(
     collapsed into union nodes and the sanitizer merged MediaDive's footnote-marked
     names (`Vitamin solution*`, `**`) on top.
     """
-    name = solution.get("preferred_term")
-    if not name:
-        return None, False
     local = solution.get("culturemech_term")
     if isinstance(local, dict) and str(local.get("id", "")).startswith(f"{PREFIX}:"):
         return str(local["id"]), False
@@ -1399,7 +1401,12 @@ def nested_solution_target(
     tid = term.get("id") if isinstance(term, dict) else None
     if isinstance(tid, str) and tid in _solution_record_index():
         return _solution_record_index()[tid], False
-    return f"{_create_solution_id(str(name))}_{_solution_fingerprint(solution, ancestors)}", True
+    if not (
+        solution.get("preferred_term") or solution.get("composition") or solution.get("solutions")
+    ):
+        return None, False
+    name = _stock_label(solution)
+    return f"{_create_solution_id(name)}_{_solution_fingerprint(solution, ancestors)}", True
 
 
 def _walk_solutions(record: dict, parent_id: str) -> Iterator[tuple[str, dict, str, bool]]:

@@ -168,4 +168,9 @@ def restore_before(raw, path):
     """Audit the current completeness layer, then this earlier registered layer."""
     from audit_variant_completeness_successor import restore_before as restore_completeness
 
+    # AJS is the sole overlap with the later #619 text cleanup.
+    if path == "data/normalized_yaml/bacterial/ajs.yaml":
+        from audit_soft_hyphen_successor import restore_before as restore_text
+
+        raw = restore_text(raw, path)
     return restore_registered_before(restore_completeness(raw, path), path)

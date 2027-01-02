@@ -69,6 +69,25 @@ def test_nested_stocks_have_distinct_nodes_and_scoped_edges():
     assert doc == saved
 
 
+def test_nameless_stock_keeps_its_child_and_edges():
+    outer = stock()
+    outer["preferred_term"] = ""
+    doc = record(outer)
+    outer_id, minted = kgx.nested_solution_target(outer)
+    assert minted and outer_id
+    child_id = kgx.nested_solution_target(outer["solutions"][0])[0]
+    nodes = {node["id"]: node["name"] for node in kgx.nodes(doc)}
+    assert nodes[outer_id] == "Unnamed stock"
+    edges = {(edge["subject"], edge["object"]) for edge in kgx.transform(doc)}
+    assert {(doc["id"], outer_id), (outer_id, child_id), (child_id, "CHEBI:63005")} <= edges
+    assert outer["preferred_term"] == ""
+
+
+def test_nameless_stock_respects_an_existing_reference():
+    outer = {**stock(), "preferred_term": "", "culturemech_term": {"id": "CultureMech:900003"}}
+    assert kgx.nested_solution_target(outer) == ("CultureMech:900003", False)
+
+
 def test_stock_component_citations_are_not_dropped():
     ingredient = stock()["solutions"][0]["composition"][0]
     edge = kgx.solution_to_ingredient_edge("CultureMech:900002", ingredient)

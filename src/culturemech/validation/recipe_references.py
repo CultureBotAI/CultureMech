@@ -104,6 +104,8 @@ def recipe_source(reference_id: str) -> RecipeSource | None:
             return RecipeSource(url, "mediadive_" + match[1], match[2])
     if re.fullmatch(r"https://mediadb\.systemsbiology\.net/defined_media/media/[1-9][0-9]*/", url):
         return RecipeSource(url, "mediadb", parsed.path.split("/")[-2])
+    if re.fullmatch(r"https://utex\.org/products/[A-Za-z0-9_-]+", url):
+        return RecipeSource(url, "utex", parsed.path.split("/")[-1])
     if parsed.netloc == "www.dsmz.de" and not parsed.query:
         match = re.fullmatch(
             r"/microorganisms/medium/pdf/DSMZ_Medium([1-9][0-9]*[A-Za-z]?)\.pdf", parsed.path
@@ -156,6 +158,37 @@ def _parse_html_recipe_text(raw: str) -> tuple[str, str]:
         tag.insert_before(" ")
         tag.insert_after(" ")
     return whitespace(soup.get_text()), title
+
+
+UTEX_SUFFIX = " | UTEX Culture Collection of Algae"
+
+
+def utex_product_text(source: RecipeSource, raw: str) -> tuple[str, str]:
+    """Read the display title independently of the stock layout (#582)."""
+    page = BeautifulSoup(raw, "html.parser")
+    canonical = page.find_all("link", rel="canonical")
+    if canonical and (len(canonical) != 1 or canonical[0].get("href") != source.url):
+        raise RecipeReferenceError("source_identity: conflicting UTEX product URL")
+    if len(page.find_all("title")) != 1:
+        raise RecipeReferenceError("source_metadata: missing or ambiguous UTEX title")
+    # The HTML parser already decoded character references once.
+    title = whitespace(page.title.get_text())
+
+    # A joint title/excerpt check needs literal evidence in a single known row.
+    # Layout tables, scripts and unrelated stock headers cannot supply that evidence.
+    for tag in page(["script", "style", "noscript", "template"]):
+        tag.decompose()
+    header = ["#", "Component", "Amount", "Stock Solution Concentration", "Final Concentration"]
+    headers = (header, [*header[:-1], "Final Concentration Per 1 Liter"])
+    lines = []
+    for table in page.find_all("table"):
+        rows = [
+            [whitespace(cell.get_text()) for cell in row.find_all(["th", "td"], recursive=False)]
+            for row in table.find_all("tr")
+        ]
+        if rows and rows[0] in headers and all(len(row) == len(header) for row in rows[1:]):
+            lines.extend(" ".join(row) for row in rows[1:])
+    return "\n".join(lines), title
 
 
 def komodo_recipe_text(source: RecipeSource, raw: str) -> tuple[str, str]:
@@ -532,6 +565,8 @@ def parse_recipe(source: RecipeSource, raw: str, metadata: dict) -> ReferenceCon
             )
         if "Nothing found." in content:
             raise RecipeReferenceError("source_unavailable: JCM returned no recipe")
+    elif source.provider == "utex":
+        content, title = utex_product_text(source, raw)
     elif source.provider == "komodo":
         content, title = komodo_recipe_text(source, raw)
     elif source.provider == "nbrc":
@@ -793,13 +828,16 @@ class RecipeTextValidator:
         source = recipe_source(reference_id)
         try:
             reference = self.cache.fetch(source)
-            if title is not None and whitespace(title) != whitespace(reference.title):
+            titles = {whitespace(reference.title)}
+            if source.provider == "utex":
+                titles.add(reference.title.removesuffix(UTEX_SUFFIX))
+            if title is not None and whitespace(title) not in titles:
                 message = f"title_mismatch: expected {title!r}; official source title is {reference.title!r}"
             elif quote is not None and not any(
                 literal_match(quote, text)
                 for text in (
                     reference.content.splitlines()
-                    if source.provider == "mediadb"
+                    if source.provider in {"mediadb", "utex"}
                     else [reference.content]
                 )
             ):
@@ -830,9 +868,12 @@ class RecipeTextValidator:
         )
 
     def validate(self, supporting_text, reference_id, expected_title=None, path=None):
+        source = recipe_source(reference_id)
+        # Standalone UTEX excerpts still need the existing validator until the
+        # strict parser covers the saved prose stocks and historical citations.
         result = (
             self._official(reference_id, supporting_text, expected_title, path)
-            if recipe_source(reference_id)
+            if source and (source.provider != "utex" or expected_title is not None)
             else self.fallback.validate(
                 supporting_text, reference_id, expected_title=expected_title, path=path
             )

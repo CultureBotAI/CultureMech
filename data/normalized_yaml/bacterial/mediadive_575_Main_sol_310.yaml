@@ -7,10 +7,20 @@ composition:
 - preferred_term: V-8 Juice
   concentration:
     value: '200'
-    unit: PERCENT_V_V
+    unit: ML_PER_L
   term:
     id: mediadive.compound:363
     label: V-8 Juice
+  notes: The source lists 200 mL of juice in the 1000.0 mL final batch.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/575
+    supports: SUPPORT
+    snippet: |-
+      "amount": 200,
+                      "unit": "ml"
+    explanation: composition[0], V-8 Juice. MediaDive recipe order 1, compound 363.
+      The provider lists a 1000 mL batch. “Fill up with distilled water to 1000.0
+      ml.” gives the final volume. 200 mL / 1 L = 200 mL/L.
 - preferred_term: CaCO3
   concentration:
     value: '3'
@@ -89,8 +99,8 @@ composition:
       "volume": 1000. Retrieved 2026-10-07T08:24:46.636762+00:00; response SHA256=b1e9457de8b0ee0aab1c664c0c90ff2e9b5da8ffac0ceb1a87dbcdb496e54a19.'
 - preferred_term: Distilled water
   concentration:
-    value: '1000'
-    unit: PERCENT_V_V
+    value: variable
+    unit: VARIABLE
   term:
     id: mediadive.compound:4
     label: Distilled water
@@ -99,6 +109,16 @@ composition:
     label: water
     confidence: 0.7
     match_type: corpus_consensus
+  notes: Water to a final volume of 1000.0 mL. The added water volume is unspecified.
+  evidence:
+  - reference: https://mediadive.dsmz.de/rest/solution/575
+    supports: SUPPORT
+    snippet: |-
+      "amount": 1000,
+                      "unit": "ml"
+    explanation: composition[3], Distilled water. MediaDive recipe order 4, compound
+      4. The provider lists a 1000 mL batch. The instruction “Fill up with distilled
+      water to 1000.0 ml.” sets a final volume, not a separate water dose.
 preparation_notes: Fill up with distilled water to 1000.0 ml. Adjust pH to 7.2.
 curation_history:
 - timestamp: '2026-03-13T06:20:38.626946Z'
@@ -143,6 +163,14 @@ curation_history:
   changes: 'composition[1].concentration: {"unit": "G_PER_L", "value": "3"} -> {"unit":
     "G_PER_L", "value": "3"} (evidence_only); composition[2].concentration: {"unit":
     "G_PER_L", "value": "15"} -> {"unit": "G_PER_L", "value": "15"} (evidence_only)'
+- timestamp: '2027-01-01T14:49:09.207585+00:00'
+  curator: codex
+  action: CORRECTED_SOURCE_AMOUNT
+  notes: '#794 Checked the source units against the MediaDive response. Retained the
+    original scope and withheld unsupported concentrations.'
+  source: https://mediadive.dsmz.de/rest/solution/575
+  changes: composition[0] V-8 Juice from 200 PERCENT_V_V to 200 ML_PER_L. composition[3]
+    Distilled water from 1000 PERCENT_V_V to variable VARIABLE.
 ingredients:
 - preferred_term: See source for composition
   concentration:
