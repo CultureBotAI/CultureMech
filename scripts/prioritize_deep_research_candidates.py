@@ -110,14 +110,11 @@ from typing import Any
 
 import yaml
 
-try:
-    from yaml import CSafeLoader as _Loader  # type: ignore[attr-defined]
-except ImportError:
-    _Loader = yaml.SafeLoader  # type: ignore[misc, assignment]
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import researched_manifest as rmf  # noqa: E402  -- tracked already-researched set
+from recipe_yaml import YAML_ERRORS  # noqa: E402
+from recipe_yaml import YAML_LOADER as _Loader  # noqa: E402
 from record_kinds import is_solution_record  # noqa: E402  -- shared medium/solution rule
 
 NORMALIZED_DIR = REPO_ROOT / "data" / "normalized_yaml"
@@ -150,7 +147,7 @@ def load_yaml(path: Path) -> dict[str, Any] | None:
         with path.open("r", encoding="utf-8") as f:
             doc = yaml.load(f, Loader=_Loader)
         return doc if isinstance(doc, dict) else None
-    except (yaml.YAMLError, OSError):
+    except (OSError, *YAML_ERRORS):
         return None
 
 

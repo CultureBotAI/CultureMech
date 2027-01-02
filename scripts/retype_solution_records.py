@@ -59,6 +59,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
+from recipe_yaml import YAML_ERRORS, YAML_LOADER  # noqa: E402
 from record_kinds import RECORD_KIND_SOLUTION, is_solution_record  # noqa: E402
 from triage_missing_compositions import (  # noqa: E402
     SOLUTION_NAMED,
@@ -66,7 +67,6 @@ from triage_missing_compositions import (  # noqa: E402
 )
 
 NORMALIZED = REPO / "data" / "normalized_yaml"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 SUBMEDIUM = re.compile(r"\bSubMedium:\s*Yes\b")
 
 
@@ -106,7 +106,7 @@ def candidates(normalized: Path = NORMALIZED) -> list[tuple[Path, dict[str, Any]
     for path in sorted(normalized.rglob("*.yaml")):
         try:
             doc = yaml.load(path.read_text(errors="replace"), Loader=YAML_LOADER)
-        except (yaml.YAMLError, OSError):
+        except (OSError, *YAML_ERRORS):
             continue
         records.append((path, doc))
     return candidates_from(records)

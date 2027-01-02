@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import yaml
+from recipe_yaml import YAML_LOADER
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "92dfe9ce59df371f4a8025d0752f65c3038da5d6"
@@ -25,7 +26,7 @@ def target_ids(roots: tuple[Path, ...]) -> set[str]:
             raise FileNotFoundError(root)
         for path in root.rglob("*.yaml"):
             recipe = yaml.load(
-                path.read_bytes(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+                path.read_bytes(), Loader=YAML_LOADER
             )
             for organism in recipe.get("target_organisms") or []:
                 identifier = (organism.get("term") or {}).get("id")

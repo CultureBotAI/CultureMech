@@ -61,11 +61,11 @@ import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
+from recipe_yaml import YAML_ERRORS, YAML_LOADER  # noqa: E402
 from record_kinds import is_solution_record  # noqa: E402
 
 NORMALIZED = REPO / "data" / "normalized_yaml"
 DEFAULT_OUT = REPO / "data" / "import_tracking" / "reports" / "review_need_ranking.tsv"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 PLACEHOLDER = re.compile(
     r"see\s+source|refer\s+to|available\s+at|contact\s+source|not\s+specified|"
@@ -315,7 +315,7 @@ def collect(normalized: Path = NORMALIZED) -> list[dict[str, Any]]:
     for path in sorted(normalized.rglob("*.yaml")):
         try:
             doc = yaml.load(path.read_text(errors="replace"), Loader=YAML_LOADER)
-        except (yaml.YAMLError, OSError):
+        except (OSError, *YAML_ERRORS):
             continue
         records.append((str(path.relative_to(normalized)), doc))
     return score_parsed(records)

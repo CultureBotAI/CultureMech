@@ -63,6 +63,7 @@ from chem_formula import hydration_states, looks_like_formula, parse_formula, pa
 from culturemech.ingredients.chebi_structures import Structure
 from culturemech.ingredients.chebi_structures import load as load_structures
 from culturemech.recipe_ingredients import explicit_chebi_term
+from culturemech.yaml_reader import YAML_LOADER
 
 REPO = Path(__file__).resolve().parent.parent
 NORMALIZED = REPO / "data" / "normalized_yaml"
@@ -258,7 +259,7 @@ def scan(roots, *, cached_doc=None):
             doc = cached_doc(path) if cached_doc is not None else None
             if doc is None:
                 doc = yaml.load(
-                    path.read_bytes(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+                    path.read_bytes(), Loader=YAML_LOADER
                 )
             pairs.update(linked_ingredients(doc))
     terms = chebi_terms(curie for _, curie in pairs)

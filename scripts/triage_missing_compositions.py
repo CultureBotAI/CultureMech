@@ -89,10 +89,10 @@ import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
+from recipe_yaml import YAML_ERRORS, YAML_LOADER  # noqa: E402
 from record_kinds import is_solution_record  # noqa: E402
 
 NORMALIZED = REPO / "data" / "normalized_yaml"
-YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 # Untracked (`.gitignore: data/raw/**/*.json`), so it can only ever be an input to
 # BUILDING the index below — never read at report time. See `MEDIADIVE_INDEX`.
 MEDIADIVE_COMPOSITIONS = REPO / "data" / "raw" / "mediadive" / "compositions"
@@ -212,7 +212,7 @@ def collect(normalized: Path = NORMALIZED) -> list[dict[str, str]]:
     for path in sorted(normalized.rglob("*.yaml")):
         try:
             doc = yaml.load(path.read_text(errors="replace"), Loader=YAML_LOADER)
-        except (yaml.YAMLError, OSError):
+        except (OSError, *YAML_ERRORS):
             continue
         records.append((str(path.relative_to(normalized)), doc))
     return triage_parsed(records)
