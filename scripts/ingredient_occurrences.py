@@ -8,7 +8,10 @@ components already carried by their referenced record (#312, #609), records
 every direct descriptor with stable coordinates, and resolves its identity
 through the pinned MediaIngredientMech label index introduced by #260.
 
-Structured variant changes (#683) add only ADD/SET_CONCENTRATION/new REPLACE
+Amounts from matching source copies stay on the shared row as source notes
+(#896). They do not affect occurrence counts or the shared concentration.
+
+Structured variant changes (#683) add only ADD/SET_CONCENTRATION/SET_AMOUNT/new REPLACE
 descriptors to the positive occurrence table. Every change, including REMOVE
 and the old REPLACE descriptor, is retained separately with its exact source
 context. No base formulation is expanded, subtracted from, or materialized.
@@ -86,6 +89,7 @@ OCCURRENCE_FIELDS = (
     "concentration_unit",
     "ingredient_json",
 ) + VARIANT_CONTEXT_FIELDS
+OCCURRENCE_TSV_FIELDS = OCCURRENCE_FIELDS + ("local_amounts_json",)
 VARIANT_CHANGE_FIELDS = OCCURRENCE_FIELDS + ("counts_as_presence",)
 ERROR_FIELDS = ("file", "layer", "category", "detail", "path", "message")
 INGREDIENT_LIST_FIELDS = (
@@ -174,7 +178,7 @@ class IngredientOccurrence:
     concentration_value: str
     concentration_unit: str
     ingredient_json: str
-    concentration_scope: str  # Summary context only. Keep the occurrence TSV unchanged.
+    concentration_scope: str  # Summary context only.
     variant_index: int | str = ""
     variant_name: str = ""
     change_index: int | str = ""
@@ -187,6 +191,7 @@ class IngredientOccurrence:
     evidence_json: str = ""
     change_json: str = ""
     concentration_withheld: bool = False  # Reader status; the TSV keeps the source descriptor.
+    local_amounts_json: str = ""
 
     @property
     def key(self) -> tuple[str, str, int]:
@@ -490,6 +495,37 @@ def _inline_solution_compositions(
     return found
 
 
+def _attach_local_amounts(
+    occurrences: list[IngredientOccurrence],
+    copies: list[tuple[str, Mapping[str, str], str, Mapping[str, Any]]],
+) -> None:
+    """Annotate the unique shared member, including members of inline child stocks."""
+    if not copies:
+        return
+    members = {target: [] for target, *_ in copies}
+    for index, row in enumerate(occurrences):
+        if row.recipe_id in members and not row.change_action:
+            keys = recipe_ingredients.component_keys(json.loads(row.ingredient_json))
+            members[row.recipe_id].append((index, keys))
+
+    notes = defaultdict(list)
+    for target, context, path, component in copies:
+        keys = recipe_ingredients.component_keys(component)
+        matches = [i for i, shared in members[target] if keys & shared]
+        # A matching dose of a child stock has no ingredient row of its own.
+        if len(matches) == 1:
+            notes[matches[0]].append(
+                {
+                    "recipe_id": context["recipe_id"],
+                    "source_path": context["source_path"],
+                    "descriptor_path": path,
+                    "concentration": component["concentration"],
+                }
+            )
+    for index, amounts in notes.items():
+        occurrences[index] = replace(occurrences[index], local_amounts_json=_cell(amounts))
+
+
 def scan_ingredient_occurrences(
     input_dir: str | Path,
     resolver: Resolver = resolve_ingredient,
@@ -533,15 +569,21 @@ def scan_ingredient_occurrences(
     solution_records: dict[str, str] = {}
     pending: list[tuple[dict[str, str], Mapping[str, Any]]] = []
 
+    copies = []
+
     def emit(
         context: Mapping[str, str],
         component_field: str,
         components: Sequence[Any],
         scope: str,
-        covered: recipe_ingredients.StockMembers | None = None,
-        conflict_with: str | None = None,
+        target: str | None = None,
+        direct: bool = False,
     ) -> None:
         source_path = context["source_path"]
+        covered = scanned_records.get(target) if target else None
+        conflict_with = (
+            target if direct and covered and covered.omits_direct_member(components) else None
+        )
         for index, descriptor in enumerate(components):
             if recipe_ingredients.is_composition_marker(descriptor):
                 continue
@@ -556,7 +598,9 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
-            if covered and covered.covers(descriptor):
+            if target and covered and covered.covers(descriptor):
+                if descriptor.get("concentration"):
+                    copies.append((target, context, descriptor_path, descriptor))
                 continue
             try:
                 occurrence = _occurrence_from_descriptor(
@@ -877,11 +921,9 @@ def scan_ingredient_occurrences(
                     )
                 )
                 continue
-            covered = scanned_records.get(target) if target else None
-            conflict = (
-                target if direct and covered and covered.omits_direct_member(nested) else None
-            )
-            emit(context, nested_field, nested, "inline_stock", covered, conflict)
+            emit(context, nested_field, nested, "inline_stock", target, direct)
+
+    _attach_local_amounts(occurrences, copies)
 
     occurrences.sort(key=lambda row: row.sort_key + (row.source_path,))
     variant_changes.sort(key=lambda row: row.sort_key + (row.descriptor_role, row.source_path))
@@ -924,14 +966,14 @@ def _write_occurrences_stream(
 ) -> None:
     writer = csv.DictWriter(
         stream,
-        fieldnames=OCCURRENCE_FIELDS,
+        fieldnames=OCCURRENCE_TSV_FIELDS,
         delimiter="\t",
         quoting=csv.QUOTE_MINIMAL,
         lineterminator="\n",
     )
     writer.writeheader()
     for row in occurrences:
-        writer.writerow(row.as_dict())
+        writer.writerow({**row.as_dict(), "local_amounts_json": row.local_amounts_json})
 
 
 def _write_errors_stream(stream: TextIO, errors: Sequence[AggregationError]) -> None:

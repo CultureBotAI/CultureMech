@@ -91,8 +91,12 @@ nowhere else (#604). A nested solution that references another record in the
 same scan, through a `culturemech_term` or a `term.id` that a standalone
 solution record carries, is not expanded; that record contributes its own
 components once. This is direct containment, distinct from any transitive
-recipe-to-solution expansion (#312). An inline copy's content beyond its
-referenced record is not counted (#607, #609).
+recipe-to-solution expansion (#312). Extra components in a copy stay on the referring
+recipe, with conflicts flagged if the direct copy omits a shared member
+(#609). The [occurrence table](ingredient_release.md#version-4-exchange-contract)
+keeps the referring recipe's concentration and source position in
+`local_amounts_json` on the matching shared ingredient, without adding a row
+or changing the shared amount (#896).
 
 Every occurrence carries `(recipe_id, component_field, component_index)` as its
 stable coordinate. An inline stock's `component_field` is its path, such as
@@ -100,8 +104,10 @@ stable coordinate. An inline stock's `component_field` is its path, such as
 recipe labels are display metadata only. `source_path` is a POSIX path relative
 to the selected input root, so custom scans do not embed worktree locations.
 
-The TSV keeps each reported `concentration_value` and `concentration_unit`
-in its original context. In both YAML summaries, each `concentration_info`
+The TSV keeps the source descriptor in `ingredient_json`. For a withheld
+volume percentage, `concentration_value` and `concentration_unit` stay blank.
+The summaries mark the amount as withheld and give its source locator.
+In both YAML summaries, each `concentration_info`
 entry carries a `scope`. A root medium uses `medium`. A standalone stock uses
 `stock`, even when a curated stock stores its components in `ingredients`.
 Stocks nested at any depth use `inline_stock`. No dilution is inferred.

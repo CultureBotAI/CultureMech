@@ -6,9 +6,10 @@ Outputs: seven aggregation products plus a manifest in a new directory.
 Serves issue #682 and review fixes #685 (manifest pin) / #686 (relocation).
 Also covers #688 (large CSV fields) and #689 (publication cleanup boundary).
 Version 2 adds structured variant occurrences and a separate complete change
-ledger (#683); version 3 adds the withheld-mention ledger. Older consumers must
-explicitly adopt the new contract. Verification enforces TSV headers (#801) and
-checks product stability across its source-verification window (#802).
+ledger (#683). Version 3 adds the withheld-mention ledger. Version 4 adds local
+amount notes to shared ingredient rows (#896). Older consumers must explicitly
+adopt the new contract. Verification enforces TSV headers (#801) and checks
+product stability across its source-verification window (#802).
 Never publishes a MIM release.
 """
 
@@ -41,7 +42,7 @@ PRODUCTS = (
     "variant_ingredient_changes.tsv",
     "variant_ingredient_holds.tsv",
 )
-CONTRACT = "culturemech-direct-ingredients-v3"
+CONTRACT = "culturemech-direct-ingredients-v4"
 # Versioned TSV schemas stay lightweight so verification does not import the
 # schema validator or resolver. Tests bind these columns to the native writer.
 _OCCURRENCE_FIELDS = (
@@ -81,7 +82,7 @@ _OCCURRENCE_FIELDS = (
     "change_json",
 )
 _TSV_HEADERS = {
-    "ingredient_occurrences.tsv": _OCCURRENCE_FIELDS,
+    "ingredient_occurrences.tsv": _OCCURRENCE_FIELDS + ("local_amounts_json",),
     "variant_ingredient_changes.tsv": _OCCURRENCE_FIELDS + ("counts_as_presence",),
     "ingredients_list.tsv": (
         "preferred_term",
@@ -131,6 +132,8 @@ SCOPE = {
     "included": [
         "root ingredients or composition selected by native record shape",
         "recursively inline solutions[].composition",
+        "extra components in copies of referenced stocks",
+        "recipe-local amount notes on matching shared stock members",
         "variant-scoped ADD, SET_CONCENTRATION, SET_AMOUNT and new REPLACE ingredient descriptors",
         "all structured variant change descriptors in a separate context ledger",
         "source-bound unresolved ingredient names in a separate withheld-mention ledger",
@@ -138,7 +141,6 @@ SCOPE = {
     "excluded": [
         "expansion of references to other scanned solution records",
         "variant modification text and ingredients mentioned only in prose",
-        "copies inside referenced stocks beyond the referenced record",
         "REMOVE and old REPLACE descriptors from positive ingredient counts",
         "application of variant changes to a base or expanded formulation",
     ],
@@ -258,6 +260,8 @@ def artifact_accounting(directory: Path, corpus: dict[str, Any]) -> dict[str, An
                 "REPLACE",
             } or (row["descriptor_role"] != "ingredient"):
                 raise BundleError("Context-only variant descriptor in positive occurrences")
+            if row.pop("local_amounts_json"):
+                raise BundleError("A variant cannot carry a shared stock amount note")
             variant_occurrences[key] = row
         elif row["component_field"].startswith("variants/"):
             raise BundleError("Variant occurrence is missing its change context")
