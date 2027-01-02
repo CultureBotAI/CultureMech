@@ -1,7 +1,9 @@
 """Check full names and note boundaries in the actual buffer extractor."""
 
+import sys
 from pathlib import Path
 
+import cleanup_recipe_ingredients as cleanup
 import pytest
 import yaml
 from cleanup_recipe_ingredients import extract_ph_buffers
@@ -65,3 +67,44 @@ def test_komodo_buffer_name_from_complete_recipe_note(filename):
 def test_only_internal_hyphens_belong_to_the_buffer(note, expected):
     recipe, _ = extract_ph_buffers({"notes": note})
     assert [item["preferred_term"] for item in recipe["ingredients"]] == [expected]
+
+
+def test_partial_cleanup_reports_completed_and_failed_files(tmp_path, monkeypatch, capsys):
+    corpus = tmp_path / "recipes"
+    for category in ("a", "b", "c"):
+        (corpus / category).mkdir(parents=True)
+    good, unreadable, unwritable = [corpus / category / "item.yaml" for category in ("a", "b", "c")]
+    original = b"notes: 'pH buffer: Example'\n"
+    good.write_bytes(original)
+    unreadable.symlink_to(corpus / "absent")
+    unwritable.write_bytes(original + b"name: blocked\n")
+    before = unwritable.read_bytes()
+
+    dump = yaml.dump
+
+    def fail_one_write(data, stream, **kwargs):
+        if data.get("name") == "blocked":
+            stream.write("incomplete")
+            raise OSError("example write failure")
+        return dump(data, stream, **kwargs)
+
+    monkeypatch.setattr(yaml, "dump", fail_one_write)
+    report = tmp_path / "cleanup.yaml"
+    monkeypatch.setattr(
+        sys, "argv", ["cleanup", "--normalized-dir", str(corpus), "--report", str(report)]
+    )
+    assert cleanup.main() != 0
+    output = capsys.readouterr()
+    assert "b/item.yaml" in output.err and "c/item.yaml" in output.err
+    assert "example write failure" in output.err
+    assert "a/item.yaml" in output.out
+    saved = yaml.safe_load(report.read_text())
+    assert saved["summary"]["recipes_failed"] == 2
+    assert saved["summary"]["recipes_modified"] == 1
+    assert [item["file"] for item in saved["changes_by_recipe"]] == ["a/item.yaml"]
+    failures = {item["file"]: item["error"] for item in saved["failures"]}
+    assert set(failures) == {"b/item.yaml", "c/item.yaml"}
+    assert "example write failure" in failures["c/item.yaml"]
+    assert yaml.safe_load(good.read_bytes())["ingredients"][0]["preferred_term"] == "Example"
+    assert unwritable.read_bytes() == before
+    assert list(unwritable.parent.iterdir()) == [unwritable]

@@ -11,10 +11,13 @@ This runs BEFORE merging to ensure clean input data.
 """
 
 import argparse
+import os
 import re
+import shutil
 import sys
 from collections import defaultdict
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import yaml
 
@@ -38,9 +41,19 @@ def load_recipe(path: Path) -> dict:
 
 
 def save_recipe(recipe: dict, path: Path) -> None:
-    """Save recipe to YAML file."""
-    with open(path, "w", encoding="utf-8") as f:
-        yaml.dump(recipe, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+    """Replace the recipe only after its complete YAML has been written."""
+    path = path.resolve(strict=True)
+    if not os.access(path, os.W_OK):
+        raise PermissionError(f"Cannot write {path}")
+    staged = NamedTemporaryFile(mode="w", dir=path.parent, delete=False, encoding="utf-8")
+    temporary_path = Path(staged.name)
+    try:
+        with staged:
+            yaml.dump(recipe, staged, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        shutil.copymode(path, temporary_path)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def merge_duplicate_ingredients(recipe: dict) -> tuple[dict, list[str]]:
@@ -376,17 +389,21 @@ def main():
     # Process recipes
     print("Processing recipes...")
     results = []
+    failures = []
 
     for i, path in enumerate(recipe_paths, 1):
+        filename = str(path.relative_to(args.normalized_dir))
         try:
             result = cleanup_recipe(path, dry_run=args.dry_run, verbose=args.verbose)
+            result["file"] = filename
             results.append(result)
 
             if i % 500 == 0:
                 print(f"  Processed {i}/{len(recipe_paths)} recipes...")
 
         except Exception as e:
-            print(f"  Error processing {path}: {e}", file=sys.stderr)
+            failures.append({"file": filename, "error": str(e)})
+            print(f"  Error processing {filename}: {e}", file=sys.stderr)
 
     print(f"Completed: {len(results)} recipes processed")
     print()
@@ -401,6 +418,12 @@ def main():
     print(f"Recipes processed:  {len(results)}")
     print(f"Recipes modified:   {recipes_modified}")
     print(f"Total changes:      {total_changes}")
+    if failures:
+        print(f"Recipes failed:     {len(failures)}")
+        for result in results:
+            if result["changes"]:
+                action = "Would correct" if args.dry_run else "Corrected"
+                print(f"{action}: {result['file']}")
 
     if total_changes > 0:
         print()
@@ -426,8 +449,10 @@ def main():
             "summary": {
                 "recipes_processed": len(results),
                 "recipes_modified": recipes_modified,
+                "recipes_failed": len(failures),
                 "total_changes": total_changes,
             },
+            "failures": failures,
             "changes_by_recipe": [
                 {"file": r["file"], "changes": r["change_list"]}
                 for r in results
@@ -443,6 +468,9 @@ def main():
         print(f"Report written to: {args.report}")
 
     print()
+
+    if failures:
+        return 1
 
     if args.dry_run:
         print("DRY RUN: No files were modified. Run without --dry-run to apply changes.")
