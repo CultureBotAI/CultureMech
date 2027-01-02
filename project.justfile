@@ -481,7 +481,7 @@ audit-unparsed-composition *args="":
     uv run --extra dev python scripts/audit_unparsed_composition.py \
         --max-allowed 0 --max-exported 0 {{args}}
 
-# Historical CHEBI-only diagnostic against a sibling MIM SSSOM (#256).
+# Historical CHEBI-only diagnostic against the pinned MIM SSSOM (#256).
 # KGX identity now comes from the pinned label-index resolver (#260); this report
 # remains useful for recipe-local curation but does not decide publication.
 #
@@ -494,7 +494,6 @@ audit-unparsed-composition *args="":
 # internally split names. Lower them as the backlog is curated; never raise one
 # to make a run pass.
 #
-# Needs MediaIngredientMech checked out beside this repo; pass --sssom otherwise.
 # Legacy recipe-local migration where we hold no CHEBI grounding (#308).
 # KGX publication no longer requires materializing this into recipe YAML.
 #
@@ -505,6 +504,8 @@ audit-unparsed-composition *args="":
 apply-mim-groundings *args="":
     uv run --extra dev python scripts/apply_mim_groundings.py {{args}}
 
+# Read the label-index commit from the sibling Git repository or --mim-repo.
+# Print only by default. Pass --out to refresh the tracked report or --out PATH for a private TSV.
 [group('QC')]
 audit-mim-sssom *args="":
     uv run --extra dev python scripts/audit_mim_sssom_divergence.py \

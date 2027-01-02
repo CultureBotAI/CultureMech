@@ -178,6 +178,9 @@ migrations. They are not the publication authority: they can read a moving
 checkout, use first-wins synonym and fuzzy matching, and can materialize answers
 into recipe YAML. Do not extend or advertise that path for new exports.
 
-Similarly, `audit_mim_sssom_divergence.py` remains useful as a historical
-CHEBI-only diagnostic. Its exactMatch-only sibling-checkout input is not a
-substitute for the pinned label resolver.
+Use `just audit-mim-sssom` to compare CHEBI exact matches with the SSSOM at
+the packaged label index’s source commit. Git reads that commit from the
+neighbouring MediaIngredientMech repository or from `--mim-repo PATH`. The
+command prints a summary. Add `--out` to refresh the tracked report or
+`--out PATH` to save a separate TSV. `--sssom FILE` explicitly bypasses the
+pin for a local comparison. KGX continues to use the packaged resolver.

@@ -42,10 +42,11 @@ deliberately excluded: they assert a relationship, not an identity, and treating
 them as a grounding verdict would manufacture disagreements. A MIM name mapping to
 more than one CHEBI id under exactMatch is skipped rather than guessed at.
 
-The report records the SSSOM's own ``mapping_set_version``, so "which MIM release
-did we align to" is answerable from the artifact rather than from memory.
+By default the audit reads the SSSOM blob at the packaged label index's
+source commit and prints the commit and mapping_set_version. The MIM working
+tree can be on any branch. Use --sssom only for an explicit file comparison.
 
-Read-only. Usage::
+Print a summary by default. Add --out [PATH] to write a report. Usage::
 
     just audit-mim-sssom
 """
@@ -55,8 +56,10 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
@@ -64,9 +67,9 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 NORMALIZED = REPO_ROOT / "data" / "normalized_yaml"
-DEFAULT_SSSOM = (
-    REPO_ROOT.parent / "MediaIngredientMech" / "mappings" / "ingredient_mappings.sssom.tsv"
-)
+MIM_REPO = REPO_ROOT.parent / "MediaIngredientMech"
+SSSOM_PATH = "mappings/ingredient_mappings.sssom.tsv"
+DEFAULT_SSSOM = MIM_REPO / SSSOM_PATH  # legacy file-based consumers
 DEFAULT_OUT = REPO_ROOT / "data" / "import_tracking" / "reports" / "mim_sssom_divergence.tsv"
 
 EXACT_MATCH = "skos:exactMatch"
@@ -145,8 +148,28 @@ def _synonyms(row: dict[str, str], yield_counts: Counter | None = None) -> list[
     return out
 
 
+def pinned_sssom(repo: Path) -> tuple[StringIO, str]:
+    """Read the label-index release from a local Git object, without a checkout."""
+    from culturemech.ingredients.mim_label_index import get_default_mim_label_index
+
+    commit = get_default_mim_label_index().metadata["source_commit"]
+    source = f"{commit}:{SSSOM_PATH}"
+    try:
+        text = subprocess.check_output(
+            ["git", "--no-replace-objects", "-C", str(repo), "show", source],
+            encoding="utf-8",
+            stderr=subprocess.PIPE,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(
+            f"Cannot read pinned MIM SSSOM {source} in {repo}. "
+            "Use --mim-repo with a local repository containing that commit."
+        ) from exc
+    return StringIO(text), source
+
+
 def load_sssom(
-    path: Path, *, match_synonyms: bool = False, yield_counts: Counter | None = None
+    path: Path | StringIO, *, match_synonyms: bool = False, yield_counts: Counter | None = None
 ) -> tuple[dict[str, tuple[str, str]], str]:
     """Return ``({normalized_name: (chebi_id, chebi_label)}, mapping_set_version)``.
 
@@ -192,16 +215,16 @@ def load_sssom(
     So this widens what the audit can SEE, which is useful for investigation, and
     is deliberately not wired into the gate baselines.
     """
-    if not path.exists():
+    if isinstance(path, Path) and not path.exists():
         raise SystemExit(
             f"MIM SSSOM not found at {path}\n"
-            "Pass --sssom, or check out MediaIngredientMech beside this repo."
+            "Pass --sssom with a readable file or use the pinned default."
         )
 
     version = "unknown"
     candidates: dict[str, set[tuple[str, str]]] = defaultdict(set)
     aliases: dict[str, set[tuple[str, str]]] = defaultdict(set)
-    with path.open(encoding="utf-8") as handle:
+    with path.open(encoding="utf-8") if isinstance(path, Path) else path as handle:
         header_lines = []
         for line in handle:
             if not line.startswith("#"):
@@ -299,7 +322,7 @@ def collect(normalized_dir: Path) -> dict[str, Counter]:
 
 
 def audit(
-    normalized_dir: Path, sssom_path: Path, *, match_synonyms: bool = False
+    normalized_dir: Path, sssom_path: Path | StringIO, *, match_synonyms: bool = False
 ) -> tuple[list[dict[str, str]], str, dict[str, int]]:
     """Findings, the SSSOM version, and how much of the corpus was comparable."""
     alias_yield: Counter = Counter()
@@ -408,10 +431,21 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--normalized-dir", type=Path, default=NORMALIZED)
-    parser.add_argument(
-        "--sssom", type=Path, default=DEFAULT_SSSOM, help="MIM's published ingredient SSSOM"
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument(
+        "--mim-repo",
+        type=Path,
+        default=MIM_REPO,
+        help="Local MIM repository containing the pinned commit",
     )
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    inputs.add_argument("--sssom", type=Path, help="Compare an explicit file instead of the pin")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        nargs="?",
+        const=DEFAULT_OUT,
+        help="Write the TSV to PATH, or to the tracked report if PATH is omitted",
+    )
     parser.add_argument(
         "--match-synonyms",
         action="store_true",
@@ -455,35 +489,38 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    rows, version, coverage = audit(
-        args.normalized_dir, args.sssom, match_synonyms=args.match_synonyms
-    )
+    if args.sssom is None:
+        source, description = pinned_sssom(args.mim_repo)
+    else:
+        source, description = args.sssom, f"explicit file (unpinned) {args.sssom}"
+    rows, version, coverage = audit(args.normalized_dir, source, match_synonyms=args.match_synonyms)
 
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(
-            handle,
-            delimiter="\t",
-            fieldnames=[
-                "finding",
-                "ingredient",
-                "our_ids",
-                "our_label_asserted",
-                "mim_id",
-                "mim_label",
-                "rows",
-                "detail",
-            ],
-        )
-        writer.writeheader()
-        writer.writerows(rows)
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(
+                handle,
+                delimiter="\t",
+                fieldnames=[
+                    "finding",
+                    "ingredient",
+                    "our_ids",
+                    "our_label_asserted",
+                    "mim_id",
+                    "mim_label",
+                    "rows",
+                    "detail",
+                ],
+            )
+            writer.writeheader()
+            writer.writerows(rows)
 
     tally = Counter(row["finding"] for row in rows)
     affected = Counter()
     for row in rows:
         affected[row["finding"]] += int(row["rows"])
 
-    print(f"MIM SSSOM: {args.sssom}")
+    print(f"MIM SSSOM: {description}")
     print(f"  mapping_set_version: {version}\n")
     for finding in FINDINGS:
         print(
@@ -515,13 +552,13 @@ def main(argv: list[str] | None = None) -> int:
             f"(a guard, not a filter — see _CAS_TOKEN)"
         )
 
-    relative = args.out.relative_to(REPO_ROOT) if args.out.is_relative_to(REPO_ROOT) else args.out
-    print(f"\nWrote {relative}")
-    print(
-        "\nRead-only. Divergence runs BOTH ways — #256 records cases where our "
-        "hydrate is the better term and cases where MIM's neutral acid is — so "
-        "this reports rather than rewrites."
-    )
+    if args.out is not None:
+        relative = (
+            args.out.relative_to(REPO_ROOT) if args.out.is_relative_to(REPO_ROOT) else args.out
+        )
+        print(f"\nWrote {relative}")
+    else:
+        print("\nNo report written. Pass --out [PATH] to save the TSV.")
 
     failed = False
     if args.max_divergent is not None and tally.get("DIVERGENT", 0) > args.max_divergent:
