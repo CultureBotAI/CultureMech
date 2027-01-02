@@ -1,6 +1,6 @@
 """Two-commit checks for CultureMech #876–880 and the follow-up review.
 
-Adapted from PathwayMech fa29962a6. See scripts/check_private_paths.LICENSE.
+Adapted from CultureBotAI/PathwayMech. See scripts/check_private_paths.LICENSE.
 """
 
 import io
@@ -9,6 +9,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 import yaml
@@ -263,3 +264,60 @@ def test_manual_run_and_workflow(tmp_path):
     commit(tmp_path, "receipt", MAC)
     assert b"checked nothing" in check(tmp_path, 0).lower()
     assert b"checked nothing" in compare(tmp_path, "HEAD", "HEAD", 0).lower()
+
+
+def increase(name, before=0, after=1, *, linux=0, windows=0):
+    platforms = f"Linux={linux} macOS={after - linux - windows} Windows={windows}"
+    return f'"{name}" home prefixes {before} -> {after} ({platforms})\n'.encode()
+
+
+def check_addition(repo, body, expected):
+    git(repo, "init", "-q")
+    git(repo, "commit", "--allow-empty", "-qm", "empty")
+    (repo / "trace").write_text(body)
+    assert check(repo, int(bool(expected)), "--base", "HEAD") == expected
+    commit(repo, "trace", body)
+    assert compare(repo, "HEAD^", "HEAD", int(bool(expected))) == expected
+
+
+@pytest.mark.parametrize("style", ["native", "escaped", "encoded", "forward", "case", "ordinary"])
+def test_windows_profile_forms(tmp_path, style):
+    native = WIN + r"\work\check"
+    data = {
+        "native": native,
+        "escaped": json.dumps({"path": native}),
+        "encoded": native.replace("\\", "%5C").replace(":", "%3A"),
+        "forward": native.replace("\\", "/"),
+        "case": native.replace("Users", "uSeRs"),
+        "ordinary": native.replace("Users", "Programs"),
+    }
+    expected = b"" if style == "ordinary" else increase("trace", windows=1)
+    check_addition(tmp_path, data[style], expected)
+
+
+@pytest.mark.parametrize("root", ["Users", "USERS", "users", "uSeRs"])
+@pytest.mark.parametrize("sep", ["/", "\\", "\\\\"])
+def test_drive_selects_windows_once(root, sep):
+    from check_private_paths import counts
+
+    path = "q:" + sep.join(["", root, ACCOUNT, "trace"])
+    encoded = quote(path, safe="")
+    for form in (path, json.dumps(path), encoded, json.dumps(encoded).replace("%", r"\u0025")):
+        assert counts(form.encode()) == {"Windows": 1}
+    assert counts((path + "\n" + MAC).encode()) == {"Windows": 1, "macOS": 1}
+
+
+def test_windows_serialization_change_is_not_a_new_locator(tmp_path):
+    git(tmp_path, "init", "-q")
+    value = "Q:" + MAC + "/old"
+    commit(tmp_path, "trace", value)
+    for sep in ("\\\\", "\\"):
+        (tmp_path / "trace").write_text(value.replace("/", sep).replace("old", "new"))
+        assert not check(tmp_path, 0, "--base", "HEAD")
+
+
+def test_platform_totals_in_zip(tmp_path):
+    git(tmp_path, "init", "-q")
+    commit(tmp_path, "trace.zip", pack(old=MAC))
+    commit(tmp_path, "trace.zip", pack(old=MAC, windows=WIN, linux=LINUX))
+    assert compare(tmp_path, "HEAD^", "HEAD", 1) == increase("trace.zip", 1, 3, linux=1, windows=1)
