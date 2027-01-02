@@ -626,3 +626,58 @@ def test_missing_pin_does_not_fall_back_to_the_working_file(aud, tmp_path, monke
     with pytest.raises(SystemExit, match="pinned MIM SSSOM"):
         aud.main(["--mim-repo", str(tmp_path / "absent")])
     assert not (tmp_path / "report.tsv").exists()
+
+
+@pytest.mark.parametrize(
+    "problem", ["missing", "empty", "denied", "unreadable", "invalid", "scalar"]
+)
+def test_incomplete_corpus_preserves_report(aud, tmp_path, monkeypatch, capsys, problem):
+    corpus = tmp_path / "corpus"
+    expected = str(corpus)
+    if problem == "empty":
+        corpus.mkdir()
+    elif problem != "missing":
+        _corpus(tmp_path, [{"ingredients": []}])
+        category = corpus / "other"
+        category.mkdir()
+        damaged = category / "bad.yaml"
+        expected = str(damaged)
+        if problem == "denied":
+            expected = str(category)
+            list_dir = Path.iterdir
+
+            def deny_category(path):
+                if path == category:
+                    raise PermissionError(f"Cannot list {path}")
+                return list_dir(path)
+
+            monkeypatch.setattr(Path, "iterdir", deny_category)
+        elif problem == "unreadable":
+            damaged.symlink_to(category / "missing-target")
+        else:
+            damaged.write_text("notes: [" if problem == "invalid" else "unparsed record")
+    report = tmp_path / "report.tsv"
+    report.write_bytes(b"last good report\n")
+    table = _sssom(tmp_path, [])
+    status = aud.main(
+        ["--normalized-dir", str(corpus), "--sssom", str(table), "--out", str(report)]
+    )
+    assert status != 0
+    assert expected in capsys.readouterr().err
+    assert report.read_bytes() == b"last good report\n"
+
+
+@pytest.mark.parametrize("missing", ["predicate_id", "subject_label", "object_id", "object_label"])
+def test_incomplete_table_preserves_report(aud, tmp_path, capsys, missing):
+    table = _sssom(tmp_path, [])
+    fields = [field for field in COLUMNS.strip().split("\t") if field != missing]
+    table.write_text(SSSOM_HEADER + "\t".join(fields) + "\n")
+    corpus = _corpus(tmp_path, [{"ingredients": []}])
+    report = tmp_path / "report.tsv"
+    report.write_bytes(b"last good report\n")
+    assert (
+        aud.main(["--normalized-dir", str(corpus), "--sssom", str(table), "--out", str(report)])
+        != 0
+    )
+    assert missing in capsys.readouterr().err
+    assert report.read_bytes() == b"last good report\n"

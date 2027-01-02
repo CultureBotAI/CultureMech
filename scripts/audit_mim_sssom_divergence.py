@@ -240,6 +240,11 @@ def load_sssom(
                 version = match.group(1)
 
         reader = csv.DictReader([data_start, *handle], delimiter="\t")
+        missing = {"subject_label", "predicate_id", "object_id", "object_label"}.difference(
+            reader.fieldnames or ()
+        )
+        if missing:
+            raise ValueError(f"SSSOM missing required columns: {', '.join(sorted(missing))}")
         for row in reader:
             if row.get("predicate_id") != EXACT_MATCH:
                 continue
@@ -301,13 +306,22 @@ def collect(normalized_dir: Path) -> dict[str, Counter]:
     by_name: dict[str, Counter] = defaultdict(Counter)
     display: dict[str, str] = {}
     labels: dict[str, str] = {}
-    for path in sorted(normalized_dir.glob("*/*.yaml")):
+    paths = sorted(
+        path
+        for category in normalized_dir.iterdir()
+        if category.is_dir()
+        for path in category.iterdir()
+        if path.name.endswith(".yaml")
+    )
+    if not paths:
+        raise ValueError(f"No recipe YAML files under {normalized_dir}")
+    for path in paths:
         try:
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError):
-            continue
+        except (OSError, UnicodeError, yaml.YAMLError) as exc:
+            raise ValueError(f"Cannot read recipe {path}: {exc}") from exc
         if not isinstance(doc, dict):
-            continue
+            raise ValueError(f"Expected a recipe mapping in {path}")
         for _location, row in reagent_rows(doc):
             name = row.get("preferred_term")
             if not isinstance(name, str) or not name.strip():
@@ -493,7 +507,13 @@ def main(argv: list[str] | None = None) -> int:
         source, description = pinned_sssom(args.mim_repo)
     else:
         source, description = args.sssom, f"explicit file (unpinned) {args.sssom}"
-    rows, version, coverage = audit(args.normalized_dir, source, match_synonyms=args.match_synonyms)
+    try:
+        rows, version, coverage = audit(
+            args.normalized_dir, source, match_synonyms=args.match_synonyms
+        )
+    except (OSError, ValueError, csv.Error) as exc:
+        print(f"Cannot complete audit: {exc}", file=sys.stderr)
+        return 2
 
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
