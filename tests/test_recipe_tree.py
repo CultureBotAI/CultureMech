@@ -265,10 +265,59 @@ def stage_taxon_site(tmp_path):
         site = stage_recipe_site(tmp_path, recipes)
     return site, {
         "000001": base + "taxon.html?id=NCBITaxon%3A562",
-        "000002": base + "browse.html?q=A%2FB%20%26%20C%2B%23%3F",
+        "000002": None,
         "000003": base + "taxon.html?id=NCBITaxon%3A556484",
         "000004": None,
-        "000005": base + "browse.html?q=Label%20only",
-        "000006": base + "browse.html?q=Absent%20taxon",
+        "000005": None,
+        "000006": None,
         "000007": None,
     }
+
+
+@pytest.mark.parametrize("surface", ["page", "card"])
+def test_cross_mech_links_use_working_routes_and_encode_names_once(tmp_path, surface):
+    from bs4 import BeautifulSoup
+
+    name = "A/B & C+#? 50% Δ"
+    site = stage_recipe_site(
+        tmp_path,
+        [
+            {
+                "id": "CultureMech:000001",
+                "name": "Different medium",
+                "ingredients": [{"preferred_term": name, "term": {"id": "CHEBI:1"}}],
+                "target_organisms": [{"preferred_term": "Group & co"}],
+            },
+            {"id": "CultureMech:000002", "name": "No search terms"},
+        ],
+    )
+    host = "https://culturebotai.github.io/"
+    encoded = "A%2FB%20%26%20C%2B%23%3F%2050%25%20%CE%94"
+    mim = host + "MediaIngredientMech/browser.html?q=" + encoded
+    cmm = host + "CMMMech/pages/browse.html?q=" + encoded
+    community = host + "CommunityMech/browser.html?q=Group%20%26%20co"
+
+    if surface == "page":
+        links = {}
+        for slug in ("000001", "000002"):
+            html = (site / "pages/normalized" / f"{slug}.html").read_text()
+            page = BeautifulSoup(html, "html.parser")
+            links[slug] = [
+                (a["href"], a.get_text(strip=True))
+                for a in page.select("a[href]")
+                if "culturebotai.github.io/" in a["href"] and a["href"] != host + "mechs/"
+            ]
+        expected = [mim, cmm, mim, cmm]
+    else:
+        node = shutil.which("node")
+        if node is None:
+            pytest.skip("Node.js is required to exercise browser result links")
+        script = Path(__file__).with_name("test_browser_taxon.js")
+        links = json.loads(subprocess.check_output([node, script, "--all"], cwd=site / "app"))
+        expected = [mim, community]
+
+    assert links["000002"] == []
+    assert sorted(url for url, _ in links["000001"]) == sorted(expected)
+    for url, label in links["000001"]:
+        project = url.removeprefix(host).split("/")[0]
+        assert label.startswith(f"Search {project}")

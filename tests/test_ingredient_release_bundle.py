@@ -69,6 +69,58 @@ def test_native_bundle_counts_quoted_cells_hidden_and_zero_records(inputs, candi
     assert bundle.verify(output, inputs)["status"] == "VERIFIED_CANDIDATE"
 
 
+def test_bundle_keeps_local_amount_separate_from_withheld_stock_and_extra_row(inputs, tmp_path):
+    water = {"preferred_term": "Water", "concentration": {"value": "1000", "unit": "PERCENT_V_V"}}
+    stock = {
+        "id": "CultureMech:000007",
+        "preferred_term": "Shared stock",
+        "term": {"id": "mediadive.solution:7"},
+        "composition": [water],
+    }
+    (inputs / "stock.yaml").write_text(yaml.safe_dump(stock))
+    source = inputs / "bacterial" / "medium.yaml"
+    medium = yaml.safe_load(source.read_text())
+    local = {"value": "1", "unit": "L"}
+    extra = {"value": "0.01", "unit": "G_PER_L"}
+    medium["solutions"] = [
+        {
+            "preferred_term": stock["preferred_term"],
+            "term": stock["term"],
+            "composition": [
+                {"preferred_term": "Water", "concentration": local},
+                {"preferred_term": "Biotin", "concentration": extra},
+            ],
+        }
+    ]
+    source.write_text(yaml.safe_dump(medium))
+    output = tmp_path / "candidate"
+    manifest = bundle.build(inputs, output)
+    with (output / "ingredient_occurrences.tsv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    assert len(rows) == manifest["counts"]["occurrences"] == 4
+    (shared,) = (row for row in rows if row["recipe_id"] == stock["id"])
+    assert shared["concentration_value"] == shared["concentration_unit"] == ""
+    assert json.loads(shared["ingredient_json"]) == water
+    assert json.loads(shared["local_amounts_json"]) == [
+        {
+            "recipe_id": medium["id"],
+            "source_path": "bacterial/medium.yaml",
+            "descriptor_path": "/solutions/0/composition/0",
+            "concentration": local,
+        }
+    ]
+    (added,) = (row for row in rows if row["component_field"] == "solutions/0/composition")
+    assert (added["recipe_id"], added["component_index"]) == (medium["id"], "1")
+    assert json.loads(added["ingredient_json"])["concentration"] == extra
+    assert all(not row["local_amounts_json"] for row in rows if row != shared)
+    coverage = manifest["coverage"]
+    assert "extra components in copies of referenced stocks" in coverage["included"]
+    assert (
+        "copies inside referenced stocks beyond the referenced record" not in coverage["excluded"]
+    )
+    assert bundle.verify(output, inputs)["status"] == "VERIFIED_CANDIDATE"
+
+
 def test_repeated_native_generation_has_identical_products(inputs, candidate, tmp_path):
     _, first = candidate
     second = bundle.build(inputs, tmp_path / "second")
@@ -384,10 +436,10 @@ def test_manifest_write_failure_reports_surviving_output_evidence(inputs, tmp_pa
     ],
 )
 @pytest.mark.parametrize("corruption", ["empty", "missing", "duplicate"])
-def test_zero_row_products_still_require_complete_unique_v3_headers(
+def test_zero_row_products_still_require_complete_unique_tsv_headers(
     inputs, tmp_path, product, corruption
 ):
-    # A legitimate zero-occurrence corpus still exports every v3 companion.
+    # A legitimate zero-occurrence corpus still exports every companion.
     # Rebinding the edited product hash tests the structural contract, not the
     # separate guarantee provided by an independently accepted manifest digest.
     source = inputs / "bacterial" / "medium.yaml"
@@ -436,14 +488,14 @@ def test_product_change_after_hashing_is_detected(inputs, candidate, monkeypatch
 @pytest.mark.parametrize(
     ("product", "writer_field"),
     [
-        ("ingredient_occurrences.tsv", "OCCURRENCE_FIELDS"),
+        ("ingredient_occurrences.tsv", "OCCURRENCE_TSV_FIELDS"),
         ("ingredients_list.tsv", "INGREDIENT_LIST_FIELDS"),
         ("ingredient_aggregation_errors.tsv", "ERROR_FIELDS"),
         ("variant_ingredient_changes.tsv", "VARIANT_CHANGE_FIELDS"),
         ("variant_ingredient_holds.tsv", "HELD_MENTION_FIELDS"),
     ],
 )
-def test_v3_verifier_headers_match_native_writer(product, writer_field):
+def test_verifier_headers_match_native_writer(product, writer_field):
     import ingredient_occurrences
 
     assert bundle._TSV_HEADERS[product] == getattr(ingredient_occurrences, writer_field)

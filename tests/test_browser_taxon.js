@@ -2,12 +2,10 @@
 const fs = require("node:fs");
 const vm = require("node:vm");
 const html = fs.readFileSync("browser.html", "utf8");
-function findTaxonLink(element) {
-    if (element.tag === "a" && element.href?.includes("/TaxonMech/pages/")) return element;
-    for (const child of element.children || []) {
-        const link = findTaxonLink(child);
-        if (link) return link;
-    }
+function* mechLinks(element) {
+    if (element.tag === "a" && (element.className === "cross-mech-chip" ||
+        element.href?.includes("culturebotai.github.io/"))) yield element;
+    for (const child of element.children || []) yield* mechLinks(child);
 }
 const context = vm.createContext({
     window: {},
@@ -26,10 +24,15 @@ vm.runInContext(fs.readFileSync("data.js", "utf8"), context);
 vm.runInContext(html.slice(html.indexOf("function createResultItem("), html.indexOf("function triggerDownload(")), context);
 const links = {};
 for (const recipe of context.window.culturemechData) {
-    const link = findTaxonLink(context.createResultItem(recipe));
-    if (link?.href.includes("browse.html?") && !link.textContent.includes("Search TaxonMech")) {
-        throw new Error("TaxonMech search must be labelled as a search");
+    const anchors = [...mechLinks(context.createResultItem(recipe))];
+    if (process.argv.includes("--all")) {
+        links[recipe.id.split(":")[1]] = anchors.map(a => [a.href, a.textContent]);
+        continue;
     }
-    links[recipe.id.split(":")[1]] = link?.href ?? null;
+    const taxa = anchors.filter(a => a.href.includes("/TaxonMech/"));
+    if (taxa.length > 1 || taxa.some(a => !a.href.includes("/pages/taxon.html?id="))) {
+        throw new Error("Expected at most one direct TaxonMech record link");
+    }
+    links[recipe.id.split(":")[1]] = taxa[0]?.href ?? null;
 }
 console.log(JSON.stringify(links));
