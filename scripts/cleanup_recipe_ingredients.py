@@ -164,11 +164,13 @@ def extract_ph_buffers(recipe: dict) -> tuple[dict, list[str]]:
         return recipe, changes
 
     # A hyphen joins name parts only when it touches both of them.
-    name = r"([A-Za-z0-9()]+(?:-[A-Za-z0-9()]+)*)"
+    word = r"[A-Za-z0-9()]+(?:-[A-Za-z0-9()]+)*"
+    # The source marker bounds a complete field. Keep prose matches to one word.
+    field = rf"{word}(?:[ \t]+{word})*(?=\s*\|\s*Source:)"
     ph_buffer_patterns = [
-        (rf"pH\s+buffer:\s*{name}", "pH buffer"),
-        (rf"adjust(?:ed)?\s+(?:pH\s+)?(?:to|with)\s+{name}", "pH adjustment"),
-        (rf"using\s+{name}\s+(?:for\s+)?pH", "pH control"),
+        (rf"pH\s+buffer:\s*({field}|{word})", "pH buffer"),
+        (rf"adjust(?:ed)?\s+(?:pH\s+)?(?:to|with)\s+({word})", "pH adjustment"),
+        (rf"using\s+({word})\s+(?:for\s+)?pH", "pH control"),
     ]
 
     buffers_found = set()
