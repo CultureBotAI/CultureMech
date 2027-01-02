@@ -1,6 +1,6 @@
 """Two-commit checks for CultureMech #876–880 and the follow-up review.
 
-Adapted from PathwayMech fa29962a6. See scripts/check_private_paths.LICENSE.
+Adapted from CultureBotAI/PathwayMech. See scripts/check_private_paths.LICENSE.
 """
 
 import io
@@ -9,15 +9,18 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 import yaml
+from check_private_paths import counts
 
 CHECK = Path(__file__).resolve().parents[1] / "scripts/check_private_paths.py"
 ACCOUNT = "x" * 8
 LINUX = "/home/" + ACCOUNT
 MAC = "/Users/" + ACCOUNT
 WIN = "Q:\\Users\\" + ACCOUNT
+MIXED = MAC.replace("Users", "uSeRS")
 ROOTS = (LINUX, MAC, WIN)
 
 
@@ -122,7 +125,7 @@ def examples():
     yield "relative", "links.md", "", f"[docs](.{LINUX}) [doc](..{LINUX}) src{LINUX}", 0, 0
     yield "remote", "links.md", "", f"https://example.invalid{MAC} -Ihttps://site{LINUX}", 0, 1
     yield "flags", "build.log", "", f"cc prefix-I{LINUX} src/-L{MAC} -Irel{LINUX}", 0, 2
-    yield "file-uri", "log", "", "file://" + MAC + " file://localhost" + LINUX, 0, 1
+    yield "file-uri", "log", "", "file://" + MAC + " file://localhost" + LINUX, 0, 2
     yield "cleanup", "log", loc + " " + MAC, loc + ".new", 2, 1
     yield "account", "log", loc, MAC.replace(ACCOUNT, "other"), 1, 1
     yield "repeat", "log", loc, loc + " " + loc, 1, 2
@@ -263,3 +266,162 @@ def test_manual_run_and_workflow(tmp_path):
     commit(tmp_path, "receipt", MAC)
     assert b"checked nothing" in check(tmp_path, 0).lower()
     assert b"checked nothing" in compare(tmp_path, "HEAD", "HEAD", 0).lower()
+
+
+def increase(name, before=0, after=1, *, linux=0, windows=0):
+    platforms = f"Linux={linux} macOS={after - linux - windows} Windows={windows}"
+    return f'"{name}" home prefixes {before} -> {after} ({platforms})\n'.encode()
+
+
+def check_addition(repo, body, expected):
+    git(repo, "init", "-q")
+    git(repo, "commit", "--allow-empty", "-qm", "empty")
+    (repo / "trace").write_text(body)
+    assert check(repo, int(bool(expected)), "--base", "HEAD") == expected
+    commit(repo, "trace", body)
+    assert compare(repo, "HEAD^", "HEAD", int(bool(expected))) == expected
+
+
+@pytest.mark.parametrize("style", ["native", "escaped", "encoded", "forward", "case", "ordinary"])
+def test_windows_profile_forms(tmp_path, style):
+    native = WIN + r"\work\check"
+    data = {
+        "native": native,
+        "escaped": json.dumps({"path": native}),
+        "encoded": native.replace("\\", "%5C").replace(":", "%3A"),
+        "forward": native.replace("\\", "/"),
+        "case": native.replace("Users", "uSeRs"),
+        "ordinary": native.replace("Users", "Programs"),
+    }
+    expected = b"" if style == "ordinary" else increase("trace", windows=1)
+    check_addition(tmp_path, data[style], expected)
+
+
+@pytest.mark.parametrize("root", ["Users", "USERS", "users", "uSeRs"])
+@pytest.mark.parametrize("sep", ["/", "\\", "\\\\"])
+def test_drive_selects_windows_once(root, sep):
+    path = "q:" + sep.join(["", root, ACCOUNT, "trace"])
+    encoded = quote(path, safe="")
+    for form in (path, json.dumps(path), encoded, json.dumps(encoded).replace("%", r"\u0025")):
+        assert counts(form.encode()) == {"Windows": 1}
+    assert counts((path + "\n" + MAC).encode()) == {"Windows": 1, "macOS": 1}
+
+
+def test_windows_serialization_change_is_not_a_new_locator(tmp_path):
+    git(tmp_path, "init", "-q")
+    value = "Q:" + MAC + "/old"
+    commit(tmp_path, "trace", value)
+    for sep in ("\\\\", "\\"):
+        (tmp_path / "trace").write_text(value.replace("/", sep).replace("old", "new"))
+        assert not check(tmp_path, 0, "--base", "HEAD")
+
+
+def test_platform_totals_in_zip(tmp_path):
+    git(tmp_path, "init", "-q")
+    commit(tmp_path, "trace.zip", pack(old=MAC))
+    commit(tmp_path, "trace.zip", pack(old=MAC, windows=WIN, linux=LINUX))
+    assert compare(tmp_path, "HEAD^", "HEAD", 1) == increase("trace.zip", 1, 3, linux=1, windows=1)
+
+
+@pytest.mark.parametrize("root,total", [("home", 4), ("Users", 7)])
+def test_local_links_are_independent_of_site_files(tmp_path, root, total):
+    folder = tmp_path / root / ACCOUNT
+    folder.mkdir(parents=True)
+    (folder / "index.html").write_text("page")
+    route = "/" + root + "/" + ACCOUNT + "/"
+    body = "\n".join(
+        [
+            f"[page]({route})",
+            f'<a href="{route}index.html">file</a>',
+            "." + route,
+            ".." + route,
+            "../../.." + route,
+            f"[local](file:///var/..{route}file)",
+            f'<a href="file:///var/%2e%2e{route}file">file</a>',
+        ]
+    )
+    # Absolute links count with or without a matching page. Only Users counts in relative links.
+    check_addition(
+        tmp_path, body, increase("trace", 0, total, linux=total if root == "home" else 0)
+    )
+
+
+@pytest.mark.parametrize("authority", ["file:", "file://", "file://localhost"])
+def test_local_uri_prefix_boundaries(authority):
+    for prefix in ("", "/var/..", "/var/%2e%2e"):
+        assert counts((authority + prefix + LINUX).encode()) == {"Linux": 1}
+    for prefix in ("/var/sub/..", "/var/sub/%2e%2e"):
+        assert not counts((authority + prefix + LINUX).encode())
+    assert counts((authority + MAC).encode()) == {"macOS": 1}
+    assert counts((authority + MIXED).encode()) == {"macOS": 1}
+
+
+def test_localhost_file_authority_matches_empty_authority(tmp_path):
+    git(tmp_path, "init", "-q")
+    commit(tmp_path, "trace", "file://" + MAC + "/old")
+    (tmp_path / "trace").write_text("file://localhost" + MAC + "/old")
+    assert not check(tmp_path, 0, "--base", "HEAD")
+    (tmp_path / "trace").write_text("file://localhost" + MAC + "/new\nfile://localhost" + LINUX)
+    assert check(tmp_path, 1, "--base", "HEAD") == increase("trace", 1, 2, linux=1)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        f"[log](file:///var/..{LINUX}/local.log)",
+        f'<a href="file:///var/..{LINUX}/local.log">log</a>',
+        f"[log](file:///var/%2e%2e{LINUX}/local.log)",
+        f'<a href="file:///var/%2e%2e{LINUX}/local.log">log</a>',
+    ],
+)
+def test_absolute_file_link(tmp_path, link):
+    check_addition(tmp_path, link, increase("trace", linux=1))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        MAC.lower(),
+        MAC.upper(),
+        MIXED + "/Documents/report",
+        json.dumps({"location": MIXED + "/file"}),
+        "file://" + MIXED,
+        "file://localhost" + MIXED,
+        "https://example.invalid/page?location=" + MIXED,
+        "-I" + MIXED + "/include",
+        "/".join(["", "users", str(7 * 10007), "Documents", "run.txt"]),
+    ],
+)
+def test_macos_local_roots(value):
+    assert counts(value.encode()) == {"macOS": 1}
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://example.invalid" + MIXED + "/route",
+        "GET " + MAC.lower() + " HTTP/1.1",
+        "https://example.invalid" + MAC.lower() + "/profile",
+        "/" + "users/me",
+        "../docs" + MAC.lower() + "/readme.md",
+    ],
+)
+def test_public_routes_and_documentation(value):
+    assert not counts(value.encode())
+
+
+def test_users_case_variants_count_once_in_both_modes(tmp_path):
+    check_addition(tmp_path, MIXED + "/Data\n" + MAC.lower() + "/Data", increase("trace", 0, 2))
+    (tmp_path / "trace").write_text(MAC.upper() + "/Data\n" + MAC + "/data")
+    assert not check(tmp_path, 0, "--base", "HEAD")
+
+
+def test_macos_root_spelling_decides_even_inside_web_requests():
+    lower = MAC.lower()
+    upper = MAC.upper()
+    public = "https://example.invalid" + lower
+    assert counts(("file://" + lower).encode()) == {"macOS": 1}
+    assert counts((public + "," + upper).encode()) == {"macOS": 1}
+    assert counts((public + "?path=" + upper.replace("/", "%2F")).encode()) == {"macOS": 1}
+    assert counts(("https://example.invalid" + upper).encode()) == {"macOS": 1}
+    assert counts(" ".join([lower, MAC, MIXED, upper]).encode()) == {"macOS": 4}
