@@ -1122,6 +1122,51 @@ def test_multi_output_replace_failure_rolls_back_and_preserves_modes(
     assert mapped_path.stat().st_mode & 0o777 == 0o640
 
 
+@pytest.mark.parametrize(
+    "kind, label", [("mapped", "EDTA"), ("unmapped", "Synthetic unmapped ingredient 616")]
+)
+def test_closed_summary_accepts_withheld_and_ordinary_concentrations(
+    occurrence_module, tmp_path, kind, label
+):
+    _write(
+        tmp_path,
+        "stock.yaml",
+        {
+            "id": "CultureMech:000002",
+            "preferred_term": "Stock",
+            "term": {"id": "mediadive.solution:2"},
+            "composition": [
+                {"preferred_term": label, "concentration": {"value": value, "unit": "PERCENT_V_V"}}
+                for value in ("101", "100")
+            ],
+        },
+    )
+    result = occurrence_module.scan_ingredient_occurrences(tmp_path)
+    assert not result.errors
+    output = getattr(occurrence_module, f"build_{kind}_output")(result.occurrences)
+    (ingredient,) = output[f"{kind}_ingredients"]
+    withheld, ordinary = ingredient["concentration_info"]
+    assert withheld == {
+        "scope": "stock",
+        "value": "",
+        "unit": "",
+        "notes": "",
+        "status": "withheld",
+        "source_locator": "stock.yaml#/composition/0/concentration",
+    }
+    assert ordinary == {"scope": "stock", "value": "100", "unit": "PERCENT_V_V", "notes": ""}
+    validator = Validator(
+        schema=str(REPO_ROOT / f"src/culturemech/schema/{kind}_ingredients_schema.yaml"),
+        validation_plugins=[JsonschemaValidationPlugin(closed=True)],
+    )
+    target = f"{kind.capitalize()}IngredientsCollection"
+    report = validator.validate(output, target_class=target)
+    assert not [issue for issue in report.results if issue.severity == Severity.ERROR]
+    withheld["status"] = "unverified"
+    report = validator.validate(output, target_class=target)
+    assert any(issue.severity == Severity.ERROR for issue in report.results)
+
+
 def test_summary_concentrations_deduplicate_only_within_scope(occurrence_module, tmp_path):
     amounts = [
         {
